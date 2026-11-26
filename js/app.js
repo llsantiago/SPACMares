@@ -49,127 +49,25 @@
     return JSON.parse(JSON.stringify(obj));
   }
 
-  function createDefaultActivities() {
-    var pTop = TE.getPresetById('topografia_praia');
-    var pDive = TE.getPresetById('mergulho_tecnico');
-    var pBat = TE.getPresetById('batimetria');
-    var pInsp = TE.getPresetById('inspecao_estrutural');
-    var pEnv = TE.getPresetById('coleta_ambiental');
-    var pNav = TE.getPresetById('acesso_embarcacao');
-
-    function mkChecklist(preset, doneCount) {
-      return preset.defaultChecklist.map(function (txt, idx) {
-        return { text: txt, done: idx < doneCount };
-      });
-    }
-
-    return [
-      {
-        id: 'act_demo_1',
-        presetId: pTop.id,
-        category: pTop.category,
-        title: 'Levantamento RTK Praia de Upanema',
-        portId: 'areia_branca',
-        date: '2026-11-26',
-        startTime: '10:15',
-        endTime: '12:30',
-        team: 'Equipe Topografia A • Eng. Lucas',
-        status: 'em_andamento',
-        criteria: { condition: 'below', maxHeight: 0.85, minHeight: null, slackWindowMin: 45, trend: 'any', daylightOnly: true, safetyMargin: 0.15 },
-        checklist: mkChecklist(pTop, 3),
-        notes: 'Perfis transversais P01 a P12 aproveitando baixamar de sizígia (0.41 m às 11:27).'
-      },
-      {
-        id: 'act_demo_2',
-        presetId: pDive.id,
-        category: pDive.category,
-        title: 'Inspeção Subaquática Estacas Terminal Salineiro',
-        portId: 'areia_branca',
-        date: '2026-11-26',
-        startTime: '10:55',
-        endTime: '12:00',
-        team: 'Equipe Mergulho Comercial • M. Rocha',
-        status: 'planejada',
-        criteria: clone(pDive.defaultCriteria),
-        checklist: mkChecklist(pDive, 2),
-        notes: 'Entrada na água centrada no estofo da BM (11:27).'
-      },
-      {
-        id: 'act_demo_3',
-        presetId: pBat.id,
-        category: pBat.category,
-        title: 'Batimetria Canal de Acesso (Desalinhada)',
-        portId: 'areia_branca',
-        date: '2026-11-26',
-        startTime: '09:00',
-        endTime: '12:00',
-        team: 'Lancha Hidrográfica 02',
-        status: 'planejada',
-        criteria: clone(pBat.defaultCriteria),
-        checklist: mkChecklist(pBat, 1),
-        notes: 'Exemplo de conflito: horário pega a baixamar de 0.41 m, abaixo do mínimo de 1.80 m. Reagendar para tarde.'
-      },
-      {
-        id: 'act_demo_4',
-        presetId: pInsp.id,
-        category: pInsp.category,
-        title: 'Vistoria Enrocamento e Cais COM3DN',
-        portId: 'natal',
-        date: '2026-11-26',
-        startTime: '09:30',
-        endTime: '12:30',
-        team: 'Eng. Estruturas • Marina S.',
-        status: 'planejada',
-        criteria: clone(pInsp.defaultCriteria),
-        checklist: mkChecklist(pInsp, 2),
-        notes: 'Cota máxima 0.80 m; trecho final próximo à margem de segurança de 0.15 m.'
-      },
-      {
-        id: 'act_demo_5',
-        presetId: pEnv.id,
-        category: pEnv.category,
-        title: 'Coleta de Sedimentos Estuário Capibaribe',
-        portId: 'recife',
-        date: '2026-11-27',
-        startTime: '11:15',
-        endTime: '12:20',
-        team: 'Equipe Meio Ambiente • Dra. Camila',
-        status: 'planejada',
-        criteria: clone(pEnv.defaultCriteria),
-        checklist: mkChecklist(pEnv, 1),
-        notes: 'Baixamar de 0.40 m às 11:47 entra na faixa de atenção (limite 0.50 m com margem 0.15 m).'
-      },
-      {
-        id: 'act_demo_6',
-        presetId: pNav.id,
-        category: pNav.category,
-        title: 'Trânsito Balsa de Apoio / Mobilização',
-        portId: 'areia_branca',
-        date: '2026-11-28',
-        startTime: '05:45',
-        endTime: '08:45',
-        team: 'Comandante Ferreira • Rebocador',
-        status: 'planejada',
-        criteria: clone(pNav.defaultCriteria),
-        checklist: mkChecklist(pNav, 4),
-        notes: 'Aproveita PM matinal de 3.20 m às 07:14 para passagem segura no canal.'
-      }
-    ];
-  }
-
   function loadActivities() {
     try {
       var raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
         var parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) return parsed;
+        if (Array.isArray(parsed)) {
+          var cleaned = parsed.filter(function (item) {
+            return !(item && typeof item.id === 'string' && item.id.indexOf('act_demo_') === 0);
+          });
+          if (cleaned.length !== parsed.length) {
+            saveActivities(cleaned);
+          }
+          return cleaned;
+        }
       }
     } catch (err) {
       console.warn('Falha ao ler localStorage:', err);
     }
-    var defaults = createDefaultActivities();
-    saveActivities(defaults);
-    return defaults;
+    return [];
   }
 
   function saveActivities(list) {
@@ -1252,13 +1150,6 @@
 
     // Activities actions
     document.getElementById('btnExportActivitiesCsv').addEventListener('click', exportActivitiesCsv);
-    document.getElementById('btnRestoreSamples').addEventListener('click', function () {
-      if (!confirm('Restaurar as 6 atividades de demonstração (substitui as atuais)?')) return;
-      state.activities = createDefaultActivities();
-      saveActivities(state.activities);
-      renderAll();
-      showToast('Exemplos restaurados.');
-    });
     document.getElementById('btnClearActivities').addEventListener('click', function () {
       if (!confirm('Remover todas as atividades cadastradas?')) return;
       state.activities = [];
