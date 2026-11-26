@@ -1,0 +1,557 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sistema de Planejamento de Atividades Costeiras (SPAC)</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32" width="28" height="28">
+            <path d="M3 20c3-4 6-4 9 0s6 4 9 0 5-4 8 0" fill="none" stroke="#38bdf8" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M3 13c3-4 6-4 9 0s6 4 9 0 5-4 8 0" fill="none" stroke="#bae6fd" stroke-width="2" stroke-linecap="round" opacity="0.8"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">SPAC</div>
+          <div class="brand-sub">Sistema de Planejamento de Atividades Costeiras • DHN 2026–2027</div>
+        </div>
+      </div>
+
+      <nav class="nav-menu" aria-label="Navegação Principal">
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-icon">⚓</span>
+          <span>Painel Operacional</span>
+        </button>
+        <button class="nav-item" data-view="activities">
+          <span class="nav-icon">📋</span>
+          <span>Atividades &amp; OS</span>
+          <span class="nav-badge" id="navConflictBadge" style="display:none">0</span>
+        </button>
+        <button class="nav-item" data-view="windows">
+          <span class="nav-icon">🔍</span>
+          <span>Planejador de Janelas</span>
+        </button>
+        <button class="nav-item" data-view="calendar">
+          <span class="nav-icon">📅</span>
+          <span>Calendário &amp; Comparativo</span>
+        </button>
+        <button class="nav-item" data-view="tables">
+          <span class="nav-icon">📘</span>
+          <span>Tábua Oficial DHN</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-section">
+        <div class="sidebar-label">Portos Carregados (2026–2027)</div>
+        <div id="sidebarPortsSummary" class="sidebar-ports"></div>
+      </div>
+
+      <div class="sidebar-footer">
+        <button class="btn btn-primary btn-block" id="btnNewActivitySidebar">+ Nova Atividade / OS</button>
+        <div class="sidebar-actions-row">
+          <button class="btn btn-ghost btn-xs" id="btnPrintReport" title="Imprimir relatório operacional">🖨️ Imprimir</button>
+          <button class="btn btn-ghost btn-xs" id="btnExportJson" title="Exportar backup JSON">💾 Backup</button>
+          <label class="btn btn-ghost btn-xs" title="Importar backup JSON">
+            📂 Restaurar
+            <input type="file" id="inputImportJson" accept=".json,application/json" hidden>
+          </label>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="topbar-left">
+          <button class="mobile-menu-btn" id="btnToggleSidebar" aria-label="Abrir menu">☰</button>
+          <div>
+            <h1 class="page-title" id="pageTitle">Painel Operacional</h1>
+            <p class="page-subtitle" id="pageSubtitle">Monitoramento de marés e viabilidade de campo</p>
+          </div>
+        </div>
+
+        <div class="topbar-controls">
+          <div class="control-group">
+            <label for="globalPortSelect">Porto:</label>
+            <select id="globalPortSelect" class="select-input"></select>
+          </div>
+
+          <div class="control-group date-nav">
+            <button class="btn btn-outline btn-sm" id="btnPrevDay" title="Dia anterior">◀</button>
+            <input type="date" id="globalDateInput" class="date-input" min="2026-01-01" max="2027-12-31">
+            <button class="btn btn-outline btn-sm" id="btnToday" title="Ir para data atual">Hoje</button>
+            <button class="btn btn-outline btn-sm" id="btnNextDay" title="Próximo dia">▶</button>
+          </div>
+
+          <button class="btn btn-primary btn-sm" id="btnNewActivityTop">+ Nova Atividade</button>
+        </div>
+      </header>
+
+      <main class="content-area">
+        <!-- VIEW 1: DASHBOARD -->
+        <section class="view-section active" id="view-dashboard">
+          <div class="port-meta-strip" id="portMetaStrip"></div>
+
+          <div class="kpi-grid" id="dashboardKpis"></div>
+
+          <div class="card">
+            <div class="card-header card-header-wrap">
+              <div>
+                <h2 class="card-title" id="chartTitle">Curva de Maré 24h</h2>
+                <p class="card-desc">Interpolação cosseno hidrográfica a partir dos extremos oficiais DHN (passe o mouse para leitura instantânea)</p>
+              </div>
+              <div class="chart-toolbar">
+                <label for="chartPreviewSelect" class="text-sm text-muted">Sobrepor critério:</label>
+                <select id="chartPreviewSelect" class="select-input select-sm">
+                  <option value="">Nenhum (somente curva e atividades)</option>
+                </select>
+              </div>
+            </div>
+            <div class="card-body">
+              <div id="dayTideChartContainer"></div>
+              <div class="chart-legend">
+                <span><i class="dot dot-pm"></i> Preamar (PM)</span>
+                <span><i class="dot dot-bm"></i> Baixamar (BM)</span>
+                <span><i class="swatch swatch-night"></i> Período Noturno (17:30–05:30)</span>
+                <span><i class="swatch swatch-window"></i> Janela do Critério Selecionado</span>
+                <span><i class="dot dot-viable"></i> Viável</span>
+                <span><i class="dot dot-warning"></i> Atenção</span>
+                <span><i class="dot dot-conflict"></i> Conflito</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="split-grid">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Extremos Oficiais do Dia (DHN)</h2>
+                  <p class="card-desc" id="dayEventsSubtitle"></p>
+                </div>
+              </div>
+              <div class="card-body">
+                <table class="data-table" id="dayEventsTable">
+                  <thead>
+                    <tr>
+                      <th>Tipo</th>
+                      <th>Horário (UTC-03)</th>
+                      <th>Altura (m)</th>
+                      <th>Relativo ao NM</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+                <div class="instant-tide-box" id="instantTideBox"></div>
+              </div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Atividades Programadas para o Dia</h2>
+                  <p class="card-desc" id="dayActivitiesSubtitle"></p>
+                </div>
+                <button class="btn btn-outline btn-sm" id="btnAddOnSelectedDay">+ Agendar neste Dia</button>
+              </div>
+              <div class="card-body" id="dayActivitiesList"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 2: ACTIVITIES & OS -->
+        <section class="view-section" id="view-activities">
+          <div class="kpi-grid" id="activitiesKpis"></div>
+
+          <div class="card">
+            <div class="card-header card-header-wrap">
+              <div>
+                <h2 class="card-title">Gestão de Atividades &amp; Ordens de Serviço</h2>
+                <p class="card-desc">Validação automática de cada atividade frente à tábua de marés do porto designado</p>
+              </div>
+              <div class="toolbar-actions">
+                <button class="btn btn-outline btn-sm" id="btnExportActivitiesCsv">⬇ Exportar CSV</button>
+                <button class="btn btn-outline btn-sm" id="btnRestoreSamples">↻ Exemplos</button>
+                <button class="btn btn-danger-outline btn-sm" id="btnClearActivities">🗑 Limpar Tudo</button>
+                <button class="btn btn-primary btn-sm" id="btnNewActivityView">+ Nova Atividade</button>
+              </div>
+            </div>
+
+            <div class="filters-bar">
+              <input type="search" id="filterSearch" class="text-input" placeholder="Buscar por título, equipe, nota...">
+              <select id="filterPort" class="select-input">
+                <option value="all">Todos os portos</option>
+              </select>
+              <select id="filterStatus" class="select-input">
+                <option value="all">Todos os status</option>
+                <option value="planejada">Planejada</option>
+                <option value="em_andamento">Em andamento</option>
+                <option value="concluida">Concluída</option>
+                <option value="cancelada">Cancelada / Adiada</option>
+              </select>
+              <select id="filterViability" class="select-input">
+                <option value="all">Toda viabilidade</option>
+                <option value="viable">🟢 Viável</option>
+                <option value="warning">🟡 Atenção</option>
+                <option value="conflict">🔴 Conflito</option>
+              </select>
+              <select id="filterCategory" class="select-input">
+                <option value="all">Todas as categorias</option>
+              </select>
+            </div>
+
+            <div class="card-body table-responsive">
+              <table class="data-table" id="activitiesTable">
+                <thead>
+                  <tr>
+                    <th>Viabilidade</th>
+                    <th>Data / Horário</th>
+                    <th>Porto</th>
+                    <th>Atividade / Categoria</th>
+                    <th>Critério &amp; Faixa Prevista</th>
+                    <th>Checklist</th>
+                    <th>Status</th>
+                    <th>Ações</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 3: WINDOW FINDER -->
+        <section class="view-section" id="view-windows">
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Planejador de Janelas Operacionais</h2>
+                <p class="card-desc">Varre continuamente a curva de maré em múltiplos dias para localizar todas as janelas compatíveis com a engenharia da tarefa</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <form id="windowFinderForm" class="finder-form">
+                <div class="form-grid">
+                  <div class="field">
+                    <label for="wfPort">Porto</label>
+                    <select id="wfPort" class="select-input"></select>
+                  </div>
+                  <div class="field">
+                    <label for="wfPreset">Tipo de Atividade (Preset)</label>
+                    <select id="wfPreset" class="select-input"></select>
+                  </div>
+                  <div class="field">
+                    <label for="wfStartDate">Data Inicial</label>
+                    <input type="date" id="wfStartDate" class="text-input" min="2026-01-01" max="2027-12-31" required>
+                  </div>
+                  <div class="field">
+                    <label for="wfEndDate">Data Final</label>
+                    <input type="date" id="wfEndDate" class="text-input" min="2026-01-01" max="2027-12-31" required>
+                  </div>
+                  <div class="field">
+                    <label for="wfCondition">Condição de Maré</label>
+                    <select id="wfCondition" class="select-input">
+                      <option value="below">Abaixo de (H ≤ máx)</option>
+                      <option value="above">Acima de (H ≥ mín)</option>
+                      <option value="between">Entre limites (mín ≤ H ≤ máx)</option>
+                      <option value="slack">Estofo de maré (±min do extremo)</option>
+                    </select>
+                  </div>
+                  <div class="field" id="wfMinHeightWrap">
+                    <label for="wfMinHeight">Altura Mínima (m)</label>
+                    <input type="number" step="0.05" id="wfMinHeight" class="text-input" placeholder="Ex: 1.80">
+                  </div>
+                  <div class="field" id="wfMaxHeightWrap">
+                    <label for="wfMaxHeight">Altura Máxima (m)</label>
+                    <input type="number" step="0.05" id="wfMaxHeight" class="text-input" placeholder="Ex: 0.60">
+                  </div>
+                  <div class="field" id="wfSlackWrap">
+                    <label for="wfSlackMin">Janela Estofo (± min)</label>
+                    <input type="number" min="10" max="120" step="5" id="wfSlackMin" class="text-input" value="45">
+                  </div>
+                  <div class="field">
+                    <label for="wfMinDuration">Duração Mínima (min)</label>
+                    <input type="number" min="15" max="720" step="15" id="wfMinDuration" class="text-input" value="120">
+                  </div>
+                  <div class="field">
+                    <label for="wfTrend">Tendência Exigida</label>
+                    <select id="wfTrend" class="select-input">
+                      <option value="any">Qualquer fase</option>
+                      <option value="rising">Somente Enchente</option>
+                      <option value="falling">Somente Vazante</option>
+                      <option value="slack">Somente Estofo</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="wfMargin">Margem de Segurança (m)</label>
+                    <input type="number" min="0" max="1" step="0.05" id="wfMargin" class="text-input" value="0.15">
+                  </div>
+                  <div class="field field-checkbox">
+                    <label class="checkbox-label">
+                      <input type="checkbox" id="wfDaylightOnly" checked>
+                      <span>Somente período diurno (05:30–17:30)</span>
+                    </label>
+                  </div>
+                </div>
+                <div class="form-actions">
+                  <button type="submit" class="btn btn-primary">🔍 Buscar Janelas Disponíveis</button>
+                </div>
+              </form>
+
+              <div id="wfResultsSummary" class="wf-summary"></div>
+              <div class="table-responsive" id="wfResultsContainer"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 4: CALENDAR & COMPARISON -->
+        <section class="view-section" id="view-calendar">
+          <div class="card">
+            <div class="card-header card-header-wrap">
+              <div>
+                <h2 class="card-title">Calendário Mensal de Marés e Atividades</h2>
+                <p class="card-desc">Regimes de Sizígia (amplitude elevada) e Quadratura (amplitude reduzida) com resumo de atividades</p>
+              </div>
+              <div class="calendar-controls">
+                <button class="btn btn-outline btn-sm" id="btnPrevMonth">◀ Mês</button>
+                <select id="calMonthSelect" class="select-input"></select>
+                <select id="calYearSelect" class="select-input"></select>
+                <button class="btn btn-outline btn-sm" id="btnNextMonth">Mês ▶</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="calendar-legend">
+                <span><i class="badge-dot sizigia"></i> Maré de Sizígia (≥ P75)</span>
+                <span><i class="badge-dot quadratura"></i> Maré de Quadratura (≤ P25)</span>
+                <span><i class="badge-dot intermediaria"></i> Intermediária</span>
+                <span class="text-muted">Clique em qualquer dia para abrir no Painel Operacional</span>
+              </div>
+              <div id="monthlyCalendarGrid" class="calendar-grid"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title" id="comparisonTitle">Comparativo Simultâneo entre Portos</h2>
+                <p class="card-desc">Areia Branca (RN) × Natal (RN) × Recife (PE) na data selecionada</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <div id="comparisonChartContainer"></div>
+              <div class="chart-legend">
+                <span><i class="dot" style="background:#0284c7"></i> Areia Branca (Termisa)</span>
+                <span><i class="dot" style="background:#0d9488"></i> Natal (COM3DN)</span>
+                <span><i class="dot" style="background:#d97706"></i> Recife</span>
+              </div>
+              <div class="table-responsive" style="margin-top:16px">
+                <table class="data-table" id="comparisonTable">
+                  <thead>
+                    <tr>
+                      <th>Porto</th>
+                      <th>Nível Médio</th>
+                      <th>Amplitude / Regime</th>
+                      <th>Preamares (PM)</th>
+                      <th>Baixamares (BM)</th>
+                    </tr>
+                  </thead>
+                  <tbody></tbody>
+                </table>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- VIEW 5: OFFICIAL TABLES -->
+        <section class="view-section" id="view-tables">
+          <div class="card">
+            <div class="card-header card-header-wrap">
+              <div>
+                <h2 class="card-title">Tábua Oficial de Marés DHN</h2>
+                <p class="card-desc" id="officialTableSubtitle"></p>
+              </div>
+              <div class="toolbar-actions">
+                <select id="tableMonthSelect" class="select-input"></select>
+                <select id="tableYearSelect" class="select-input"></select>
+                <select id="tableRegimeFilter" class="select-input">
+                  <option value="all">Todos os regimes</option>
+                  <option value="sizigia">Sizígia</option>
+                  <option value="quadratura">Quadratura</option>
+                  <option value="intermediaria">Intermediária</option>
+                </select>
+                <input type="number" step="0.1" id="tableMaxLowFilter" class="text-input input-xs" placeholder="BM ≤ (m)">
+                <input type="number" step="0.1" id="tableMinHighFilter" class="text-input input-xs" placeholder="PM ≥ (m)">
+                <button class="btn btn-outline btn-sm" id="btnExportOfficialCsv">⬇ Exportar Mês CSV</button>
+              </div>
+            </div>
+            <div class="card-body table-responsive">
+              <table class="data-table" id="officialTideTable">
+                <thead>
+                  <tr>
+                    <th>Dia</th>
+                    <th>Sem.</th>
+                    <th>1º Extremo</th>
+                    <th>2º Extremo</th>
+                    <th>3º Extremo</th>
+                    <th>4º Extremo</th>
+                    <th>Mín / Máx</th>
+                    <th>Amplitude</th>
+                    <th>Regime</th>
+                    <th>Ação</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- MODAL: CREATE / EDIT ACTIVITY -->
+  <div class="modal-backdrop" id="activityModal" aria-hidden="true">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="modalTitle">Nova Atividade / Ordem de Serviço</h3>
+          <p class="text-sm text-muted">A viabilidade frente à tábua de marés é calculada em tempo real</p>
+        </div>
+        <button class="btn-icon-close" id="btnCloseModal" aria-label="Fechar">✕</button>
+      </div>
+
+      <form id="activityForm" class="modal-body">
+        <input type="hidden" id="actId">
+
+        <div class="live-eval-banner" id="liveEvalBanner"></div>
+
+        <div class="form-grid">
+          <div class="field field-span-2">
+            <label for="actPreset">Tipo de Atividade (Preset Técnico)</label>
+            <select id="actPreset" class="select-input"></select>
+          </div>
+          <div class="field field-span-2">
+            <label for="actTitle">Título da Atividade / OS</label>
+            <input type="text" id="actTitle" class="text-input" required placeholder="Ex: Levantamento RTK Praia de Ponta Negra">
+          </div>
+          <div class="field">
+            <label for="actPort">Porto de Referência</label>
+            <select id="actPort" class="select-input"></select>
+          </div>
+          <div class="field">
+            <label for="actDate">Data (2026–2027)</label>
+            <input type="date" id="actDate" class="text-input" min="2026-01-01" max="2027-12-31" required>
+          </div>
+          <div class="field">
+            <label for="actStartTime">Início</label>
+            <input type="time" id="actStartTime" class="text-input" required>
+          </div>
+          <div class="field">
+            <label for="actEndTime">Término</label>
+            <input type="time" id="actEndTime" class="text-input" required>
+          </div>
+          <div class="field">
+            <label for="actTeam">Equipe / Responsável</label>
+            <input type="text" id="actTeam" class="text-input" placeholder="Ex: Equipe Topografia A / Eng. Lucas">
+          </div>
+          <div class="field">
+            <label for="actStatus">Status Operacional</label>
+            <select id="actStatus" class="select-input">
+              <option value="planejada">Planejada</option>
+              <option value="em_andamento">Em andamento</option>
+              <option value="concluida">Concluída</option>
+              <option value="cancelada">Cancelada / Adiada</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-section-header">
+            <h4>Critérios Hidrográficos de Execução</h4>
+            <button type="button" class="btn btn-outline btn-xs" id="btnSuggestBestSlot">✨ Sugerir Melhor Horário no Dia</button>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label for="actCondition">Regra de Altura / Estofo</label>
+              <select id="actCondition" class="select-input">
+                <option value="below">Abaixo de (H ≤ máx)</option>
+                <option value="above">Acima de (H ≥ mín)</option>
+                <option value="between">Entre limites (mín ≤ H ≤ máx)</option>
+                <option value="slack">Estofo de maré (±min do extremo)</option>
+                <option value="any">Sem restrição de altura</option>
+              </select>
+            </div>
+            <div class="field" id="actMinHeightWrap">
+              <label for="actMinHeight">Altura Mínima (m)</label>
+              <input type="number" step="0.05" id="actMinHeight" class="text-input">
+            </div>
+            <div class="field" id="actMaxHeightWrap">
+              <label for="actMaxHeight">Altura Máxima (m)</label>
+              <input type="number" step="0.05" id="actMaxHeight" class="text-input">
+            </div>
+            <div class="field" id="actSlackWrap">
+              <label for="actSlackMin">Janela Estofo (± min)</label>
+              <input type="number" min="10" max="120" step="5" id="actSlackMin" class="text-input" value="45">
+            </div>
+            <div class="field">
+              <label for="actTrend">Tendência da Maré</label>
+              <select id="actTrend" class="select-input">
+                <option value="any">Qualquer tendência</option>
+                <option value="rising">Enchente</option>
+                <option value="falling">Vazante</option>
+                <option value="slack">Estofo</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="actSafetyMargin">Margem Segurança (m)</label>
+              <input type="number" min="0" max="1" step="0.05" id="actSafetyMargin" class="text-input" value="0.15">
+            </div>
+            <div class="field field-checkbox field-span-2">
+              <label class="checkbox-label">
+                <input type="checkbox" id="actDaylightOnly">
+                <span>Exigir luz natural (05:30 às 17:30)</span>
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <div class="modal-section-header">
+            <h4>Checklist Técnico de Campo</h4>
+            <div class="checklist-add-inline">
+              <input type="text" id="newChecklistItemText" class="text-input input-sm" placeholder="Novo item de verificação...">
+              <button type="button" class="btn btn-outline btn-xs" id="btnAddChecklistItem">+ Adicionar</button>
+            </div>
+          </div>
+          <div id="modalChecklistContainer" class="checklist-editor"></div>
+        </div>
+
+        <div class="field">
+          <label for="actNotes">Notas Técnicas / Observações de Campo</label>
+          <textarea id="actNotes" rows="2" class="text-input" placeholder="Referência de cota, embarcação, acessos, contatos..."></textarea>
+        </div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" id="btnCancelModal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar Atividade</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- Scripts (order matters for file:// offline compatibility) -->
+  <script src="data/mares.js"></script>
+  <script src="js/tideEngine.js"></script>
+  <script src="js/chartRenderer.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

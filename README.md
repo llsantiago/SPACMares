@@ -1,0 +1,46 @@
+# Sistema de Planejamento de Atividades Costeiras (SPAC) — 2026–2027
+
+Aplicação web offline + pipeline de extração Python criada a partir da análise das tábuas de marés oficiais da **DHN / Marinha do Brasil** presentes na pasta.
+
+## Arquivos Analisados na Pasta Raiz
+
+Foram extraídos e validados **730 dias** (`2026-01-01` a `2027-12-31`) e **2.821 extremos (Preamar/Baixamar)** para cada um dos 3 portos oficiais:
+
+1. **Areia Branca (Termisa) — RN** • Carta `703` • DHN 27 comp. • Lat `04° 49'.5 S` / Lon `37° 02'.4 W` • NM `1.88 m`
+   - `19 - PORTO DE AREIA BRANCA - TERMISA - 67 - 69.pdf` (2026)
+   - `19 - PORTO DE AREIA BRANCA - TERMISA (ESTADO DO RIO GRANDE DO NORTE) - 2027.pdf` (2027)
+   - **Faixa 2026–2027:** `-0.13 m` a `3.74 m` (quadratura `<= 1.90 m`, sizígia `>= 3.05 m`)
+2. **Natal (COM3DN) — RN** • Carta `811` • Marinha do Brasil 90 comp. • Lat `05° 46' S` / Lon `35° 12'.1 W` • NM `1.30 m`
+   - `22 - PORTO DE NATAL - COM3DN - 76 -78.pdf` (2026)
+   - `22 - PORTO DE NATAL - COMANDO DO 3º DISTRITO NAVAL - 2027.pdf` (2027)
+   - **Faixa 2026–2027:** `-0.06 m` a `2.71 m` (quadratura `<= 1.35 m`, sizígia `>= 2.08 m`)
+3. **Recife — PE** • Carta `902` • DHN 16 comp. • Lat `08° 03'.4 S` / Lon `34° 52' W` • NM `1.28 m`
+   - `24 - PORTO DO RECIFE - 82 - 84.pdf` (2026)
+   - `24 - PORTO DO RECIFE (ESTADO DE PERNAMBUCO) - 2027.pdf` (2027)
+   - **Faixa 2026–2027:** `-0.03 m` a `2.67 m` (quadratura `<= 1.28 m`, sizígia `>= 2.07 m`)
+
+## Como Usar
+
+1. **Abrir diretamente no navegador:** dê um duplo clique em `sistema_controle_mares/index.html` (funciona 100% offline via `file://`, sem precisar de servidor).
+2. **Módulos disponíveis:**
+   - **Painel Operacional:** curva contínua 24h (interpolação cosseno hidrográfica inclusive na virada de ano), leitura instantânea por cursor, sobreposição de critérios de atividade, tabela de extremos PM/BM e atividades programadas no dia.
+   - **Atividades & OS:** cadastro com 8 presets de engenharia costeira (topografia de praia, batimetria, inspeção estrutural, mergulho técnico, acesso de embarcação, concretagem em zona de maré, coleta ambiental e personalizada), cálculo semafórico em tempo real (🟢 Viável / 🟡 Atenção / 🔴 Conflito), botão **"Sugerir Melhor Horário no Dia"**, checklist de campo e exportação CSV/JSON.
+   - **Planejador de Janelas Operacionais:** varre períodos multi-dias (inclusive cruzando 2026 → 2027) encontrando todas as janelas que atendem altura, estofo, tendência (enchente/vazante), luz solar e margem de segurança, com agendamento em 1 clique.
+   - **Calendário & Comparativo:** visão mensal multi-ano (2026 e 2027) com classificação de Sizígia/Quadratura e gráfico comparativo simultâneo entre Areia Branca, Natal e Recife.
+   - **Tábua Oficial DHN:** consulta integral ano a ano e mês a mês com filtros e exportação CSV.
+
+## Reprocessar / Adicionar Novos PDFs DHN
+
+Coloque novos PDFs oficiais no formato DHN na pasta pai e execute:
+
+```bash
+python sistema_controle_mares/scripts/extrair_mares.py
+```
+
+O script agrupa automaticamente os PDFs por porto, mescla os anos em série contínua e gera `sistema_controle_mares/data/mares.json` e `sistema_controle_mares/data/mares.js`, validando calendário, dias da semana, alternância estrita `PM ↔ BM` e intervalos semidiurnos.
+
+## Testes Automatizados
+
+```bash
+node sistema_controle_mares/tests/test_tide_engine.js
+```
