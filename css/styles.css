@@ -1176,7 +1176,242 @@ textarea.text-input {
   }
 }
 
+/* Batch Scheduler Panel */
+.batch-panel {
+  margin: 14px 0;
+  padding: 14px 16px;
+  border-radius: 10px;
+  background: var(--surface-alt);
+  border: 1px solid var(--ocean-600);
+  box-shadow: inset 0 0 0 1px rgba(2, 132, 199, 0.12);
+}
+
+.batch-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.batch-title-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.batch-title-wrap h3 {
+  margin: 0;
+  font-size: 14px;
+  color: var(--navy-900);
+}
+
+.batch-quick-btns {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.batch-actions-bar {
+  margin-top: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.data-table tbody tr.row-selected {
+  background: #eff6ff;
+}
+
+.modal-dialog-sm {
+  max-width: 540px;
+}
+
+/* PDF Calendar Print Container */
+.pdf-print-root {
+  display: none;
+}
+
+.pdf-month-page {
+  page-break-after: always;
+  margin-bottom: 18px;
+}
+
+.pdf-month-page:last-of-type {
+  page-break-after: auto;
+}
+
+.pdf-summary-page {
+  page-break-before: always;
+}
+
+.pdf-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 12px;
+  border-bottom: 2px solid var(--navy-900);
+  padding-bottom: 6px;
+  margin-bottom: 8px;
+}
+
+.pdf-title {
+  font-size: 15px;
+  font-weight: 700;
+  color: var(--navy-900);
+}
+
+.pdf-sub {
+  font-size: 11px;
+  color: #475569;
+  margin-top: 2px;
+}
+
+.pdf-kpis {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pdf-kpi {
+  font-size: 10.5px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: #f8fafc;
+}
+
+.pdf-kpi.viable { background: #ecfdf5; border-color: #a7f3d0; color: #065f46; }
+.pdf-kpi.warning { background: #fffbeb; border-color: #fde68a; color: #92400e; }
+.pdf-kpi.conflict { background: #fef2f2; border-color: #fecaca; color: #991b1b; }
+
+.pdf-cal-grid {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  border-top: 1px solid #cbd5e1;
+  border-left: 1px solid #cbd5e1;
+}
+
+.pdf-cal-head {
+  background: #0b1f3a;
+  color: #ffffff;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 700;
+  padding: 4px;
+  border-right: 1px solid #cbd5e1;
+  border-bottom: 1px solid #cbd5e1;
+}
+
+.pdf-cal-cell {
+  min-height: 82px;
+  padding: 4px 5px;
+  border-right: 1px solid #cbd5e1;
+  border-bottom: 1px solid #cbd5e1;
+  background: #ffffff;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pdf-cal-cell.empty {
+  background: #f8fafc;
+}
+
+.pdf-day-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.pdf-day-num {
+  font-size: 11px;
+  font-weight: 700;
+  color: #0f172a;
+}
+
+.pdf-regime {
+  font-size: 8.5px;
+  font-weight: 700;
+  padding: 1px 4px;
+  border-radius: 4px;
+}
+
+.pdf-regime.sizigia { background: #fee2e2; color: #b91c1c; }
+.pdf-regime.quadratura { background: #dcfce7; color: #15803d; }
+.pdf-regime.intermediaria { background: #f1f5f9; color: #475569; }
+
+.pdf-tide-line {
+  font-family: var(--font-mono);
+  font-size: 8px;
+  color: #475569;
+  line-height: 1.25;
+}
+
+.pdf-act-item {
+  border-left: 3px solid #0284c7;
+  padding: 2px 4px;
+  border-radius: 3px;
+  font-size: 8.5px;
+  line-height: 1.2;
+}
+
+.pdf-act-item.viable { background: #ecfdf5; border-left-color: #059669; color: #065f46; }
+.pdf-act-item.warning { background: #fffbeb; border-left-color: #d97706; color: #92400e; }
+.pdf-act-item.conflict { background: #fef2f2; border-left-color: #dc2626; color: #991b1b; }
+
+.pdf-act-time {
+  font-family: var(--font-mono);
+  font-weight: 700;
+  font-size: 8px;
+}
+
+.pdf-act-title {
+  font-weight: 600;
+}
+
+.pdf-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 9.5px;
+}
+
+.pdf-table th,
+.pdf-table td {
+  border: 1px solid #cbd5e1;
+  padding: 4px 6px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.pdf-table th {
+  background: #0b1f3a;
+  color: #ffffff;
+  font-weight: 700;
+}
+
+.pdf-badge {
+  display: inline-block;
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-weight: 700;
+  font-size: 8.5px;
+}
+
+.pdf-badge.viable { background: #ecfdf5; color: #065f46; }
+.pdf-badge.warning { background: #fffbeb; color: #92400e; }
+.pdf-badge.conflict { background: #fef2f2; color: #991b1b; }
+
 /* Print / Ordem de Servico */
+@page {
+  size: A4 landscape;
+  margin: 10mm;
+}
+
 @media print {
   .sidebar,
   .topbar-controls,
@@ -1199,5 +1434,13 @@ textarea.text-input {
   .card {
     box-shadow: none;
     break-inside: avoid;
+  }
+  body.print-calendar-mode .app-shell {
+    display: none !important;
+  }
+  body.print-calendar-mode #calendarPdfPrintRoot {
+    display: block !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
   }
 }

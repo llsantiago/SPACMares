@@ -805,6 +805,70 @@
     return fallback;
   }
 
+  function pickSubSlotInWindow(portIndex, win, rawCriteria, durationMin, mode) {
+    var dur = Math.max(15, Math.round(durationMin || win.durationMin));
+    var chosenMode = mode || 'best';
+    if (chosenMode === 'full' || win.durationMin <= dur) {
+      return {
+        startMin: win.startMin,
+        endMin: win.endMin,
+        startTime: win.startTime,
+        endTime: win.endTime
+      };
+    }
+    if (chosenMode === 'start') {
+      var sEnd = Math.min(win.endMin, win.startMin + dur);
+      return {
+        startMin: win.startMin,
+        endMin: sEnd,
+        startTime: minutesToTime(win.startMin),
+        endTime: minutesToTime(sEnd)
+      };
+    }
+
+    var criteria = normalizeCriteria(rawCriteria);
+    var dayIdx = dateToDayIndex(win.date);
+    var baseAbs = dayIdx * 1440;
+    var winCenter = (win.startMin + win.endMin) / 2;
+    var best = null;
+
+    for (var s = win.startMin; s + dur <= win.endMin; s += 5) {
+      var localMinMargin = Infinity;
+      var localSafeAll = true;
+      for (var t = s; t <= s + dur; t += 5) {
+        var smp = interpolateAt(portIndex, baseAbs + t);
+        var chkS = checkSample(smp, criteria, t, false);
+        var chkM = checkSample(smp, criteria, t, true);
+        if (chkS.heightMargin < localMinMargin) localMinMargin = chkS.heightMargin;
+        if (!chkM.ok) localSafeAll = false;
+      }
+      var slotCenter = s + dur / 2;
+      var centerDist = Math.abs(slotCenter - winCenter);
+      var better = !best ||
+        (localSafeAll && !best.safeAll) ||
+        (localSafeAll === best.safeAll && localMinMargin > best.minMargin + 1e-9) ||
+        (localSafeAll === best.safeAll && Math.abs(localMinMargin - best.minMargin) <= 1e-9 && centerDist < best.centerDist);
+      if (better) {
+        best = {
+          startMin: s,
+          endMin: s + dur,
+          startTime: minutesToTime(s),
+          endTime: minutesToTime(s + dur),
+          minMargin: localMinMargin,
+          safeAll: localSafeAll,
+          centerDist: centerDist
+        };
+      }
+    }
+
+    return best || {
+      startMin: win.startMin,
+      endMin: Math.min(win.endMin, win.startMin + dur),
+      startTime: win.startTime,
+      endTime: minutesToTime(Math.min(win.endMin, win.startMin + dur))
+    };
+  }
+
   return {
     MONTH_NAMES_PT: MONTH_NAMES_PT,
     WEEKDAYS_PT: WEEKDAYS_PT,
@@ -830,6 +894,7 @@
     checkSample: checkSample,
     evaluateActivity: evaluateActivity,
     findOperationalWindows: findOperationalWindows,
-    suggestBestSlotForDay: suggestBestSlotForDay
+    suggestBestSlotForDay: suggestBestSlotForDay,
+    pickSubSlotInWindow: pickSubSlotInWindow
   };
 }));

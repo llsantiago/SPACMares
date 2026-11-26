@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 
 const TE = require('../js/tideEngine.js');
+const EM = require('../js/exportManager.js');
 const jsonPath = path.join(__dirname, '..', 'data', 'mares.json');
 const tideData = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
 const portIndices = TE.buildAllPortIndices(tideData);
@@ -133,6 +134,74 @@ test('Planejador de janelas operacionais cruzando 2026-12-28 a 2027-01-05', () =
 
   const slot = TE.suggestBestSlotForDay(natal, '2027-01-01', { condition: 'above', minHeight: 1.50, daylightOnly: true, safetyMargin: 0.15 }, 120);
   assert.ok(slot && slot.exactMatch, 'Deveria encontrar slot ideal em 01/01/2027 para Natal');
+});
+
+// 6. Seleção de sub-janela ótima para agendamento em lote
+test('pickSubSlotInWindow respeita modos best, start e full', () => {
+  const ab = portIndices.areia_branca;
+  const criteria = { condition: 'below', maxHeight: 1.00, daylightOnly: true, safetyMargin: 0.15 };
+  const wins = TE.findOperationalWindows(ab, '2026-11-26', '2026-11-26', criteria, { minDurationMin: 180 });
+  assert.ok(wins.length >= 1, 'Deveria haver janela >= 180 min em 26/11 Areia Branca');
+  const w = wins[0];
+
+  const sFull = TE.pickSubSlotInWindow(ab, w, criteria, 120, 'full');
+  assert.strictEqual(sFull.startMin, w.startMin);
+  assert.strictEqual(sFull.endMin, w.endMin);
+
+  const sStart = TE.pickSubSlotInWindow(ab, w, criteria, 120, 'start');
+  assert.strictEqual(sStart.startMin, w.startMin);
+  assert.strictEqual(sStart.endMin - sStart.startMin, 120);
+
+  const sBest = TE.pickSubSlotInWindow(ab, w, criteria, 120, 'best');
+  assert.ok(sBest.startMin >= w.startMin && sBest.endMin <= w.endMin);
+  assert.strictEqual(sBest.endMin - sBest.startMin, 120);
+  const evalBest = TE.evaluateActivity({ date: w.date, startTime: sBest.startTime, endTime: sBest.endTime, criteria }, ab);
+  assert.strictEqual(evalBest.status, 'viable');
+});
+
+// 7. Exportação offline Excel (.xlsx) e HTML de impressão PDF
+test('ExportManager gera XLSX válido (assinatura ZIP + conteúdo) e HTML de calendário PDF', () => {
+  const ab = portIndices.areia_branca;
+  const sampleActs = [
+    {
+      id: 'act_t1',
+      title: 'Levantamento Topográfico Área Sul',
+      category: 'Topografia',
+      portId: 'areia_branca',
+      date: '2026-11-26',
+      startTime: '10:30',
+      endTime: '12:30',
+      team: 'Equipe Campo A',
+      status: 'planejada',
+      criteria: { condition: 'below', maxHeight: 0.90, daylightOnly: true, safetyMargin: 0.15 },
+      checklist: [{ text: 'RTK calibrado', done: true }],
+      notes: 'Teste acentuação çãõé'
+    }
+  ];
+  sampleActs[0]._eval = TE.evaluateActivity(sampleActs[0], ab);
+
+  const opts = {
+    months: [{ year: 2026, month: 11 }],
+    activities: sampleActs,
+    portIndices: portIndices,
+    portFilter: 'all',
+    refPortId: 'areia_branca',
+    includeTides: true,
+    generatedLabel: '26/11/2026 11:15'
+  };
+
+  const xlsxBytes = EM.buildCalendarXlsxBytes(opts);
+  assert.ok(xlsxBytes instanceof Uint8Array && xlsxBytes.length > 2000);
+  // Assinatura ZIP PK\x03\x04
+  assert.strictEqual(xlsxBytes[0], 0x50);
+  assert.strictEqual(xlsxBytes[1], 0x4b);
+  assert.strictEqual(xlsxBytes[2], 0x03);
+  assert.strictEqual(xlsxBytes[3], 0x04);
+
+  const printHtml = EM.buildCalendarPrintHtml(opts);
+  assert.ok(printHtml.includes('Levantamento Topográfico Área Sul'));
+  assert.ok(printHtml.includes('Novembro 2026'));
+  assert.ok(printHtml.includes('pdf-cal-grid'));
 });
 
 console.log(`\nTodos os ${passed} blocos de testes passaram com sucesso!`);

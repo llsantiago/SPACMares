@@ -175,6 +175,8 @@
                 <p class="card-desc">Validação automática de cada atividade frente à tábua de marés do porto designado</p>
               </div>
               <div class="toolbar-actions">
+                <button class="btn btn-primary btn-sm" id="btnExportCalendarExcel" title="Exportar calendário completo em Excel (.xlsx)">📊 Calendário Excel</button>
+                <button class="btn btn-outline btn-sm" id="btnExportCalendarPdf" title="Exportar calendário visual em PDF">📄 Calendário PDF</button>
                 <button class="btn btn-outline btn-sm" id="btnExportActivitiesCsv">⬇ Exportar CSV</button>
                 <button class="btn btn-danger-outline btn-sm" id="btnClearActivities">🗑 Limpar Tudo</button>
                 <button class="btn btn-primary btn-sm" id="btnNewActivityView">+ Nova Atividade</button>
@@ -303,6 +305,61 @@
               </form>
 
               <div id="wfResultsSummary" class="wf-summary"></div>
+
+              <div id="wfBatchPanel" class="batch-panel" style="display:none">
+                <div class="batch-header">
+                  <div class="batch-title-wrap">
+                    <h3>Agendador em Lote</h3>
+                    <span class="badge badge-status-planejada" id="wfSelectedCount">0 selecionada(s)</span>
+                  </div>
+                  <div class="batch-quick-btns">
+                    <button type="button" class="btn btn-outline btn-xs" id="btnWfSelectAll">Todas</button>
+                    <button type="button" class="btn btn-outline btn-xs" id="btnWfSelectIdeal">Só Folga Segura</button>
+                    <button type="button" class="btn btn-outline btn-xs" id="btnWfSelectFirstPerDay">1ª por Dia</button>
+                    <button type="button" class="btn btn-outline btn-xs" id="btnWfClearSel">Limpar Seleção</button>
+                  </div>
+                </div>
+                <div class="form-grid">
+                  <div class="field field-span-2">
+                    <label for="batchTitle">Título Base da Atividade / OS</label>
+                    <input type="text" id="batchTitle" class="text-input input-sm" placeholder="Ex: Levantamento Topográfico Praia">
+                  </div>
+                  <div class="field">
+                    <label for="batchTeam">Equipe / Responsável</label>
+                    <input type="text" id="batchTeam" class="text-input input-sm" placeholder="Ex: Equipe A • Eng. Lucas">
+                  </div>
+                  <div class="field">
+                    <label for="batchSlotMode">Alocação na Janela</label>
+                    <select id="batchSlotMode" class="select-input select-sm">
+                      <option value="best">Melhor sub-janela (maior folga)</option>
+                      <option value="start">Início da janela (duração mín.)</option>
+                      <option value="full">Janela inteira disponível</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label for="batchStatus">Status Inicial</label>
+                    <select id="batchStatus" class="select-input select-sm">
+                      <option value="planejada">Planejada</option>
+                      <option value="em_andamento">Em andamento</option>
+                    </select>
+                  </div>
+                  <div class="field field-span-2">
+                    <label for="batchNotes">Observações Comuns (opcional)</label>
+                    <input type="text" id="batchNotes" class="text-input input-sm" placeholder="Ex: Campanha mensal de campo / Ordem de Serviço em lote">
+                  </div>
+                  <div class="field field-checkbox">
+                    <label class="checkbox-label">
+                      <input type="checkbox" id="batchNumbering" checked>
+                      <span>Numerar OS sequencialmente (01/N)</span>
+                    </label>
+                  </div>
+                </div>
+                <div class="batch-actions-bar">
+                  <span class="text-sm text-muted">Marque as janelas desejadas na tabela abaixo e clique para criar todas de uma vez.</span>
+                  <button type="button" class="btn btn-primary btn-sm" id="btnScheduleBatch" disabled>📅 Agendar Lote (0)</button>
+                </div>
+              </div>
+
               <div class="table-responsive" id="wfResultsContainer"></div>
             </div>
           </div>
@@ -544,6 +601,93 @@
     </div>
   </div>
 
+  <!-- MODAL: EXPORT CALENDAR (EXCEL / PDF) -->
+  <div class="modal-backdrop" id="calendarExportModal" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-sm" role="dialog" aria-modal="true" aria-labelledby="exportModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="exportModalTitle">Exportar Calendário de Atividades</h3>
+          <p class="text-sm text-muted">Gere o calendário visual em Excel (.xlsx) ou PDF A4 Paisagem</p>
+        </div>
+        <button class="btn-icon-close" id="btnCloseExportModal" aria-label="Fechar">✕</button>
+      </div>
+
+      <form id="calendarExportForm" class="modal-body">
+        <div class="form-grid">
+          <div class="field field-span-2">
+            <label for="expFormat">Formato de Saída</label>
+            <select id="expFormat" class="select-input">
+              <option value="xlsx">📊 Planilha Excel (.xlsx) — Calendário + Atividades/OS + Tábua DHN</option>
+              <option value="pdf">📄 Documento PDF (A4 Paisagem) — Calendário Visual + Resumo de OS</option>
+            </select>
+          </div>
+
+          <div class="field field-span-2">
+            <label for="expScope">Período do Calendário</label>
+            <select id="expScope" class="select-input">
+              <option value="month">Mês específico</option>
+              <option value="activities_months">Todos os meses com atividades cadastradas</option>
+              <option value="range">Intervalo de meses</option>
+            </select>
+          </div>
+
+          <div class="field" id="expSingleMonthWrap">
+            <label for="expMonth">Mês</label>
+            <select id="expMonth" class="select-input"></select>
+          </div>
+          <div class="field" id="expSingleYearWrap">
+            <label for="expYear">Ano</label>
+            <select id="expYear" class="select-input"></select>
+          </div>
+
+          <div class="field" id="expRangeStartWrap" style="display:none">
+            <label for="expStartMonth">De (Mês / Ano)</label>
+            <div style="display:flex;gap:6px">
+              <select id="expStartMonth" class="select-input"></select>
+              <select id="expStartYear" class="select-input"></select>
+            </div>
+          </div>
+          <div class="field" id="expRangeEndWrap" style="display:none">
+            <label for="expEndMonth">Até (Mês / Ano)</label>
+            <div style="display:flex;gap:6px">
+              <select id="expEndMonth" class="select-input"></select>
+              <select id="expEndYear" class="select-input"></select>
+            </div>
+          </div>
+
+          <div class="field field-span-2">
+            <label for="expPort">Porto das Marés de Referência / Filtro</label>
+            <select id="expPort" class="select-input"></select>
+          </div>
+
+          <div class="field field-checkbox field-span-2">
+            <label class="checkbox-label">
+              <input type="checkbox" id="expIncludeTides" checked>
+              <span>Incluir extremos de maré (PM/BM) e regime (Sizígia/Quadratura) nos dias</span>
+            </label>
+          </div>
+
+          <div class="field field-checkbox field-span-2">
+            <label class="checkbox-label">
+              <input type="checkbox" id="expRespectFilters" checked>
+              <span>Respeitar os filtros atuais da tela de Atividades &amp; OS</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="live-eval-banner viable" id="expSummaryHint"></div>
+
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" id="btnCancelExportModal">Cancelar</button>
+          <button type="submit" class="btn btn-primary" id="btnConfirmExport">Gerar Arquivo</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Printable Calendar Root (used for PDF export) -->
+  <div id="calendarPdfPrintRoot" class="pdf-print-root"></div>
+
   <!-- Toast Container -->
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>
 
@@ -551,6 +695,7 @@
   <script src="data/mares.js"></script>
   <script src="js/tideEngine.js"></script>
   <script src="js/chartRenderer.js"></script>
+  <script src="js/exportManager.js"></script>
   <script src="js/app.js"></script>
 </body>
 </html>

@@ -3,6 +3,7 @@
 
   var TE = window.TideEngine;
   var CR = window.ChartRenderer;
+  var EM = window.ExportManager;
   var STORAGE_KEY = 'coastal_mares_activities_v1';
 
   if (!window.TIDE_DATA || !TE || !CR) {
@@ -96,7 +97,9 @@
       viability: 'all',
       category: 'all'
     },
-    lastWindowResults: []
+    lastWindowResults: [],
+    selectedWindowIndices: {},
+    lastWindowContext: null
   };
 
   // Sync calendar & table year/months with initial date
@@ -212,12 +215,20 @@
     }).join('');
     document.getElementById('calMonthSelect').innerHTML = monthOpts;
     document.getElementById('tableMonthSelect').innerHTML = monthOpts;
+    document.getElementById('expMonth').innerHTML = monthOpts;
+    document.getElementById('expStartMonth').innerHTML = monthOpts;
+    document.getElementById('expEndMonth').innerHTML = monthOpts;
 
     var yearOpts = YEARS.map(function (y) {
       return '<option value="' + y + '">' + y + '</option>';
     }).join('');
     document.getElementById('calYearSelect').innerHTML = yearOpts;
     document.getElementById('tableYearSelect').innerHTML = yearOpts;
+    document.getElementById('expYear').innerHTML = yearOpts;
+    document.getElementById('expStartYear').innerHTML = yearOpts;
+    document.getElementById('expEndYear').innerHTML = yearOpts;
+
+    document.getElementById('expPort').innerHTML = '<option value="all">Todos os portos (marés pelo porto ativo)</option>' + portOpts;
   }
 
   function renderSidebarPorts() {
@@ -424,21 +435,10 @@
   }
 
   // VIEW 2: ACTIVITIES & OS
-  function renderActivitiesView() {
-    var total = state.activities.length;
-    var viable = state.activities.filter(function (a) { return a._eval.status === 'viable'; }).length;
-    var warn = state.activities.filter(function (a) { return a._eval.status === 'warning'; }).length;
-    var conflict = state.activities.filter(function (a) { return a._eval.status === 'conflict'; }).length;
-
-    document.getElementById('activitiesKpis').innerHTML =
-      '<div class="kpi-card"><div class="kpi-label">Total de Atividades / OS</div><div class="kpi-value mono">' + total + '</div><div class="kpi-sub">Distribuídas nos 3 portos</div></div>' +
-      '<div class="kpi-card"><div class="kpi-label">Janela Viável</div><div class="kpi-value mono" style="color:var(--viable)">' + viable + '</div><div class="kpi-sub">Com margem de segurança integral</div></div>' +
-      '<div class="kpi-card"><div class="kpi-label">Em Atenção</div><div class="kpi-value mono" style="color:var(--warning)">' + warn + '</div><div class="kpi-sub">Dentro da margem de segurança</div></div>' +
-      '<div class="kpi-card"><div class="kpi-label">Com Conflito de Maré</div><div class="kpi-value mono" style="color:var(--conflict)">' + conflict + '</div><div class="kpi-sub">Requer ajuste de horário ou dia</div></div>';
-
+  function getFilteredActivities() {
     var f = state.filters;
     var q = f.search.trim().toLowerCase();
-    var filtered = state.activities.filter(function (a) {
+    return state.activities.filter(function (a) {
       if (f.port !== 'all' && a.portId !== f.port) return false;
       if (f.status !== 'all' && a.status !== f.status) return false;
       if (f.viability !== 'all' && a._eval.status !== f.viability) return false;
@@ -451,6 +451,21 @@
     }).sort(function (a, b) {
       return (a.date + a.startTime).localeCompare(b.date + b.startTime);
     });
+  }
+
+  function renderActivitiesView() {
+    var total = state.activities.length;
+    var viable = state.activities.filter(function (a) { return a._eval.status === 'viable'; }).length;
+    var warn = state.activities.filter(function (a) { return a._eval.status === 'warning'; }).length;
+    var conflict = state.activities.filter(function (a) { return a._eval.status === 'conflict'; }).length;
+
+    document.getElementById('activitiesKpis').innerHTML =
+      '<div class="kpi-card"><div class="kpi-label">Total de Atividades / OS</div><div class="kpi-value mono">' + total + '</div><div class="kpi-sub">Distribuídas nos 3 portos</div></div>' +
+      '<div class="kpi-card"><div class="kpi-label">Janela Viável</div><div class="kpi-value mono" style="color:var(--viable)">' + viable + '</div><div class="kpi-sub">Com margem de segurança integral</div></div>' +
+      '<div class="kpi-card"><div class="kpi-label">Em Atenção</div><div class="kpi-value mono" style="color:var(--warning)">' + warn + '</div><div class="kpi-sub">Dentro da margem de segurança</div></div>' +
+      '<div class="kpi-card"><div class="kpi-label">Com Conflito de Maré</div><div class="kpi-value mono" style="color:var(--conflict)">' + conflict + '</div><div class="kpi-sub">Requer ajuste de horário ou dia</div></div>';
+
+    var filtered = getFilteredActivities();
 
     var tbody = document.querySelector('#activitiesTable tbody');
     if (filtered.length === 0) {
@@ -523,12 +538,96 @@
     document.getElementById('wfTrend').value = c.trend || 'any';
     document.getElementById('wfDaylightOnly').checked = Boolean(c.daylightOnly);
     document.getElementById('wfMargin').value = c.safetyMargin;
+    document.getElementById('batchTitle').value = pr.name;
     syncWindowFinderFieldsVisibility();
+  }
+
+  function updateBatchSelectionUi() {
+    var keys = Object.keys(state.selectedWindowIndices).filter(function (k) {
+      return state.selectedWindowIndices[k];
+    });
+    var count = keys.length;
+    document.getElementById('wfSelectedCount').textContent = count + ' selecionada(s)';
+    var btn = document.getElementById('btnScheduleBatch');
+    btn.textContent = '📅 Agendar Lote (' + count + ')';
+    btn.disabled = count === 0;
+
+    var selectAllCb = document.getElementById('wfSelectAll');
+    if (selectAllCb) {
+      selectAllCb.checked = state.lastWindowResults.length > 0 && count === state.lastWindowResults.length;
+    }
+
+    var rowChecks = document.querySelectorAll('.wf-row-check');
+    for (var i = 0; i < rowChecks.length; i++) {
+      var idxStr = rowChecks[i].getAttribute('data-wf-idx');
+      var checked = Boolean(state.selectedWindowIndices[idxStr]);
+      rowChecks[i].checked = checked;
+      var tr = rowChecks[i].closest('tr');
+      if (tr) tr.classList.toggle('row-selected', checked);
+    }
+  }
+
+  function scheduleSelectedWindowsBatch() {
+    var ctx = state.lastWindowContext;
+    if (!ctx || !state.lastWindowResults.length) return;
+    var selectedIndices = Object.keys(state.selectedWindowIndices)
+      .filter(function (k) { return state.selectedWindowIndices[k]; })
+      .map(function (k) { return parseInt(k, 10); })
+      .sort(function (a, b) { return a - b; });
+
+    if (selectedIndices.length === 0) {
+      showToast('Selecione ao menos uma janela para agendar em lote.');
+      return;
+    }
+
+    var pr = TE.getPresetById(ctx.presetId);
+    var baseTitle = document.getElementById('batchTitle').value.trim() || pr.name;
+    var team = document.getElementById('batchTeam').value.trim();
+    var slotMode = document.getElementById('batchSlotMode').value;
+    var status = document.getElementById('batchStatus').value;
+    var notes = document.getElementById('batchNotes').value.trim();
+    var useNumbering = document.getElementById('batchNumbering').checked;
+    var pIdx = PORT_INDICES[ctx.portId];
+    var total = selectedIndices.length;
+    var padLen = String(total).length < 2 ? 2 : String(total).length;
+    var baseTs = Date.now();
+
+    for (var i = 0; i < total; i++) {
+      var win = state.lastWindowResults[selectedIndices[i]];
+      if (!win) continue;
+      var slot = TE.pickSubSlotInWindow(pIdx, win, ctx.criteria, ctx.minDur, slotMode);
+      var numStr = String(i + 1);
+      while (numStr.length < padLen) numStr = '0' + numStr;
+      var title = (useNumbering && total > 1) ? (numStr + '/' + total + ' — ' + baseTitle) : baseTitle;
+
+      state.activities.push({
+        id: 'act_batch_' + baseTs + '_' + i,
+        presetId: ctx.presetId,
+        category: pr.category,
+        title: title,
+        portId: ctx.portId,
+        date: win.date,
+        startTime: slot.startTime,
+        endTime: slot.endTime,
+        team: team,
+        status: status,
+        criteria: clone(ctx.criteria),
+        checklist: pr.defaultChecklist.map(function (txt) { return { text: txt, done: false }; }),
+        notes: notes
+      });
+    }
+
+    saveActivities(state.activities);
+    state.selectedWindowIndices = {};
+    renderAll();
+    updateBatchSelectionUi();
+    showToast(total + ' atividade(s) agendada(s) em lote em ' + pIdx.port.shortName + '!');
   }
 
   function runWindowSearch(evt) {
     if (evt) evt.preventDefault();
     var portId = document.getElementById('wfPort').value;
+    var presetId = document.getElementById('wfPreset').value;
     var startDate = document.getElementById('wfStartDate').value;
     var endDate = document.getElementById('wfEndDate').value;
     var minDur = parseInt(document.getElementById('wfMinDuration').value, 10) || 60;
@@ -546,6 +645,13 @@
     var pIdx = PORT_INDICES[portId];
     var results = TE.findOperationalWindows(pIdx, startDate, endDate, criteria, { minDurationMin: minDur });
     state.lastWindowResults = results;
+    state.selectedWindowIndices = {};
+    state.lastWindowContext = {
+      portId: portId,
+      presetId: presetId,
+      criteria: criteria,
+      minDur: minDur
+    };
 
     var idealCount = results.filter(function (r) { return r.quality === 'ideal'; }).length;
     document.getElementById('wfResultsSummary').innerHTML =
@@ -555,11 +661,16 @@
         ' (' + idealCount + ' com folga integral acima da margem de segurança).' +
       '</div>';
 
+    var batchPanel = document.getElementById('wfBatchPanel');
     var container = document.getElementById('wfResultsContainer');
     if (results.length === 0) {
+      batchPanel.style.display = 'none';
       container.innerHTML = '<div class="empty-state">Nenhuma janela atende simultaneamente a todos os critérios neste intervalo. Experimente reduzir a duração mínima ou ajustar o limite de altura.</div>';
       return;
     }
+
+    batchPanel.style.display = 'block';
+    updateBatchSelectionUi();
 
     var rowsHtml = results.map(function (w, idx) {
       var qBadge = w.quality === 'ideal'
@@ -567,6 +678,7 @@
         : '<span class="badge badge-warning">🟡 Margem Justa</span>';
       return (
         '<tr>' +
+          '<td style="text-align:center"><input type="checkbox" class="wf-row-check" data-wf-idx="' + idx + '" aria-label="Selecionar janela de ' + TE.formatDateBr(w.date) + '"></td>' +
           '<td class="mono"><strong>' + TE.formatDateBr(w.date) + '</strong> (' + w.weekday + ')</td>' +
           '<td class="mono">' + w.startTime + ' – ' + w.endTime + '</td>' +
           '<td class="mono">' + TE.formatDuration(w.durationMin) + '</td>' +
@@ -583,22 +695,38 @@
 
     container.innerHTML =
       '<table class="data-table">' +
-        '<thead><tr><th>Data</th><th>Janela</th><th>Duração</th><th>Faixa de Maré</th><th>Regime</th><th>Qualidade</th><th>Ação</th></tr></thead>' +
+        '<thead><tr><th style="width:36px;text-align:center"><input type="checkbox" id="wfSelectAll" aria-label="Selecionar todas"></th><th>Data</th><th>Janela</th><th>Duração</th><th>Faixa de Maré</th><th>Regime</th><th>Qualidade</th><th>Ação</th></tr></thead>' +
         '<tbody>' + rowsHtml + '</tbody>' +
       '</table>';
+
+    document.getElementById('wfSelectAll').addEventListener('change', function () {
+      var chk = this.checked;
+      state.selectedWindowIndices = {};
+      if (chk) {
+        for (var k = 0; k < state.lastWindowResults.length; k++) {
+          state.selectedWindowIndices[String(k)] = true;
+        }
+      }
+      updateBatchSelectionUi();
+    });
+
+    container.querySelectorAll('.wf-row-check').forEach(function (cb) {
+      cb.addEventListener('change', function () {
+        state.selectedWindowIndices[this.getAttribute('data-wf-idx')] = this.checked;
+        updateBatchSelectionUi();
+      });
+    });
 
     container.querySelectorAll('[data-wf-schedule]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var win = state.lastWindowResults[parseInt(this.getAttribute('data-wf-schedule'), 10)];
-        var presetId = document.getElementById('wfPreset').value;
-        var dur = parseInt(document.getElementById('wfMinDuration').value, 10) || win.durationMin;
-        var endM = Math.min(win.endMin, win.startMin + dur);
+        var slot = TE.pickSubSlotInWindow(pIdx, win, criteria, minDur, 'best');
         openActivityModal(null, {
           presetId: presetId,
           portId: portId,
           date: win.date,
-          startTime: win.startTime,
-          endTime: TE.minutesToTime(endM),
+          startTime: slot.startTime,
+          endTime: slot.endTime,
           criteria: criteria
         });
       });
@@ -1043,6 +1171,163 @@
     showToast('Tábua mensal exportada em CSV.');
   }
 
+  // CALENDAR EXPORT (EXCEL .XLSX & PDF)
+  function getExportScopedActivities() {
+    var respect = document.getElementById('expRespectFilters').checked;
+    var base = respect ? getFilteredActivities() : state.activities.slice();
+    var expPort = document.getElementById('expPort').value;
+    if (expPort !== 'all') {
+      base = base.filter(function (a) { return a.portId === expPort; });
+    }
+    return base;
+  }
+
+  function resolveExportMonths(scopedActivities) {
+    var scope = document.getElementById('expScope').value;
+    if (scope === 'month') {
+      return [{
+        year: parseInt(document.getElementById('expYear').value, 10),
+        month: parseInt(document.getElementById('expMonth').value, 10)
+      }];
+    }
+    if (scope === 'activities_months') {
+      var seen = {};
+      var list = [];
+      scopedActivities.forEach(function (a) {
+        var ym = a.date.slice(0, 7);
+        if (!seen[ym]) {
+          seen[ym] = true;
+          var parts = ym.split('-');
+          list.push({ year: parseInt(parts[0], 10), month: parseInt(parts[1], 10) });
+        }
+      });
+      list.sort(function (a, b) { return (a.year * 100 + a.month) - (b.year * 100 + b.month); });
+      if (list.length === 0) {
+        return [{
+          year: parseInt(document.getElementById('expYear').value, 10),
+          month: parseInt(document.getElementById('expMonth').value, 10)
+        }];
+      }
+      return list;
+    }
+    // range
+    var sy = parseInt(document.getElementById('expStartYear').value, 10);
+    var sm = parseInt(document.getElementById('expStartMonth').value, 10);
+    var ey = parseInt(document.getElementById('expEndYear').value, 10);
+    var em = parseInt(document.getElementById('expEndMonth').value, 10);
+    var startNum = sy * 12 + (sm - 1);
+    var endNum = ey * 12 + (em - 1);
+    if (endNum < startNum) {
+      var tmp = startNum;
+      startNum = endNum;
+      endNum = tmp;
+    }
+    var rangeList = [];
+    for (var n = startNum; n <= endNum && rangeList.length < 24; n++) {
+      rangeList.push({ year: Math.floor(n / 12), month: (n % 12) + 1 });
+    }
+    return rangeList;
+  }
+
+  function updateExportModalUi() {
+    var fmt = document.getElementById('expFormat').value;
+    var scope = document.getElementById('expScope').value;
+
+    document.getElementById('expSingleMonthWrap').style.display = scope === 'month' ? 'flex' : 'none';
+    document.getElementById('expSingleYearWrap').style.display = scope === 'month' ? 'flex' : 'none';
+    document.getElementById('expRangeStartWrap').style.display = scope === 'range' ? 'flex' : 'none';
+    document.getElementById('expRangeEndWrap').style.display = scope === 'range' ? 'flex' : 'none';
+
+    var btn = document.getElementById('btnConfirmExport');
+    btn.textContent = fmt === 'xlsx' ? '📊 Baixar Excel (.xlsx)' : '📄 Gerar / Imprimir PDF';
+
+    var scoped = getExportScopedActivities();
+    var months = resolveExportMonths(scoped);
+    var monthSet = {};
+    months.forEach(function (m) {
+      monthSet[m.year + '-' + (m.month < 10 ? '0' + m.month : m.month)] = true;
+    });
+    var inPeriod = scoped.filter(function (a) { return Boolean(monthSet[a.date.slice(0, 7)]); });
+
+    var hint = document.getElementById('expSummaryHint');
+    hint.className = 'live-eval-banner ' + (inPeriod.length > 0 ? 'viable' : 'warning');
+    hint.textContent = 'Serão exportados ' + months.length + ' mês(es) e ' + inPeriod.length + ' atividade(s)/OS no período selecionado.';
+  }
+
+  function openCalendarExportModal(defaultFormat) {
+    var parts = state.date.split('-');
+    var curY = parts[0];
+    var curM = String(parseInt(parts[1], 10));
+
+    document.getElementById('expFormat').value = defaultFormat || 'xlsx';
+    document.getElementById('expMonth').value = curM;
+    document.getElementById('expYear').value = curY;
+    document.getElementById('expStartMonth').value = curM;
+    document.getElementById('expStartYear').value = curY;
+    document.getElementById('expEndMonth').value = curM;
+    document.getElementById('expEndYear').value = curY;
+    document.getElementById('expPort').value = state.filters.port !== 'all' ? state.filters.port : 'all';
+
+    updateExportModalUi();
+    var modal = document.getElementById('calendarExportModal');
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeCalendarExportModal() {
+    var modal = document.getElementById('calendarExportModal');
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+
+  function executeCalendarExport(evt) {
+    evt.preventDefault();
+    if (!EM) {
+      showToast('Módulo de exportação indisponível.');
+      return;
+    }
+    var fmt = document.getElementById('expFormat').value;
+    var scoped = getExportScopedActivities();
+    var months = resolveExportMonths(scoped);
+    var monthSet = {};
+    months.forEach(function (m) {
+      monthSet[m.year + '-' + (m.month < 10 ? '0' + m.month : m.month)] = true;
+    });
+    var activitiesInPeriod = scoped.filter(function (a) { return Boolean(monthSet[a.date.slice(0, 7)]); });
+    var portFilter = document.getElementById('expPort').value;
+    var refPortId = portFilter !== 'all' ? portFilter : state.portId;
+    var includeTides = document.getElementById('expIncludeTides').checked;
+
+    var now = new Date();
+    var generatedLabel = (now.getDate() < 10 ? '0' + now.getDate() : now.getDate()) + '/' +
+      ((now.getMonth() + 1) < 10 ? '0' + (now.getMonth() + 1) : (now.getMonth() + 1)) + '/' +
+      now.getFullYear() + ' ' +
+      (now.getHours() < 10 ? '0' + now.getHours() : now.getHours()) + ':' +
+      (now.getMinutes() < 10 ? '0' + now.getMinutes() : now.getMinutes());
+
+    var exportOpts = {
+      months: months,
+      activities: activitiesInPeriod,
+      portIndices: PORT_INDICES,
+      portFilter: portFilter,
+      refPortId: refPortId,
+      includeTides: includeTides,
+      generatedLabel: generatedLabel
+    };
+
+    closeCalendarExportModal();
+
+    if (fmt === 'xlsx') {
+      var tag = months.length === 1
+        ? (months[0].year + '_' + (months[0].month < 10 ? '0' + months[0].month : months[0].month))
+        : (months[0].year + '_multi');
+      EM.downloadCalendarXlsx(exportOpts, 'calendario_atividades_spac_' + tag + '.xlsx');
+      showToast('Calendário Excel (.xlsx) exportado com sucesso!');
+    } else {
+      EM.printCalendarPdf(exportOpts, document.getElementById('calendarPdfPrintRoot'));
+    }
+  }
+
   function syncTopSelectors() {
     document.getElementById('globalPortSelect').value = state.portId;
     document.getElementById('globalDateInput').value = state.date;
@@ -1149,6 +1434,12 @@
     });
 
     // Activities actions
+    document.getElementById('btnExportCalendarExcel').addEventListener('click', function () {
+      openCalendarExportModal('xlsx');
+    });
+    document.getElementById('btnExportCalendarPdf').addEventListener('click', function () {
+      openCalendarExportModal('pdf');
+    });
     document.getElementById('btnExportActivitiesCsv').addEventListener('click', exportActivitiesCsv);
     document.getElementById('btnClearActivities').addEventListener('click', function () {
       if (!confirm('Remover todas as atividades cadastradas?')) return;
@@ -1158,12 +1449,56 @@
       showToast('Lista de atividades limpa.');
     });
 
-    // Window Finder
+    // Calendar Export Modal
+    document.getElementById('btnCloseExportModal').addEventListener('click', closeCalendarExportModal);
+    document.getElementById('btnCancelExportModal').addEventListener('click', closeCalendarExportModal);
+    document.getElementById('calendarExportModal').addEventListener('click', function (ev) {
+      if (ev.target === this) closeCalendarExportModal();
+    });
+    ['expFormat', 'expScope', 'expMonth', 'expYear', 'expStartMonth', 'expStartYear', 'expEndMonth', 'expEndYear', 'expPort', 'expIncludeTides', 'expRespectFilters'].forEach(function (id) {
+      document.getElementById(id).addEventListener('change', updateExportModalUi);
+    });
+    document.getElementById('calendarExportForm').addEventListener('submit', executeCalendarExport);
+
+    // Window Finder & Batch Scheduler
     document.getElementById('wfPreset').addEventListener('change', function () {
       applyPresetToWindowFinder(this.value);
     });
     document.getElementById('wfCondition').addEventListener('change', syncWindowFinderFieldsVisibility);
     document.getElementById('windowFinderForm').addEventListener('submit', runWindowSearch);
+    document.getElementById('btnWfSelectAll').addEventListener('click', function () {
+      state.selectedWindowIndices = {};
+      for (var i = 0; i < state.lastWindowResults.length; i++) {
+        state.selectedWindowIndices[String(i)] = true;
+      }
+      updateBatchSelectionUi();
+    });
+    document.getElementById('btnWfSelectIdeal').addEventListener('click', function () {
+      state.selectedWindowIndices = {};
+      for (var i = 0; i < state.lastWindowResults.length; i++) {
+        if (state.lastWindowResults[i].quality === 'ideal') {
+          state.selectedWindowIndices[String(i)] = true;
+        }
+      }
+      updateBatchSelectionUi();
+    });
+    document.getElementById('btnWfSelectFirstPerDay').addEventListener('click', function () {
+      state.selectedWindowIndices = {};
+      var seenDays = {};
+      for (var i = 0; i < state.lastWindowResults.length; i++) {
+        var d = state.lastWindowResults[i].date;
+        if (!seenDays[d]) {
+          seenDays[d] = true;
+          state.selectedWindowIndices[String(i)] = true;
+        }
+      }
+      updateBatchSelectionUi();
+    });
+    document.getElementById('btnWfClearSel').addEventListener('click', function () {
+      state.selectedWindowIndices = {};
+      updateBatchSelectionUi();
+    });
+    document.getElementById('btnScheduleBatch').addEventListener('click', scheduleSelectedWindowsBatch);
 
     // Calendar & Tables
     document.getElementById('calYearSelect').addEventListener('change', function () {
