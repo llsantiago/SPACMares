@@ -677,8 +677,8 @@
       var winMinMargin = Infinity;
       var winSafeAll = true;
 
-      for (var m = 0; m <= 1440; m += step) {
-        var isEndSentinel = (m === 1440);
+      for (var m = 0; m <= 1445; m += step) {
+        var isEndSentinel = (m > 1440);
         var strictOk = false;
         var safeOk = false;
         var sample = null;
@@ -705,7 +705,8 @@
           if (strictCheck.heightMargin < winMinMargin) winMinMargin = strictCheck.heightMargin;
           if (!safeOk) winSafeAll = false;
         } else if (!strictOk && inWin) {
-          var dur = m - winStartMin;
+          var winEndMin = m - step;
+          var dur = winEndMin - winStartMin;
           if (dur >= minDurationMin) {
             windows.push({
               date: dateStr,
@@ -713,9 +714,9 @@
               regime: dayInfo.regime,
               dayRange: dayInfo.range,
               startMin: winStartMin,
-              endMin: m,
+              endMin: winEndMin,
               startTime: minutesToTime(winStartMin),
-              endTime: minutesToTime(m),
+              endTime: minutesToTime(winEndMin),
               durationMin: dur,
               minHeight: winMinH,
               maxHeight: winMaxH,

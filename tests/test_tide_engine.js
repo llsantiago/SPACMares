@@ -159,6 +159,32 @@ test('pickSubSlotInWindow respeita modos best, start e full', () => {
   assert.strictEqual(evalBest.status, 'viable');
 });
 
+// 6b. Regressão: toda janela retornada por findOperationalWindows (e sub-janelas) nunca pode dar conflito em evaluateActivity
+test('Consistência estrita entre findOperationalWindows e evaluateActivity (cenário Batimetria 26/11-10/12)', () => {
+  const ab = portIndices.areia_branca;
+  const batPreset = TE.getPresetById('batimetria');
+  const criteria = batPreset.defaultCriteria;
+  const wins = TE.findOperationalWindows(ab, '2026-11-26', '2026-12-10', criteria, { minDurationMin: 240 });
+  assert.ok(wins.length > 0, 'Deveria encontrar janelas de batimetria');
+
+  for (const w of wins) {
+    for (const mode of ['full', 'start', 'best']) {
+      const slot = TE.pickSubSlotInWindow(ab, w, criteria, 240, mode);
+      const res = TE.evaluateActivity({
+        date: w.date,
+        startTime: slot.startTime,
+        endTime: slot.endTime,
+        criteria
+      }, ab);
+      assert.notStrictEqual(
+        res.status,
+        'conflict',
+        `Janela ${w.date} ${slot.startTime}-${slot.endTime} (${mode}) gerou conflito: ${res.summary}`
+      );
+    }
+  }
+});
+
 // 7. Exportação offline Excel (.xlsx) e HTML de impressão PDF
 test('ExportManager gera XLSX válido (assinatura ZIP + conteúdo) e HTML de calendário PDF', () => {
   const ab = portIndices.areia_branca;
