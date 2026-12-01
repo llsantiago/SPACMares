@@ -720,7 +720,8 @@
     container.querySelectorAll('[data-wf-schedule]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         var win = state.lastWindowResults[parseInt(this.getAttribute('data-wf-schedule'), 10)];
-        var slot = TE.pickSubSlotInWindow(pIdx, win, criteria, minDur, 'best');
+        var slotMode = document.getElementById('batchSlotMode').value || 'full';
+        var slot = TE.pickSubSlotInWindow(pIdx, win, criteria, minDur, slotMode);
         openActivityModal(null, {
           presetId: presetId,
           portId: portId,
