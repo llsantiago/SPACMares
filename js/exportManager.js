@@ -310,11 +310,11 @@
     return hasWarn ? 9 : 8;
   }
 
-  function formatCompactTideLine(dayInfo) {
-    if (!dayInfo || !dayInfo.events || !dayInfo.events.length) return '';
+  function formatTideLines(dayInfo) {
+    if (!dayInfo || !dayInfo.events || !dayInfo.events.length) return [];
     return dayInfo.events.map(function (ev) {
       return ev.type + ' ' + ev.time + ' (' + ev.height.toFixed(2) + 'm)';
-    }).join(' | ');
+    });
   }
 
   function buildWorksheetXml(colsWidths, rowsXml, merges, freezeRow) {
@@ -417,7 +417,10 @@
           lines.push(headerLine);
 
           if (includeTides && dayInfo) {
-            lines.push(formatCompactTideLine(dayInfo));
+            var tideLines = formatTideLines(dayInfo);
+            for (var tl = 0; tl < tideLines.length; tl++) {
+              lines.push(tideLines[tl]);
+            }
           }
 
           for (var a = 0; a < dayActs.length; a++) {
@@ -705,10 +708,8 @@
         html.push('</div>');
 
         if (includeTides && dayInfo) {
-          var tideBits = dayInfo.events.map(function (ev) {
-            return ev.type + ' ' + ev.time + ' (' + ev.height.toFixed(2) + 'm)';
-          }).join(' • ');
-          html.push('<div class="pdf-tide-line">' + htmlEscape(tideBits) + '</div>');
+          var tideHtmlLines = formatTideLines(dayInfo).map(htmlEscape);
+          html.push('<div class="pdf-tide-line">' + tideHtmlLines.join('<br>') + '</div>');
         }
 
         for (var a = 0; a < dayActs.length; a++) {

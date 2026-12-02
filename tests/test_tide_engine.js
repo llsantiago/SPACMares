@@ -228,6 +228,12 @@ test('ExportManager gera XLSX válido (assinatura ZIP + conteúdo) e HTML de cal
   assert.ok(printHtml.includes('Levantamento Topográfico Área Sul'));
   assert.ok(printHtml.includes('Novembro 2026'));
   assert.ok(printHtml.includes('pdf-cal-grid'));
+  // Uma maré por linha no PDF (sem separador inline '•' entre extremos)
+  assert.ok(printHtml.includes('PM 05:17 (3.41m)<br>BM 11:27 (0.41m)<br>PM 17:38 (3.57m)'));
+
+  // Verifica que o XML do calendário no XLSX separa as marés por quebra de linha
+  const xlsxStr = Buffer.from(xlsxBytes).toString('utf8');
+  assert.ok(xlsxStr.includes('PM 05:17 (3.41m)\nBM 11:27 (0.41m)\nPM 17:38 (3.57m)'));
 });
 
 console.log(`\nTodos os ${passed} blocos de testes passaram com sucesso!`);
