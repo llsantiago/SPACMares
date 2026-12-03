@@ -1,21 +1,22 @@
 #!/usr/bin/env python3
 """Coletor reproduzivel de dados meteo-oceanograficos (2026+) para os portos do SPAC.
 
-Fontes:
-- Ondas oficiais CPTEC/INPE (WaveWatch III gl_0p25/tabelas):
-  https://ftp.cptec.inpe.br/modelos/tempo/WWatch/gl_0p25/tabelas/<ANO>/
-- Complemento horario de vento, rajadas, chuva e temperatura (e lacunas de ondas no FTP):
-  Open-Meteo Archive / Forecast / Marine API (ERA5 / Global Wave)
+Modos de operacao:
+- Completo (padrao): coleta todo o historico desde 2026-01-01 usando CPTEC/INPE WW3
+  (ftp.cptec.inpe.br) + complemento horario Open-Meteo (vento/chuva/temp e lacuna Fev-Abr/2026).
+- Incremental (--incremental [--days-back 7]): preserva o historico salvo em data/meteo_2026.json
+  e atualiza apenas os dias recentes/previsao exclusivamente a partir do CPTEC/INPE
+  (WW3 FTP + BrasilAPI /cptec/v1/ondas e /clima/previsao), ideal para execucao diaria no GitHub Actions.
 """
 
 from __future__ import annotations
 
+import argparse
 import csv
 import datetime
 import json
 import math
 import re
-import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from pathlib import Path
 from typing import Any
@@ -69,7 +70,7 @@ def make_session() -> requests.Session:
     adapter = HTTPAdapter(max_retries=retry, pool_connections=16, pool_maxsize=16)
     sess.mount("https://", adapter)
     sess.mount("http://", adapter)
-    sess.headers.update({"User-Agent": "SPAC-MeteoCollector/1.0"})
+    sess.headers.update({"User-Agent": "SPAC-MeteoCollector/1.1"})
     return sess
 
 
@@ -90,6 +91,16 @@ def classify_agitation(hs: float | None) -> str:
     return "Forte"
 
 
+def mode_or_first(items: list[str]) -> str:
+    clean = [x for x in items if x and x != "-"]
+    if not clean:
+        return "-"
+    counts: dict[str, int] = {}
+    for x in clean:
+        counts[x] = counts.get(x, 0) + 1
+    return max(counts.items(), key=lambda kv: kv[1])[0]
+
+
 def list_href_dirs(sess: requests.Session, url: str) -> list[str]:
     r = sess.get(url, timeout=20)
     if r.status_code == 404:
@@ -102,31 +113,49 @@ def list_href_dirs(sess: requests.Session, url: str) -> list[str]:
     ]
 
 
-def discover_ww3_runs(sess: requests.Session, year: int) -> list[tuple[datetime.datetime, str]]:
-    base = f"https://ftp.cptec.inpe.br/modelos/tempo/WWatch/gl_0p25/tabelas/{year}/"
-    months = sorted(list_href_dirs(sess, base))
+def discover_ww3_runs(sess: requests.Session, min_year: int) -> list[tuple[datetime.datetime, str]]:
+    base_root = "https://ftp.cptec.inpe.br/modelos/tempo/WWatch/gl_0p25/tabelas/"
+    year_dirs = sorted(list_href_dirs(sess, base_root))
     runs: list[tuple[datetime.datetime, str]] = []
-    for m_dir in months:
-        m_num = int(m_dir.rstrip("/"))
-        days = sorted(list_href_dirs(sess, base + m_dir))
-        for d_dir in days:
-            d_num = int(d_dir.rstrip("/"))
-            run_dt_utc = datetime.datetime(year, m_num, d_num, 0, 0, tzinfo=datetime.timezone.utc)
-            file_url = f"{base}{m_dir}{d_dir}00/ww3.br.tab"
-            runs.append((run_dt_utc, file_url))
+    for y_dir in year_dirs:
+        if not re.fullmatch(r"20\d{2}/", y_dir):
+            continue
+        yr = int(y_dir.rstrip("/"))
+        if yr < min_year:
+            continue
+        y_url = base_root + y_dir
+        months = sorted(list_href_dirs(sess, y_url))
+        for m_dir in months:
+            m_num = int(m_dir.rstrip("/"))
+            days = sorted(list_href_dirs(sess, y_url + m_dir))
+            for d_dir in days:
+                d_num = int(d_dir.rstrip("/"))
+                run_dt_utc = datetime.datetime(yr, m_num, d_num, 0, 0, tzinfo=datetime.timezone.utc)
+                file_url = f"{y_url}{m_dir}{d_dir}00/ww3.br.tab"
+                runs.append((run_dt_utc, file_url))
+    return runs
+
+
+def discover_recent_ww3_runs(days_back: int) -> list[tuple[datetime.datetime, str]]:
+    now_utc = datetime.datetime.now(datetime.timezone.utc).replace(hour=0, minute=0, second=0, microsecond=0)
+    runs: list[tuple[datetime.datetime, str]] = []
+    for delta in range(days_back, -2, -1):
+        dt = now_utc - datetime.timedelta(days=delta)
+        url = (
+            f"https://ftp.cptec.inpe.br/modelos/tempo/WWatch/gl_0p25/tabelas/"
+            f"{dt.year}/{dt.month:02d}/{dt.day:02d}/00/ww3.br.tab"
+        )
+        runs.append((dt, url))
     return runs
 
 
 def match_ww3_points(sample_text: str) -> dict[str, tuple[float, float]]:
-    """Encontra as coordenadas (lon_raw, lat) mais proximas na grade WW3 para cada porto."""
     pts: set[tuple[float, float]] = set()
     for ln in sample_text.splitlines():
         parts = ln.split()
         if len(parts) == 10:
             try:
-                lon_raw = float(parts[0])
-                lat = float(parts[1])
-                pts.add((lon_raw, lat))
+                pts.add((float(parts[0]), float(parts[1])))
             except ValueError:
                 pass
     if not pts:
@@ -147,7 +176,6 @@ def parse_ww3_tab(
     run_dt_utc: datetime.datetime,
     target_coords: dict[str, tuple[float, float]],
 ) -> list[tuple[str, datetime.datetime, float, dict[str, Any]]]:
-    """Extrai registros horarios dos 3 portos de um arquivo ww3.br.tab."""
     results: list[tuple[str, datetime.datetime, float, dict[str, Any]]] = []
     current_utc: datetime.datetime | None = None
     tz_br = datetime.timezone(datetime.timedelta(hours=-3))
@@ -208,19 +236,13 @@ def parse_ww3_tab(
     return results
 
 
-def fetch_ww3_2026(sess: requests.Session, year: int) -> tuple[dict[str, dict[str, dict[str, Any]]], dict[str, tuple[float, float]], int]:
-    """Baixa e costura (best-track) as rodadas WW3 disponiveis no FTP do CPTEC."""
-    runs = discover_ww3_runs(sess, year)
+def fetch_ww3_runs(
+    sess: requests.Session,
+    runs: list[tuple[datetime.datetime, str]],
+    min_year: int,
+) -> tuple[dict[str, dict[str, dict[str, Any]]], dict[str, tuple[float, float]], int]:
     if not runs:
         return {p["id"]: {} for p in PORTS_META}, {}, 0
-
-    # Usa a rodada mais recente para identificar as coordenadas da grade costeira
-    sample_resp = sess.get(runs[-1][1], timeout=25)
-    sample_resp.raise_for_status()
-    target_coords = match_ww3_points(sample_resp.text)
-
-    # stitched[port_id][local_iso_hour] = (lead_h, payload)
-    stitched: dict[str, dict[str, tuple[float, dict[str, Any]]]] = {p["id"]: {} for p in PORTS_META}
 
     def download_one(run_info: tuple[datetime.datetime, str]) -> tuple[datetime.datetime, str | None]:
         rdt, url = run_info
@@ -232,28 +254,89 @@ def fetch_ww3_2026(sess: requests.Session, year: int) -> tuple[dict[str, dict[st
             pass
         return rdt, None
 
-    ok_runs = 0
+    downloaded: list[tuple[datetime.datetime, str]] = []
     with ThreadPoolExecutor(max_workers=8) as pool:
         futures = [pool.submit(download_one, r) for r in runs]
         for fut in as_completed(futures):
             rdt, txt = fut.result()
-            if not txt:
-                continue
-            ok_runs += 1
-            recs = parse_ww3_tab(txt, rdt, target_coords)
-            for pid, local_dt, lead_h, data in recs:
-                if local_dt.year != year:
-                    continue
-                key = local_dt.strftime("%Y-%m-%d %H:%M")
-                prev = stitched[pid].get(key)
-                if prev is None or (0.0 <= lead_h < prev[0]):
-                    stitched[pid][key] = (lead_h, data)
+            if txt:
+                downloaded.append((rdt, txt))
 
-    clean: dict[str, dict[str, dict[str, Any]]] = {
-        pid: {k: v[1] for k, v in mp.items()}
-        for pid, mp in stitched.items()
-    }
-    return clean, target_coords, ok_runs
+    if not downloaded:
+        return {p["id"]: {} for p in PORTS_META}, {}, 0
+
+    downloaded.sort(key=lambda item: item[0])
+    target_coords = match_ww3_points(downloaded[-1][1])
+    stitched: dict[str, dict[str, tuple[float, dict[str, Any]]]] = {p["id"]: {} for p in PORTS_META}
+
+    for rdt, txt in downloaded:
+        recs = parse_ww3_tab(txt, rdt, target_coords)
+        for pid, local_dt, lead_h, data in recs:
+            if local_dt.year < min_year:
+                continue
+            key = local_dt.strftime("%Y-%m-%d %H:%M")
+            prev = stitched[pid].get(key)
+            if prev is None or (0.0 <= lead_h < prev[0]):
+                stitched[pid][key] = (lead_h, data)
+
+    clean = {pid: {k: v[1] for k, v in mp.items()} for pid, mp in stitched.items()}
+    return clean, target_coords, len(downloaded)
+
+
+def fetch_cptec_api_for_port(sess: requests.Session, city_id: int) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
+    """Busca previsao oficial CPTEC (BrasilAPI /ondas e /clima/previsao) para os proximos 6 dias."""
+    ondas_slots: dict[str, dict[str, Any]] = {}
+    clima_days: dict[str, dict[str, Any]] = {}
+
+    try:
+        r_on = sess.get(f"https://brasilapi.com.br/api/cptec/v1/ondas/{city_id}/6", timeout=15)
+        if r_on.status_code == 200:
+            payload = r_on.json()
+            for day_obj in payload.get("ondas") or []:
+                d_iso = day_obj.get("data")
+                if not d_iso:
+                    continue
+                base_date = datetime.date.fromisoformat(d_iso)
+                for item in day_obj.get("dados_ondas") or []:
+                    hora = str(item.get("hora") or "")
+                    if len(hora) < 2 or not hora[:2].isdigit():
+                        continue
+                    hr_utc = int(hora[:2])
+                    hr_loc = hr_utc - 3
+                    target_date = base_date
+                    if hr_loc < 0:
+                        hr_loc += 24
+                        target_date = base_date - datetime.timedelta(days=1)
+                    ts_key = f"{target_date.isoformat()} {hr_loc:02d}:00"
+                    hs = item.get("altura_onda")
+                    wind = item.get("vento")
+                    ondas_slots[ts_key] = {
+                        "hs": round(float(hs), 2) if isinstance(hs, (int, float)) else None,
+                        "waveDir": item.get("direcao_onda") or "-",
+                        "agitation": item.get("agitation") or classify_agitation(hs if isinstance(hs, (int, float)) else None),
+                        "wind": round(float(wind), 1) if isinstance(wind, (int, float)) else None,
+                        "windDir": item.get("direcao_vento") or "-",
+                    }
+    except Exception:
+        pass
+
+    try:
+        r_cl = sess.get(f"https://brasilapi.com.br/api/cptec/v1/clima/previsao/{city_id}/6", timeout=15)
+        if r_cl.status_code == 200:
+            payload = r_cl.json()
+            for c in payload.get("clima") or []:
+                d_iso = c.get("data")
+                if not d_iso:
+                    continue
+                clima_days[d_iso] = {
+                    "condicaoDesc": c.get("condicao_desc") or "",
+                    "tempMin": float(c["min"]) if isinstance(c.get("min"), (int, float)) else None,
+                    "tempMax": float(c["max"]) if isinstance(c.get("max"), (int, float)) else None,
+                }
+    except Exception:
+        pass
+
+    return ondas_slots, clima_days
 
 
 def fetch_open_meteo_for_port(
@@ -262,12 +345,11 @@ def fetch_open_meteo_for_port(
     start_date: str,
     end_date_archive: str,
 ) -> tuple[dict[str, dict[str, Any]], dict[str, dict[str, Any]]]:
-    """Busca clima/vento horario (Archive + Forecast) e ondas (Marine) para um porto."""
     lat, lon = port["lat"], port["lon"]
     atmo_hourly: dict[str, dict[str, Any]] = {}
     wave_hourly: dict[str, dict[str, Any]] = {}
 
-    def ingest_atmo(payload: dict[str, Any]) -> None:
+    def ingest_atmo(payload: dict[str, Any], overwrite: bool = True) -> None:
         h = payload.get("hourly") or {}
         times = h.get("time") or []
         temps = h.get("temperature_2m") or []
@@ -277,6 +359,8 @@ def fetch_open_meteo_for_port(
         wdirs = h.get("wind_direction_10m") or []
         for i, ts in enumerate(times):
             key = ts.replace("T", " ")
+            if not overwrite and key in atmo_hourly and atmo_hourly[key].get("wind") is not None:
+                continue
             wd = wdirs[i] if i < len(wdirs) else None
             atmo_hourly[key] = {
                 "temp": round(temps[i], 1) if i < len(temps) and temps[i] is not None else None,
@@ -287,7 +371,6 @@ def fetch_open_meteo_for_port(
                 "windDirComp": deg_to_compass(wd),
             }
 
-    # 1. Archive ERA5 (2026-01-01 ate end_date_archive)
     arch_url = (
         "https://archive-api.open-meteo.com/v1/archive"
         f"?latitude={lat}&longitude={lon}"
@@ -296,9 +379,8 @@ def fetch_open_meteo_for_port(
     )
     r_arch = sess.get(arch_url, timeout=30)
     r_arch.raise_for_status()
-    ingest_atmo(r_arch.json())
+    ingest_atmo(r_arch.json(), overwrite=True)
 
-    # 2. Forecast recente + proximos dias para cobrir os ultimos 5 dias de atraso do ERA5
     fc_url = (
         "https://api.open-meteo.com/v1/forecast"
         f"?latitude={lat}&longitude={lon}"
@@ -307,29 +389,8 @@ def fetch_open_meteo_for_port(
     )
     r_fc = sess.get(fc_url, timeout=30)
     if r_fc.status_code == 200:
-        fc_data = r_fc.json()
-        # Só preenche chaves ausentes ou nulas no archive
-        h = fc_data.get("hourly") or {}
-        times = h.get("time") or []
-        temps = h.get("temperature_2m") or []
-        rains = h.get("precipitation") or []
-        winds = h.get("wind_speed_10m") or []
-        gusts = h.get("wind_gusts_10m") or []
-        wdirs = h.get("wind_direction_10m") or []
-        for i, ts in enumerate(times):
-            key = ts.replace("T", " ")
-            if key not in atmo_hourly or atmo_hourly[key].get("wind") is None:
-                wd = wdirs[i] if i < len(wdirs) else None
-                atmo_hourly[key] = {
-                    "temp": round(temps[i], 1) if i < len(temps) and temps[i] is not None else None,
-                    "rain": round(rains[i], 2) if i < len(rains) and rains[i] is not None else 0.0,
-                    "wind": round(winds[i], 1) if i < len(winds) and winds[i] is not None else None,
-                    "gust": round(gusts[i], 1) if i < len(gusts) and gusts[i] is not None else None,
-                    "windDirDeg": round(wd % 360.0, 0) if wd is not None else None,
-                    "windDirComp": deg_to_compass(wd),
-                }
+        ingest_atmo(r_fc.json(), overwrite=False)
 
-    # 3. Marine API (para preencher exclusivamente lacunas de onda do FTP CPTEC)
     mar_url = (
         "https://marine-api.open-meteo.com/v1/marine"
         f"?latitude={lat}&longitude={lon}"
@@ -338,7 +399,7 @@ def fetch_open_meteo_for_port(
     )
     r_mar = sess.get(mar_url, timeout=30)
     if r_mar.status_code == 200:
-        mh = (r_mar.json().get("hourly") or {})
+        mh = r_mar.json().get("hourly") or {}
         mtimes = mh.get("time") or []
         mhs = mh.get("wave_height") or []
         mdir = mh.get("wave_direction") or []
@@ -361,37 +422,229 @@ def fetch_open_meteo_for_port(
     return atmo_hourly, wave_hourly
 
 
-def mode_or_first(items: list[str]) -> str:
-    clean = [x for x in items if x and x != "-"]
-    if not clean:
-        return "-"
-    counts: dict[str, int] = {}
-    for x in clean:
-        counts[x] = counts.get(x, 0) + 1
-    return max(counts.items(), key=lambda kv: kv[1])[0]
+def recompute_day_summary(day_obj: dict[str, Any]) -> dict[str, Any]:
+    slots = day_obj.get("slots") or []
+    hs_vals = [s["hs"] for s in slots if s.get("hs") is not None]
+    tp_vals = [s["tp"] for s in slots if s.get("tp") is not None]
+    dir_vals = [s.get("waveDir", "-") for s in slots if s.get("waveDir") and s.get("waveDir") != "-"]
+    wind_vals = [s["wind"] for s in slots if s.get("wind") is not None]
+    gust_vals = [s["gust"] for s in slots if s.get("gust") is not None]
+    wdir_vals = [s.get("windDir", "-") for s in slots if s.get("windDir") and s.get("windDir") != "-"]
+
+    hs_max = round(max(hs_vals), 2) if hs_vals else day_obj.get("hsMax")
+    hs_min = round(min(hs_vals), 2) if hs_vals else day_obj.get("hsMin")
+    hs_mean = round(sum(hs_vals) / len(hs_vals), 2) if hs_vals else day_obj.get("hsMean")
+    tp_mean = round(sum(tp_vals) / len(tp_vals), 1) if tp_vals else day_obj.get("tpMean")
+
+    if wind_vals:
+        prev_wmax = day_obj.get("windMax")
+        cur_wmax = round(max(wind_vals), 1)
+        day_obj["windMax"] = max(prev_wmax, cur_wmax) if prev_wmax is not None and not day_obj.get("_fromCptecOnly") else cur_wmax
+    if gust_vals:
+        day_obj["gustMax"] = round(max(gust_vals), 1)
+
+    day_obj["hsMin"] = hs_min
+    day_obj["hsMax"] = hs_max
+    day_obj["hsMean"] = hs_mean
+    day_obj["tpMean"] = tp_mean
+    day_obj["waveDirDom"] = mode_or_first(dir_vals) or day_obj.get("waveDirDom", "-")
+    day_obj["agitation"] = classify_agitation(hs_max)
+    if wdir_vals and (day_obj.get("windDirDom") in (None, "-")):
+        day_obj["windDirDom"] = mode_or_first(wdir_vals)
+    elif wdir_vals:
+        day_obj["windDirDom"] = mode_or_first(wdir_vals)
+    day_obj.pop("_fromCptecOnly", None)
+    return day_obj
 
 
-def main() -> int:
-    year = int(sys.argv[1]) if len(sys.argv) > 1 else 2026
-    script_path = Path(__file__).resolve()
-    app_root = script_path.parents[1]
-    data_dir = app_root / "data"
-    data_dir.mkdir(parents=True, exist_ok=True)
+def write_outputs(data_dir: Path, payload: dict[str, Any], year: int) -> None:
+    json_path = data_dir / f"meteo_{year}.json"
+    js_path = data_dir / f"meteo_{year}.js"
+    csv_path = data_dir / f"historico_cptec_{year}.csv"
 
+    json_compact = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
+    json_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
+    js_path.write_text(
+        f"/* Gerado automaticamente por coletar_cptec_2026.py */\nwindow.METEO_DATA = {json_compact};\n",
+        encoding="utf-8",
+    )
+
+    with csv_path.open("w", encoding="utf-8-sig", newline="") as f:
+        writer = csv.writer(f, delimiter=";")
+        writer.writerow([
+            "Data", "Hora_UTC-03", "Porto", "Fonte_Ondas",
+            "Hs_m", "Tp_s", "Dir_Onda", "Agitacao",
+            "Vento_kmh", "Rajada_kmh", "Dir_Vento", "Chuva_mm", "Temp_C",
+        ])
+        for port in payload["ports"]:
+            days = port["days"]
+            for d_str in sorted(days.keys()):
+                day = days[d_str]
+                for s in day.get("slots") or []:
+                    writer.writerow([
+                        d_str,
+                        s["time"],
+                        port["shortName"],
+                        day.get("waveSource", ""),
+                        f"{s['hs']:.2f}" if s.get("hs") is not None else "",
+                        f"{s['tp']:.1f}" if s.get("tp") is not None else "",
+                        s.get("waveDir") or "",
+                        s.get("agitation") or "",
+                        f"{s['wind']:.1f}" if s.get("wind") is not None else "",
+                        f"{s['gust']:.1f}" if s.get("gust") is not None else "",
+                        s.get("windDir") or "",
+                        f"{s['rain']:.2f}" if s.get("rain") is not None else "",
+                        f"{s['temp']:.1f}" if s.get("temp") is not None else "",
+                    ])
+
+    print(f"Arquivos gerados:\n  - {json_path}\n  - {js_path}\n  - {csv_path}")
+
+
+def run_incremental(data_dir: Path, year: int, days_back: int) -> int:
+    json_path = data_dir / f"meteo_{year}.json"
+    if not json_path.exists():
+        print("Base meteo_2026.json nao encontrada; executando coleta completa...")
+        return run_full(data_dir, year)
+
+    existing = json.loads(json_path.read_text(encoding="utf-8"))
+    sess = make_session()
     tz_br = datetime.timezone(datetime.timedelta(hours=-3))
     now_br = datetime.datetime.now(tz_br)
-    today_str = now_br.strftime("%Y-%m-%d")
+
+    recent_runs = discover_recent_ww3_runs(days_back)
+    print(f"Atualizacao incremental CPTEC/INPE (ultimos {days_back} dias)...")
+    ww3_by_port, ww3_coords, ok_runs = fetch_ww3_runs(sess, recent_runs, year)
+    print(f"  [OK] {ok_runs} rodadas ww3.br.tab recentes processadas.")
+
+    for port_entry in existing["ports"]:
+        pid = port_entry["id"]
+        city_id = port_entry.get("cptecCityId")
+        days_map: dict[str, dict[str, Any]] = port_entry.get("days", {})
+        ww3_map = ww3_by_port.get(pid, {})
+        ondas_api, clima_api = fetch_cptec_api_for_port(sess, city_id) if city_id else ({}, {})
+
+        candidate_dates = sorted(
+            ({k[:10] for k in ww3_map.keys()} | {k[:10] for k in ondas_api.keys()} | set(clima_api.keys()))
+        )
+
+        for d_str in candidate_dates:
+            if d_str < f"{year}-01-01":
+                continue
+            ww3_count = sum(1 for hh in THREE_HOUR_SLOTS if f"{d_str} {hh}" in ww3_map)
+            api_count = sum(1 for hh in THREE_HOUR_SLOTS if f"{d_str} {hh}" in ondas_api)
+
+            day_obj = days_map.get(d_str)
+            if day_obj is None:
+                day_obj = {
+                    "date": d_str,
+                    "waveSource": "CPTEC/INPE WW3" if ww3_count >= 2 else "CPTEC/INPE Ondas",
+                    "hsMin": None,
+                    "hsMax": None,
+                    "hsMean": None,
+                    "tpMean": None,
+                    "waveDirDom": "-",
+                    "agitation": "-",
+                    "windMax": None,
+                    "gustMax": None,
+                    "windDirDom": "-",
+                    "rainMm": None,
+                    "tempMin": None,
+                    "tempMax": None,
+                    "_fromCptecOnly": True,
+                    "slots": [
+                        {
+                            "time": hh, "hs": None, "tp": None, "waveDir": "-", "waveDirDeg": None,
+                            "agitation": "-", "wind": None, "gust": None, "windDir": "-",
+                            "windDirDeg": None, "rain": None, "temp": None,
+                        }
+                        for hh in THREE_HOUR_SLOTS
+                    ],
+                }
+                days_map[d_str] = day_obj
+
+            if ww3_count >= 2:
+                day_obj["waveSource"] = "CPTEC/INPE WW3"
+            elif api_count >= 1 and day_obj.get("waveSource") != "CPTEC/INPE WW3":
+                day_obj["waveSource"] = "CPTEC/INPE Ondas"
+
+            slots_by_time = {s["time"]: s for s in day_obj.get("slots", [])}
+            for hh in THREE_HOUR_SLOTS:
+                ts_key = f"{d_str} {hh}"
+                slot = slots_by_time.get(hh)
+                if slot is None:
+                    slot = {
+                        "time": hh, "hs": None, "tp": None, "waveDir": "-", "waveDirDeg": None,
+                        "agitation": "-", "wind": None, "gust": None, "windDir": "-",
+                        "windDirDeg": None, "rain": None, "temp": None,
+                    }
+                    day_obj["slots"].append(slot)
+
+                w = ww3_map.get(ts_key)
+                if w:
+                    slot["hs"] = w["hs"]
+                    slot["tp"] = w["tp"]
+                    slot["waveDir"] = w["dirComp"]
+                    slot["waveDirDeg"] = w["dirDeg"]
+                    slot["agitation"] = w["agitation"]
+
+                oa = ondas_api.get(ts_key)
+                if oa:
+                    if slot["hs"] is None and oa["hs"] is not None:
+                        slot["hs"] = oa["hs"]
+                        slot["waveDir"] = oa["waveDir"]
+                        slot["agitation"] = oa["agitation"]
+                    if oa["wind"] is not None:
+                        slot["wind"] = oa["wind"]
+                        slot["windDir"] = oa["windDir"]
+
+            cl = clima_api.get(d_str)
+            if cl:
+                if cl.get("condicaoDesc"):
+                    day_obj["condicaoDesc"] = cl["condicaoDesc"]
+                if cl.get("tempMin") is not None:
+                    day_obj["tempMin"] = cl["tempMin"]
+                if cl.get("tempMax") is not None:
+                    day_obj["tempMax"] = cl["tempMax"]
+
+            recompute_day_summary(day_obj)
+
+        valid_dates = sorted(days_map.keys())
+        cptec_days = sum(1 for d in valid_dates if "CPTEC/INPE" in (days_map[d].get("waveSource") or ""))
+        fallback_days = sum(1 for d in valid_dates if "Open-Meteo" in (days_map[d].get("waveSource") or ""))
+
+        port_entry["days"] = {d: days_map[d] for d in valid_dates}
+        port_entry["stats"] = {
+            "totalDays": len(valid_dates),
+            "cptecDays": cptec_days,
+            "fallbackWaveDays": fallback_days,
+            "minDate": valid_dates[0] if valid_dates else None,
+            "maxDate": valid_dates[-1] if valid_dates else None,
+        }
+        print(
+            f"  [OK] {port_entry['shortName']}: {len(valid_dates)} dias "
+            f"({valid_dates[0]} a {valid_dates[-1]}) | CPTEC={cptec_days}d | Lacuna={fallback_days}d"
+        )
+
+    existing["generatedAt"] = now_br.isoformat(timespec="seconds")
+    existing["lastIncrementalRuns"] = ok_runs
+    write_outputs(data_dir, existing, year)
+    return 0
+
+
+def run_full(data_dir: Path, year: int) -> int:
+    tz_br = datetime.timezone(datetime.timedelta(hours=-3))
+    now_br = datetime.datetime.now(tz_br)
     yesterday_str = (now_br - datetime.timedelta(days=1)).strftime("%Y-%m-%d")
     start_date = f"{year}-01-01"
-    end_archive = min(yesterday_str, f"{year}-12-31")
+    end_archive = yesterday_str
 
     sess = make_session()
-    print(f"Coletando rodadas CPTEC/INPE WW3 ({year}) em ftp.cptec.inpe.br...")
-    ww3_by_port, ww3_coords, ok_runs = fetch_ww3_2026(sess, year)
+    print(f"Coletando rodadas CPTEC/INPE WW3 (>= {year}) em ftp.cptec.inpe.br...")
+    runs = discover_ww3_runs(sess, year)
+    ww3_by_port, ww3_coords, ok_runs = fetch_ww3_runs(sess, runs, year)
     print(f"  [OK] {ok_runs} rodadas ww3.br.tab processadas.")
 
     ports_out: list[dict[str, Any]] = []
-    csv_rows: list[list[Any]] = []
 
     for port in PORTS_META:
         pid = port["id"]
@@ -399,16 +652,14 @@ def main() -> int:
         atmo_hourly, marine_hourly = fetch_open_meteo_for_port(sess, port, start_date, end_archive)
 
         ww3_map = ww3_by_port.get(pid, {})
-        # Coletar todas as datas presentes entre start_date e o ultimo dia com dado WW3/atmo
         all_dates_set = {k[:10] for k in ww3_map.keys()} | {k[:10] for k in atmo_hourly.keys()}
-        ordered_dates = sorted(d for d in all_dates_set if d.startswith(f"{year}-") and d <= f"{year}-12-31")
+        ordered_dates = sorted(d for d in all_dates_set if d >= start_date)
 
         days_out: dict[str, dict[str, Any]] = {}
         cptec_days = 0
         fallback_days = 0
 
         for d_str in ordered_dates:
-            # Verifica se há dados WW3 neste dia
             ww3_slots_count = sum(1 for hh in THREE_HOUR_SLOTS if f"{d_str} {hh}" in ww3_map)
             use_ww3 = ww3_slots_count >= 2
             wave_source = "CPTEC/INPE WW3" if use_ww3 else "Open-Meteo Marine (lacuna FTP)"
@@ -424,8 +675,6 @@ def main() -> int:
             for hh in THREE_HOUR_SLOTS:
                 ts_key = f"{d_str} {hh}"
                 w = ww3_map.get(ts_key) if use_ww3 else marine_hourly.get(ts_key)
-                if w is None and use_ww3:
-                    w = ww3_map.get(ts_key)
                 at = atmo_hourly.get(ts_key, {})
 
                 slot_obj = {
@@ -457,23 +706,10 @@ def main() -> int:
                 if slot_obj["windDir"] != "-":
                     wdir_vals.append(slot_obj["windDir"])
 
-            # Chuva e temperatura diarias agregadas em todas as 24 horas do dia
-            day_rains = [
-                v["rain"] for k, v in atmo_hourly.items()
-                if k.startswith(d_str) and v.get("rain") is not None
-            ]
-            day_temps = [
-                v["temp"] for k, v in atmo_hourly.items()
-                if k.startswith(d_str) and v.get("temp") is not None
-            ]
-            day_winds = [
-                v["wind"] for k, v in atmo_hourly.items()
-                if k.startswith(d_str) and v.get("wind") is not None
-            ]
-            day_gusts = [
-                v["gust"] for k, v in atmo_hourly.items()
-                if k.startswith(d_str) and v.get("gust") is not None
-            ]
+            day_rains = [v["rain"] for k, v in atmo_hourly.items() if k.startswith(d_str) and v.get("rain") is not None]
+            day_temps = [v["temp"] for k, v in atmo_hourly.items() if k.startswith(d_str) and v.get("temp") is not None]
+            day_winds = [v["wind"] for k, v in atmo_hourly.items() if k.startswith(d_str) and v.get("wind") is not None]
+            day_gusts = [v["gust"] for k, v in atmo_hourly.items() if k.startswith(d_str) and v.get("gust") is not None]
 
             if not hs_vals and not day_winds and not day_temps:
                 continue
@@ -487,49 +723,23 @@ def main() -> int:
                 wave_source = "Somente Meteorologia"
 
             hs_max = round(max(hs_vals), 2) if hs_vals else None
-            hs_min = round(min(hs_vals), 2) if hs_vals else None
-            hs_mean = round(sum(hs_vals) / len(hs_vals), 2) if hs_vals else None
-            tp_mean = round(sum(tp_vals) / len(tp_vals), 1) if tp_vals else None
-            wind_max = round(max(day_winds or wind_vals), 1) if (day_winds or wind_vals) else None
-            gust_max = round(max(day_gusts or gust_vals), 1) if (day_gusts or gust_vals) else None
-            rain_sum = round(sum(day_rains), 1) if day_rains else None
-            temp_min = round(min(day_temps), 1) if day_temps else None
-            temp_max = round(max(day_temps), 1) if day_temps else None
-
             days_out[d_str] = {
                 "date": d_str,
                 "waveSource": wave_source,
-                "hsMin": hs_min,
+                "hsMin": round(min(hs_vals), 2) if hs_vals else None,
                 "hsMax": hs_max,
-                "hsMean": hs_mean,
-                "tpMean": tp_mean,
+                "hsMean": round(sum(hs_vals) / len(hs_vals), 2) if hs_vals else None,
+                "tpMean": round(sum(tp_vals) / len(tp_vals), 1) if tp_vals else None,
                 "waveDirDom": mode_or_first(dir_vals),
                 "agitation": classify_agitation(hs_max),
-                "windMax": wind_max,
-                "gustMax": gust_max,
+                "windMax": round(max(day_winds or wind_vals), 1) if (day_winds or wind_vals) else None,
+                "gustMax": round(max(day_gusts or gust_vals), 1) if (day_gusts or gust_vals) else None,
                 "windDirDom": mode_or_first(wdir_vals),
-                "rainMm": rain_sum,
-                "tempMin": temp_min,
-                "tempMax": temp_max,
+                "rainMm": round(sum(day_rains), 1) if day_rains else None,
+                "tempMin": round(min(day_temps), 1) if day_temps else None,
+                "tempMax": round(max(day_temps), 1) if day_temps else None,
                 "slots": slots_list,
             }
-
-            for s in slots_list:
-                csv_rows.append([
-                    d_str,
-                    s["time"],
-                    port["shortName"],
-                    wave_source,
-                    f"{s['hs']:.2f}" if s["hs"] is not None else "",
-                    f"{s['tp']:.1f}" if s["tp"] is not None else "",
-                    s["waveDir"],
-                    s["agitation"],
-                    f"{s['wind']:.1f}" if s["wind"] is not None else "",
-                    f"{s['gust']:.1f}" if s["gust"] is not None else "",
-                    s["windDir"],
-                    f"{s['rain']:.2f}" if s["rain"] is not None else "",
-                    f"{s['temp']:.1f}" if s["temp"] is not None else "",
-                ])
 
         ww3_pt = ww3_coords.get(pid)
         ww3_lon = round(ww3_pt[0] - 360.0 if ww3_pt and ww3_pt[0] > 180.0 else (ww3_pt[0] if ww3_pt else port["lon"]), 3)
@@ -566,29 +776,24 @@ def main() -> int:
         "ww3RunsCount": ok_runs,
         "ports": ports_out,
     }
-
-    json_path = data_dir / f"meteo_{year}.json"
-    js_path = data_dir / f"meteo_{year}.js"
-    csv_path = data_dir / f"historico_cptec_{year}.csv"
-
-    json_compact = json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
-    json_path.write_text(json.dumps(payload, ensure_ascii=False, indent=2), encoding="utf-8")
-    js_path.write_text(
-        f"/* Gerado automaticamente por coletar_cptec_2026.py */\nwindow.METEO_DATA = {json_compact};\n",
-        encoding="utf-8",
-    )
-
-    with csv_path.open("w", encoding="utf-8-sig", newline="") as f:
-        writer = csv.writer(f, delimiter=";")
-        writer.writerow([
-            "Data", "Hora_UTC-03", "Porto", "Fonte_Ondas",
-            "Hs_m", "Tp_s", "Dir_Onda", "Agitacao",
-            "Vento_kmh", "Rajada_kmh", "Dir_Vento", "Chuva_mm", "Temp_C",
-        ])
-        writer.writerows(csv_rows)
-
-    print(f"Arquivos gerados:\n  - {json_path}\n  - {js_path}\n  - {csv_path}")
+    write_outputs(data_dir, payload, year)
     return 0
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description="Coletor meteo-oceanografico CPTEC/INPE para o SPAC.")
+    parser.add_argument("--year", type=int, default=2026, help="Ano inicial da coleta (padrao: 2026)")
+    parser.add_argument("--incremental", action="store_true", help="Atualiza apenas dias recentes via CPTEC/INPE")
+    parser.add_argument("--days-back", type=int, default=7, help="Dias retroativos no modo incremental (padrao: 7)")
+    args = parser.parse_args()
+
+    script_path = Path(__file__).resolve()
+    data_dir = script_path.parents[1] / "data"
+    data_dir.mkdir(parents=True, exist_ok=True)
+
+    if args.incremental:
+        return run_incremental(data_dir, args.year, max(1, args.days_back))
+    return run_full(data_dir, args.year)
 
 
 if __name__ == "__main__":

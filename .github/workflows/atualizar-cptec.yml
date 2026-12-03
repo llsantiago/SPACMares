@@ -1,0 +1,48 @@
+name: Atualizar Dados CPTEC/INPE
+
+on:
+  schedule:
+    # Todo dia as 10:00 UTC (07:00 horario de Brasilia)
+    - cron: '0 10 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-cptec:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Install Python dependencies
+        run: python -m pip install --upgrade pip && pip install requests
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Coletar dados incrementais CPTEC/INPE
+        run: python scripts/coletar_cptec_2026.py --incremental --days-back 7
+
+      - name: Executar testes automatizados
+        run: node tests/test_tide_engine.js
+
+      - name: Commit e push se houver novos dados
+        run: |
+          if git diff --quiet data/; then
+            echo "Nenhuma alteracao nos dados CPTEC."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/meteo_2026.json data/meteo_2026.js data/historico_cptec_2026.csv
+          git commit -m "chore(cptec): atualizar dados meteo-oceanograficos CPTEC/INPE"
+          git push

@@ -31,13 +31,17 @@ Foram extraídos e validados **730 dias** (`2026-01-01` a `2027-12-31`) e **2.82
 
 ## Atualizar Dados Meteo-Oceanográficos (CPTEC/INPE 2026+)
 
-Execute o coletor para baixar as rodadas do **WaveWatch III (`ww3.br.tab`)** em `ftp.cptec.inpe.br` e o complemento de vento/chuva/temperatura (e preenchimento de lacunas do FTP) via **Open-Meteo**:
+Execute o coletor completo ou o modo incremental diário (somente CPTEC/INPE: rodadas `ww3.br.tab` recentes em `ftp.cptec.inpe.br` + API oficial CPTEC via BrasilAPI):
 
 ```bash
+# Coleta completa (desde 2026-01-01)
 python sistema_controle_mares/scripts/coletar_cptec_2026.py
+
+# Atualizacao incremental rapida (ultimos 7 dias via CPTEC/INPE)
+python sistema_controle_mares/scripts/coletar_cptec_2026.py --incremental --days-back 7
 ```
 
-O script gera `sistema_controle_mares/data/meteo_2026.json`, `sistema_controle_mares/data/meteo_2026.js` e `sistema_controle_mares/data/historico_cptec_2026.csv`.
+O workflow [atualizar-cptec.yml](.github/workflows/atualizar-cptec.yml) executa o modo incremental automaticamente no GitHub Actions todos os dias às **07:00 (UTC-03)**, validando os testes antes de atualizar `data/meteo_2026.json`, `data/meteo_2026.js` e `data/historico_cptec_2026.csv`.
 
 ## Reprocessar / Adicionar Novos PDFs DHN
 

@@ -23,6 +23,8 @@
     return map;
   }());
   var LIVE_METEO_KEY = 'spac_cptec_live_v1';
+  var LIVE_METEO_TTL_MS = 3 * 60 * 60 * 1000;
+  var liveFetchInFlight = {};
   var liveMeteoCache = (function () {
     try {
       var raw = localStorage.getItem(LIVE_METEO_KEY);
@@ -446,20 +448,59 @@
     return '<span class="badge badge-agitation-fraco">' + escapeHtml(ag) + '</span>';
   }
 
+  function getTodayLocalIso() {
+    var now = new Date();
+    var y = now.getFullYear();
+    var m = now.getMonth() + 1;
+    var d = now.getDate();
+    return y + '-' + (m < 10 ? '0' + m : m) + '-' + (d < 10 ? '0' + d : d);
+  }
+
+  function isDateInCptecLiveWindow(dateStr) {
+    var diff = TE.dateToDayIndex(dateStr) - TE.dateToDayIndex(getTodayLocalIso());
+    return diff >= -1 && diff <= 6;
+  }
+
+  function isLiveCacheFresh(portId) {
+    var entry = liveMeteoCache[portId];
+    if (!entry || !entry.fetchedAt) return false;
+    var ts = Date.parse(entry.fetchedAt);
+    return !isNaN(ts) && (Date.now() - ts) < LIVE_METEO_TTL_MS;
+  }
+
   function getMergedDayMeteo(portId, dateStr) {
     var basePort = METEO_BY_PORT[portId];
     var baseDay = basePort && basePort.days ? basePort.days[dateStr] : null;
     var livePort = liveMeteoCache[portId];
     var liveDay = (livePort && livePort.days && livePort.days[dateStr]) ? livePort.days[dateStr] : null;
 
-    if (liveDay && (!baseDay || baseDay.waveSource !== 'CPTEC/INPE WW3' || (livePort.fetchedAt && (!baseDay.hsMax)))) {
+    if (liveDay && (!baseDay || (baseDay.waveSource || '').indexOf('CPTEC/INPE') === -1 || !baseDay.hsMax)) {
       return { port: basePort, day: liveDay, isLive: true };
     }
-    if (baseDay && liveDay && liveDay.condicaoDesc) {
+    if (baseDay && liveDay) {
       var copy = clone(baseDay);
-      copy.condicaoDesc = liveDay.condicaoDesc;
-      if (copy.tempMin == null) copy.tempMin = liveDay.tempMin;
-      if (copy.tempMax == null) copy.tempMax = liveDay.tempMax;
+      if (liveDay.condicaoDesc) copy.condicaoDesc = liveDay.condicaoDesc;
+      if (copy.tempMin == null && liveDay.tempMin != null) copy.tempMin = liveDay.tempMin;
+      if (copy.tempMax == null && liveDay.tempMax != null) copy.tempMax = liveDay.tempMax;
+      if (copy.windMax == null && liveDay.windMax != null) copy.windMax = liveDay.windMax;
+      if (copy.windDirDom === '-' && liveDay.windDirDom !== '-') copy.windDirDom = liveDay.windDirDom;
+      if (Array.isArray(copy.slots) && Array.isArray(liveDay.slots)) {
+        copy.slots = copy.slots.map(function (s, idx) {
+          var ls = liveDay.slots[idx];
+          if (!ls) return s;
+          var mergedSlot = clone(s);
+          if (mergedSlot.hs == null && ls.hs != null) {
+            mergedSlot.hs = ls.hs;
+            mergedSlot.waveDir = ls.waveDir;
+            mergedSlot.agitation = ls.agitation;
+          }
+          if (mergedSlot.wind == null && ls.wind != null) {
+            mergedSlot.wind = ls.wind;
+            mergedSlot.windDir = ls.windDir;
+          }
+          return mergedSlot;
+        });
+      }
       return { port: basePort, day: copy, isLive: false };
     }
     return { port: basePort, day: baseDay, isLive: false };
@@ -471,6 +512,11 @@
     var kpisEl = document.getElementById('meteoKpis');
     var slotsEl = document.getElementById('meteoSlotsContainer');
     if (!badgeEl || !kpisEl || !slotsEl) return;
+
+    // Busca automatica silenciosa somente via CPTEC/INPE quando a data esta no horizonte de 6 dias
+    if (isDateInCptecLiveWindow(state.date) && !isLiveCacheFresh(state.portId) && !liveFetchInFlight[state.portId]) {
+      fetchLiveCptecForPort(state.portId, { silent: true });
+    }
 
     var info = getMergedDayMeteo(state.portId, state.date);
     var mPort = info.port;
@@ -563,11 +609,13 @@
     return { date: targetDate, time: hh };
   }
 
-  function fetchLiveCptecForPort(portId) {
+  function fetchLiveCptecForPort(portId, options) {
+    var silent = Boolean(options && options.silent);
     var mPort = METEO_BY_PORT[portId];
     var cityId = mPort ? mPort.cptecCityId : ({ areia_branca: 612, natal: 235, recife: 239 }[portId]);
-    if (!cityId) return;
+    if (!cityId || liveFetchInFlight[portId]) return;
 
+    liveFetchInFlight[portId] = true;
     var btn = document.getElementById('btnRefreshCptecLive');
     btn.disabled = true;
     btn.textContent = '↻ Consultando CPTEC...';
@@ -652,10 +700,15 @@
       liveMeteoCache[portId] = { fetchedAt: new Date().toISOString(), days: finalDays };
       try { localStorage.setItem(LIVE_METEO_KEY, JSON.stringify(liveMeteoCache)); } catch (e) {}
       renderDayMeteoPanel();
-      showToast('Previsão CPTEC/INPE ao vivo atualizada para ' + getPortName(portId) + '!');
+      if (!silent) {
+        showToast('Previsão CPTEC/INPE ao vivo atualizada para ' + getPortName(portId) + '!');
+      }
     }).catch(function (err) {
-      showToast('Não foi possível consultar o CPTEC ao vivo agora (' + (err && err.message ? err.message : 'offline') + ').');
+      if (!silent) {
+        showToast('Não foi possível consultar o CPTEC ao vivo agora (' + (err && err.message ? err.message : 'offline') + ').');
+      }
     }).finally(function () {
+      delete liveFetchInFlight[portId];
       btn.disabled = false;
       btn.textContent = '↻ Previsão CPTEC Ao Vivo';
     });
