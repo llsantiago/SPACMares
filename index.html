@@ -162,6 +162,24 @@
               <div class="card-body" id="dayActivitiesList"></div>
             </div>
           </div>
+
+          <div class="card" id="meteoCard">
+            <div class="card-header card-header-wrap">
+              <div>
+                <h2 class="card-title">Condições Meteo-Oceanográficas (CPTEC/INPE)</h2>
+                <p class="card-desc" id="meteoCardSubtitle">Série histórica 2026 (WW3 + ERA5) e previsão estendida de ondas, vento e chuva</p>
+              </div>
+              <div class="toolbar-actions">
+                <span class="meteo-source-badge" id="meteoSourceBadge">—</span>
+                <button class="btn btn-outline btn-sm" id="btnRefreshCptecLive" title="Consultar previsão CPTEC/INPE ao vivo (próximos 6 dias)">↻ Previsão CPTEC Ao Vivo</button>
+                <button class="btn btn-outline btn-sm" id="btnExportMeteoCsv" title="Exportar dados meteo-oceanográficos do mês em CSV">⬇ Exportar Mês CSV</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="meteo-kpis" id="meteoKpis"></div>
+              <div class="table-responsive" id="meteoSlotsContainer"></div>
+            </div>
+          </div>
         </section>
 
         <!-- VIEW 2: ACTIVITIES & OS -->
@@ -693,6 +711,7 @@
 
   <!-- Scripts (order matters for file:// offline compatibility) -->
   <script src="data/mares.js"></script>
+  <script src="data/meteo_2026.js"></script>
   <script src="js/tideEngine.js"></script>
   <script src="js/chartRenderer.js"></script>
   <script src="js/exportManager.js"></script>

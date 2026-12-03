@@ -14,6 +14,23 @@
   var TIDE_DATA = window.TIDE_DATA;
   var PORT_INDICES = TE.buildAllPortIndices(TIDE_DATA);
   var PORTS = TIDE_DATA.ports || [];
+  var METEO_BY_PORT = (function () {
+    var map = {};
+    var list = (window.METEO_DATA && window.METEO_DATA.ports) || [];
+    for (var i = 0; i < list.length; i++) {
+      map[list[i].id] = list[i];
+    }
+    return map;
+  }());
+  var LIVE_METEO_KEY = 'spac_cptec_live_v1';
+  var liveMeteoCache = (function () {
+    try {
+      var raw = localStorage.getItem(LIVE_METEO_KEY);
+      return raw ? JSON.parse(raw) : {};
+    } catch (e) {
+      return {};
+    }
+  }());
   var YEARS = TIDE_DATA.years && TIDE_DATA.years.length ? TIDE_DATA.years : [2026, 2027];
   var MIN_DATE = TIDE_DATA.minDate || (YEARS[0] + '-01-01');
   var MAX_DATE = TIDE_DATA.maxDate || (YEARS[YEARS.length - 1] + '-12-31');
@@ -417,6 +434,265 @@
 
       bindActivityQuickButtons(listEl);
     }
+
+    renderDayMeteoPanel();
+  }
+
+  function formatAgitationBadge(ag) {
+    if (!ag || ag === '-') return '<span class="text-muted">—</span>';
+    var key = String(ag).toLowerCase();
+    if (key.indexOf('forte') !== -1) return '<span class="badge badge-agitation-forte">Forte</span>';
+    if (key.indexOf('moderado') !== -1) return '<span class="badge badge-agitation-moderado">Moderado</span>';
+    return '<span class="badge badge-agitation-fraco">' + escapeHtml(ag) + '</span>';
+  }
+
+  function getMergedDayMeteo(portId, dateStr) {
+    var basePort = METEO_BY_PORT[portId];
+    var baseDay = basePort && basePort.days ? basePort.days[dateStr] : null;
+    var livePort = liveMeteoCache[portId];
+    var liveDay = (livePort && livePort.days && livePort.days[dateStr]) ? livePort.days[dateStr] : null;
+
+    if (liveDay && (!baseDay || baseDay.waveSource !== 'CPTEC/INPE WW3' || (livePort.fetchedAt && (!baseDay.hsMax)))) {
+      return { port: basePort, day: liveDay, isLive: true };
+    }
+    if (baseDay && liveDay && liveDay.condicaoDesc) {
+      var copy = clone(baseDay);
+      copy.condicaoDesc = liveDay.condicaoDesc;
+      if (copy.tempMin == null) copy.tempMin = liveDay.tempMin;
+      if (copy.tempMax == null) copy.tempMax = liveDay.tempMax;
+      return { port: basePort, day: copy, isLive: false };
+    }
+    return { port: basePort, day: baseDay, isLive: false };
+  }
+
+  function renderDayMeteoPanel() {
+    var badgeEl = document.getElementById('meteoSourceBadge');
+    var subEl = document.getElementById('meteoCardSubtitle');
+    var kpisEl = document.getElementById('meteoKpis');
+    var slotsEl = document.getElementById('meteoSlotsContainer');
+    if (!badgeEl || !kpisEl || !slotsEl) return;
+
+    var info = getMergedDayMeteo(state.portId, state.date);
+    var mPort = info.port;
+    var day = info.day;
+    var portName = getPortName(state.portId);
+
+    if (!day) {
+      badgeEl.className = 'meteo-source-badge';
+      badgeEl.textContent = 'Sem cobertura nesta data';
+      subEl.textContent = portName + ' • ' + TE.formatDateBr(state.date);
+      kpisEl.innerHTML = '';
+      var rangeTxt = mPort && mPort.stats ? (TE.formatDateBr(mPort.stats.minDate) + ' a ' + TE.formatDateBr(mPort.stats.maxDate)) : '2026';
+      slotsEl.innerHTML = '<div class="empty-state">Sem dados históricos/previsão para esta data (cobertura local: ' + rangeTxt + '). Para datas dos próximos 6 dias, clique em <strong>↻ Previsão CPTEC Ao Vivo</strong>.</div>';
+      return;
+    }
+
+    var isLive = info.isLive;
+    var isFallback = !isLive && day.waveSource && day.waveSource.indexOf('Open-Meteo') !== -1;
+    badgeEl.className = 'meteo-source-badge' + (isLive ? ' live' : (isFallback ? ' fallback' : ''));
+    badgeEl.textContent = isLive ? 'CPTEC/INPE Ao Vivo' : (day.waveSource || 'CPTEC/INPE');
+
+    var gridInfo = mPort ? ('Ponto grade WW3: ' + mPort.ww3Lat + '°, ' + mPort.ww3Lon + '°') : '';
+    subEl.textContent = portName + ' • ' + TE.formatDateBr(state.date) + (gridInfo ? ' • ' + gridInfo : '');
+
+    var hsStr = day.hsMax != null ? (day.hsMin.toFixed(2) + '–' + day.hsMax.toFixed(2) + ' m') : '—';
+    var tpStr = day.tpMean != null ? ('Tp méd. ' + day.tpMean.toFixed(1) + ' s • Dir ' + day.waveDirDom) : (day.waveDirDom !== '-' ? 'Dir ' + day.waveDirDom : 'Sem dado de onda');
+    var windStr = day.windMax != null ? (day.windMax.toFixed(1) + ' km/h') : '—';
+    var gustStr = day.gustMax != null ? ('Rajada até ' + day.gustMax.toFixed(1) + ' km/h • ' + day.windDirDom) : (day.windDirDom !== '-' ? 'Dir ' + day.windDirDom : '—');
+    var rainStr = day.rainMm != null ? (day.rainMm.toFixed(1) + ' mm') : '—';
+    var tempStr = (day.tempMin != null && day.tempMax != null) ? (day.tempMin.toFixed(1) + '° – ' + day.tempMax.toFixed(1) + '°C') : '—';
+
+    kpisEl.innerHTML =
+      '<div class="meteo-kpi-box">' +
+        '<div class="meteo-kpi-label">Onda Significativa (Hs)</div>' +
+        '<div class="meteo-kpi-val mono">' + hsStr + '</div>' +
+        '<div class="meteo-kpi-sub">' + escapeHtml(tpStr) + '</div>' +
+      '</div>' +
+      '<div class="meteo-kpi-box">' +
+        '<div class="meteo-kpi-label">Vento Máximo (10m)</div>' +
+        '<div class="meteo-kpi-val mono">' + windStr + '</div>' +
+        '<div class="meteo-kpi-sub">' + escapeHtml(gustStr) + '</div>' +
+      '</div>' +
+      '<div class="meteo-kpi-box">' +
+        '<div class="meteo-kpi-label">Precipitação Diária</div>' +
+        '<div class="meteo-kpi-val mono">' + rainStr + '</div>' +
+        '<div class="meteo-kpi-sub">' + escapeHtml(day.condicaoDesc || 'Acumulado em 24h') + '</div>' +
+      '</div>' +
+      '<div class="meteo-kpi-box">' +
+        '<div class="meteo-kpi-label">Agitação &amp; Temperatura</div>' +
+        '<div class="meteo-kpi-val">' + formatAgitationBadge(day.agitation) + '</div>' +
+        '<div class="meteo-kpi-sub mono">' + tempStr + '</div>' +
+      '</div>';
+
+    var rowsHtml = (day.slots || []).map(function (s) {
+      return (
+        '<tr>' +
+          '<td class="mono"><strong>' + escapeHtml(s.time) + '</strong></td>' +
+          '<td class="mono">' + (s.hs != null ? s.hs.toFixed(2) + ' m' : '—') + '</td>' +
+          '<td class="mono">' + (s.tp != null ? s.tp.toFixed(1) + ' s' : '—') + '</td>' +
+          '<td class="mono">' + escapeHtml(s.waveDir || '—') + '</td>' +
+          '<td>' + formatAgitationBadge(s.agitation) + '</td>' +
+          '<td class="mono">' + (s.wind != null ? s.wind.toFixed(1) + ' km/h' : '—') + '</td>' +
+          '<td class="mono">' + (s.gust != null ? s.gust.toFixed(1) + ' km/h' : '—') + '</td>' +
+          '<td class="mono">' + escapeHtml(s.windDir || '—') + '</td>' +
+          '<td class="mono">' + (s.rain != null ? s.rain.toFixed(1) + ' mm' : '—') + '</td>' +
+        '</tr>'
+      );
+    }).join('');
+
+    slotsEl.innerHTML =
+      '<table class="data-table">' +
+        '<thead><tr>' +
+          '<th>Hora (UTC-03)</th><th>Hs</th><th>Tp</th><th>Dir. Onda</th><th>Agitação</th><th>Vento</th><th>Rajada</th><th>Dir. Vento</th><th>Chuva</th>' +
+        '</tr></thead>' +
+        '<tbody>' + rowsHtml + '</tbody>' +
+      '</table>' +
+      '<div class="meteo-meta-note">Fonte ondas: <strong>' + escapeHtml(isLive ? 'CPTEC/INPE Ao Vivo (BrasilAPI)' : day.waveSource) + '</strong> • Dados de vento/chuva/temp.: ERA5/Open-Meteo (histórico) e CPTEC/INPE (ao vivo).</div>';
+  }
+
+  function convertUtcHourToLocalDateTime(dateIso, horaStr) {
+    var hrUtc = parseInt(String(horaStr).slice(0, 2), 10);
+    if (isNaN(hrUtc)) return null;
+    var localHr = hrUtc - 3;
+    var targetDate = dateIso;
+    if (localHr < 0) {
+      localHr += 24;
+      targetDate = TE.addDays(dateIso, -1);
+    }
+    var hh = (localHr < 10 ? '0' + localHr : String(localHr)) + ':00';
+    return { date: targetDate, time: hh };
+  }
+
+  function fetchLiveCptecForPort(portId) {
+    var mPort = METEO_BY_PORT[portId];
+    var cityId = mPort ? mPort.cptecCityId : ({ areia_branca: 612, natal: 235, recife: 239 }[portId]);
+    if (!cityId) return;
+
+    var btn = document.getElementById('btnRefreshCptecLive');
+    btn.disabled = true;
+    btn.textContent = '↻ Consultando CPTEC...';
+
+    var ondasUrl = 'https://brasilapi.com.br/api/cptec/v1/ondas/' + cityId + '/6';
+    var climaUrl = 'https://brasilapi.com.br/api/cptec/v1/clima/previsao/' + cityId + '/6';
+
+    Promise.all([
+      fetch(ondasUrl).then(function (r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }),
+      fetch(climaUrl).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+    ]).then(function (pair) {
+      var ondasRes = pair[0];
+      var climaRes = pair[1];
+      var climaByDate = {};
+      if (climaRes && Array.isArray(climaRes.clima)) {
+        climaRes.clima.forEach(function (c) { climaByDate[c.data] = c; });
+      }
+
+      var daysMap = {};
+      var arrOndas = (ondasRes && Array.isArray(ondasRes.ondas)) ? ondasRes.ondas : [];
+      arrOndas.forEach(function (dObj) {
+        (dObj.dados_ondas || []).forEach(function (item) {
+          var conv = convertUtcHourToLocalDateTime(dObj.data, item.hora);
+          if (!conv) return;
+          if (!daysMap[conv.date]) {
+            daysMap[conv.date] = { slotsByTime: {} };
+          }
+          var hs = typeof item.altura_onda === 'number' ? item.altura_onda : null;
+          var wind = typeof item.vento === 'number' ? item.vento : null;
+          daysMap[conv.date].slotsByTime[conv.time] = {
+            time: conv.time,
+            hs: hs,
+            tp: null,
+            waveDir: item.direcao_onda || '-',
+            agitation: item.agitation || '-',
+            wind: wind,
+            gust: null,
+            windDir: item.direcao_vento || '-',
+            rain: null
+          };
+        });
+      });
+
+      var slotTimes = ['00:00', '03:00', '06:00', '09:00', '12:00', '15:00', '18:00', '21:00'];
+      var finalDays = {};
+      Object.keys(daysMap).forEach(function (dStr) {
+        var sMap = daysMap[dStr].slotsByTime;
+        var slots = slotTimes.map(function (t) {
+          return sMap[t] || { time: t, hs: null, tp: null, waveDir: '-', agitation: '-', wind: null, gust: null, windDir: '-', rain: null };
+        });
+        var hsList = slots.map(function (x) { return x.hs; }).filter(function (v) { return v != null; });
+        var wList = slots.map(function (x) { return x.wind; }).filter(function (v) { return v != null; });
+        var cl = climaByDate[dStr];
+        if (!hsList.length && !cl) return;
+
+        var hsMax = hsList.length ? Math.max.apply(null, hsList) : null;
+        var hsMin = hsList.length ? Math.min.apply(null, hsList) : null;
+        var agList = slots.map(function (x) { return x.agitation; }).filter(function (v) { return v && v !== '-'; });
+        var agVal = agList.indexOf('Forte') !== -1 ? 'Forte' : (agList.indexOf('Moderado') !== -1 ? 'Moderado' : (agList[0] || '-'));
+        var wDir0 = (slots.find(function (x) { return x.waveDir !== '-'; }) || {}).waveDir || '-';
+        var windDir0 = (slots.find(function (x) { return x.windDir !== '-'; }) || {}).windDir || '-';
+
+        finalDays[dStr] = {
+          date: dStr,
+          waveSource: 'CPTEC/INPE Ao Vivo',
+          hsMin: hsMin,
+          hsMax: hsMax,
+          tpMean: null,
+          waveDirDom: wDir0,
+          agitation: agVal,
+          windMax: wList.length ? Math.max.apply(null, wList) : null,
+          gustMax: null,
+          windDirDom: windDir0,
+          rainMm: null,
+          tempMin: cl && typeof cl.min === 'number' ? cl.min : null,
+          tempMax: cl && typeof cl.max === 'number' ? cl.max : null,
+          condicaoDesc: cl ? cl.condicao_desc : '',
+          slots: slots
+        };
+      });
+
+      liveMeteoCache[portId] = { fetchedAt: new Date().toISOString(), days: finalDays };
+      try { localStorage.setItem(LIVE_METEO_KEY, JSON.stringify(liveMeteoCache)); } catch (e) {}
+      renderDayMeteoPanel();
+      showToast('Previsão CPTEC/INPE ao vivo atualizada para ' + getPortName(portId) + '!');
+    }).catch(function (err) {
+      showToast('Não foi possível consultar o CPTEC ao vivo agora (' + (err && err.message ? err.message : 'offline') + ').');
+    }).finally(function () {
+      btn.disabled = false;
+      btn.textContent = '↻ Previsão CPTEC Ao Vivo';
+    });
+  }
+
+  function exportMeteoMonthCsv() {
+    var mPort = METEO_BY_PORT[state.portId];
+    if (!mPort || !mPort.days) {
+      showToast('Sem dados meteo-oceanográficos carregados.');
+      return;
+    }
+    var ym = state.date.slice(0, 7);
+    var dates = Object.keys(mPort.days).filter(function (d) { return d.indexOf(ym) === 0; }).sort();
+    if (!dates.length) {
+      showToast('Sem registros meteo-oceanográficos para ' + ym + '.');
+      return;
+    }
+    var header = ['Data', 'Hora_UTC-03', 'Porto', 'Fonte_Ondas', 'Hs_m', 'Tp_s', 'Dir_Onda', 'Agitacao', 'Vento_kmh', 'Rajada_kmh', 'Dir_Vento', 'Chuva_mm', 'Temp_C'];
+    var lines = [header.join(';')];
+    dates.forEach(function (d) {
+      var day = mPort.days[d];
+      (day.slots || []).forEach(function (s) {
+        lines.push([
+          TE.formatDateBr(d), s.time, mPort.shortName, day.waveSource,
+          s.hs != null ? s.hs.toFixed(2) : '',
+          s.tp != null ? s.tp.toFixed(1) : '',
+          s.waveDir || '', s.agitation || '',
+          s.wind != null ? s.wind.toFixed(1) : '',
+          s.gust != null ? s.gust.toFixed(1) : '',
+          s.windDir || '',
+          s.rain != null ? s.rain.toFixed(2) : '',
+          s.temp != null ? s.temp.toFixed(1) : ''
+        ].map(csvEscape).join(';'));
+      });
+    });
+    downloadBlob('meteo_cptec_' + state.portId + '_' + ym.replace('-', '_') + '.csv', '\uFEFF' + lines.join('\r\n'), 'text/csv;charset=utf-8;');
+    showToast('Histórico meteo-oceanográfico de ' + ym + ' exportado em CSV.');
   }
 
   function bindActivityQuickButtons(container) {
@@ -1411,6 +1687,11 @@
     document.getElementById('btnAddOnSelectedDay').addEventListener('click', function () {
       openActivityModal(null, { portId: state.portId, date: state.date });
     });
+
+    document.getElementById('btnRefreshCptecLive').addEventListener('click', function () {
+      fetchLiveCptecForPort(state.portId);
+    });
+    document.getElementById('btnExportMeteoCsv').addEventListener('click', exportMeteoMonthCsv);
 
     // Filters
     document.getElementById('filterSearch').addEventListener('input', function () {

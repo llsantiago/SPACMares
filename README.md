@@ -23,11 +23,21 @@ Foram extraídos e validados **730 dias** (`2026-01-01` a `2027-12-31`) e **2.82
 
 1. **Abrir diretamente no navegador:** dê um duplo clique em `sistema_controle_mares/index.html` (funciona 100% offline via `file://`, sem precisar de servidor).
 2. **Módulos disponíveis:**
-   - **Painel Operacional:** curva contínua 24h (interpolação cosseno hidrográfica inclusive na virada de ano), leitura instantânea por cursor, sobreposição de critérios de atividade, tabela de extremos PM/BM e atividades programadas no dia.
+   - **Painel Operacional:** curva contínua 24h (interpolação cosseno hidrográfica inclusive na virada de ano), leitura instantânea por cursor, sobreposição de critérios de atividade, tabela de extremos PM/BM, atividades programadas no dia e **Painel Meteo-Oceanográfico CPTEC/INPE** (ondas `Hs`/`Tp`/direção/agitação, vento, rajadas, chuva e temperatura de 3h em 3h a partir de 2026 + botão de atualização ao vivo via BrasilAPI/CPTEC).
    - **Atividades & OS:** cadastro com 8 presets de engenharia costeira (topografia de praia, batimetria, inspeção estrutural, mergulho técnico, acesso de embarcação, concretagem em zona de maré, coleta ambiental e personalizada), cálculo semafórico em tempo real (🟢 Viável / 🟡 Atenção / 🔴 Conflito), botão **"Sugerir Melhor Horário no Dia"**, checklist de campo, exportação CSV/JSON e **exportação do calendário em Excel (`.xlsx`) e PDF (A4 Paisagem)**.
    - **Planejador de Janelas Operacionais:** varre períodos multi-dias (inclusive cruzando 2026 → 2027) encontrando todas as janelas que atendem altura, estofo, tendência (enchente/vazante), luz solar e margem de segurança, com agendamento individual ou **em lote** (seleção múltipla de janelas com numeração sequencial e escolha da melhor sub-janela).
    - **Calendário & Comparativo:** visão mensal multi-ano (2026 e 2027) com classificação de Sizígia/Quadratura e gráfico comparativo simultâneo entre Areia Branca, Natal e Recife.
    - **Tábua Oficial DHN:** consulta integral ano a ano e mês a mês com filtros e exportação CSV.
+
+## Atualizar Dados Meteo-Oceanográficos (CPTEC/INPE 2026+)
+
+Execute o coletor para baixar as rodadas do **WaveWatch III (`ww3.br.tab`)** em `ftp.cptec.inpe.br` e o complemento de vento/chuva/temperatura (e preenchimento de lacunas do FTP) via **Open-Meteo**:
+
+```bash
+python sistema_controle_mares/scripts/coletar_cptec_2026.py
+```
+
+O script gera `sistema_controle_mares/data/meteo_2026.json`, `sistema_controle_mares/data/meteo_2026.js` e `sistema_controle_mares/data/historico_cptec_2026.csv`.
 
 ## Reprocessar / Adicionar Novos PDFs DHN
 

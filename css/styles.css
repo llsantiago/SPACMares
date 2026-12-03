@@ -1406,6 +1406,79 @@ textarea.text-input {
 .pdf-badge.warning { background: #fffbeb; color: #92400e; }
 .pdf-badge.conflict { background: #fef2f2; color: #991b1b; }
 
+/* Meteo-Oceanographic Panel */
+.meteo-kpis {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.meteo-kpi-box {
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+}
+
+.meteo-kpi-label {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+.meteo-kpi-val {
+  font-size: 17px;
+  font-weight: 700;
+  color: var(--navy-900);
+  margin-top: 3px;
+}
+
+.meteo-kpi-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.meteo-source-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: var(--ocean-100);
+  color: var(--ocean-700);
+  border: 1px solid #bae6fd;
+}
+
+.meteo-source-badge.fallback {
+  background: var(--warning-bg);
+  color: var(--warning);
+  border-color: var(--warning-border);
+}
+
+.meteo-source-badge.live {
+  background: var(--viable-bg);
+  color: var(--viable);
+  border-color: var(--viable-border);
+}
+
+.badge-agitation-fraco { background: #dcfce7; color: #15803d; }
+.badge-agitation-moderado { background: #fef3c7; color: #b45309; }
+.badge-agitation-forte { background: #fee2e2; color: #b91c1c; }
+
+.meteo-meta-note {
+  margin-top: 10px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+@media (max-width: 1080px) {
+  .meteo-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
 /* Print / Ordem de Servico */
 @page {
   size: A4 landscape;

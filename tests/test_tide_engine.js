@@ -236,4 +236,24 @@ test('ExportManager gera XLSX válido (assinatura ZIP + conteúdo) e HTML de cal
   assert.ok(xlsxStr.includes('PM 05:17 (3.41m)\nBM 11:27 (0.41m)\nPM 17:38 (3.57m)'));
 });
 
+// 8. Integridade da série histórica meteo-oceanográfica 2026 (CPTEC WW3 + Open-Meteo)
+test('Dados meteo-oceanográficos 2026 possuem cobertura desde 2026-01-01 e registros CPTEC WW3 válidos', () => {
+  const meteoPath = path.join(__dirname, '..', 'data', 'meteo_2026.json');
+  const meteoData = JSON.parse(fs.readFileSync(meteoPath, 'utf8'));
+  assert.strictEqual(meteoData.year, 2026);
+  assert.strictEqual(meteoData.ports.length, 3);
+  assert.ok(meteoData.ww3RunsCount >= 250);
+
+  for (const p of meteoData.ports) {
+    assert.ok(p.stats.totalDays >= 330, `Esperados >= 330 dias em ${p.id}`);
+    assert.ok(p.stats.cptecDays > 200, `Esperados > 200 dias CPTEC WW3 em ${p.id}`);
+    assert.strictEqual(p.stats.minDate, '2026-01-01');
+    const jan1 = p.days['2026-01-01'];
+    assert.ok(jan1 && jan1.waveSource === 'CPTEC/INPE WW3');
+    assert.ok(jan1.hsMax > 0 && jan1.hsMax < 10);
+    assert.ok(jan1.windMax >= 0);
+    assert.strictEqual(jan1.slots.length, 8);
+  }
+});
+
 console.log(`\nTodos os ${passed} blocos de testes passaram com sucesso!`);
