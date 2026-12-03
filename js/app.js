@@ -450,7 +450,7 @@
   function formatAgitationBadge(ag) {
     if (!ag || ag === '-') return '<span class="text-muted">—</span>';
     var key = String(ag).toLowerCase();
-    var tipAttr = ' data-tooltip="' + escapeHtml(AGITATION_CRITERIA_TIP) + '" title="' + escapeHtml(AGITATION_CRITERIA_TIP) + '"';
+    var tipAttr = ' data-tooltip="' + escapeHtml(AGITATION_CRITERIA_TIP) + '" aria-label="' + escapeHtml(AGITATION_CRITERIA_TIP) + '"';
     if (key.indexOf('forte') !== -1) return '<span class="badge badge-agitation-forte agitation-tip-trigger"' + tipAttr + '>Forte</span>';
     if (key.indexOf('moderado') !== -1) return '<span class="badge badge-agitation-moderado agitation-tip-trigger"' + tipAttr + '>Moderado</span>';
     return '<span class="badge badge-agitation-fraco agitation-tip-trigger"' + tipAttr + '>' + escapeHtml(ag) + '</span>';
@@ -573,7 +573,7 @@
         '<div class="meteo-kpi-sub">' + escapeHtml(day.condicaoDesc || 'Acumulado em 24h') + '</div>' +
       '</div>' +
       '<div class="meteo-kpi-box">' +
-        '<div class="meteo-kpi-label"><span class="agitation-tip-trigger" tabindex="0" data-tooltip="' + escapeHtml(AGITATION_CRITERIA_TIP) + '" title="' + escapeHtml(AGITATION_CRITERIA_TIP) + '">Agitação &amp; Temperatura <span class="info-tip-icon">i</span></span></div>' +
+        '<div class="meteo-kpi-label"><span class="agitation-tip-trigger" tabindex="0" data-tooltip="' + escapeHtml(AGITATION_CRITERIA_TIP) + '" aria-label="' + escapeHtml(AGITATION_CRITERIA_TIP) + '">Agitação &amp; Temperatura <span class="info-tip-icon">i</span></span></div>' +
         '<div class="meteo-kpi-val">' + formatAgitationBadge(day.agitation) + '</div>' +
         '<div class="meteo-kpi-sub mono">' + tempStr + '</div>' +
       '</div>';
@@ -597,7 +597,7 @@
     slotsEl.innerHTML =
       '<table class="data-table">' +
         '<thead><tr>' +
-          '<th>Hora (UTC-03)</th><th>Hs</th><th>Tp</th><th>Dir. Onda</th><th><span class="agitation-tip-trigger" tabindex="0" data-tooltip="' + escapeHtml(AGITATION_CRITERIA_TIP) + '" title="' + escapeHtml(AGITATION_CRITERIA_TIP) + '">Agitação <span class="info-tip-icon">i</span></span></th><th>Vento</th><th>Rajada</th><th>Dir. Vento</th><th>Chuva</th>' +
+          '<th>Hora (UTC-03)</th><th>Hs</th><th>Tp</th><th>Dir. Onda</th><th><span class="agitation-tip-trigger" tabindex="0" data-tooltip="' + escapeHtml(AGITATION_CRITERIA_TIP) + '" aria-label="' + escapeHtml(AGITATION_CRITERIA_TIP) + '">Agitação <span class="info-tip-icon">i</span></span></th><th>Vento</th><th>Rajada</th><th>Dir. Vento</th><th>Chuva</th>' +
         '</tr></thead>' +
         '<tbody>' + rowsHtml + '</tbody>' +
       '</table>' +
