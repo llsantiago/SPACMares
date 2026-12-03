@@ -2,6 +2,7 @@
   'use strict';
 
   var TE = window.TideEngine;
+  var AE = window.AnalyticsEngine;
   var CR = window.ChartRenderer;
   var EM = window.ExportManager;
   var STORAGE_KEY = 'coastal_mares_activities_v1';
@@ -278,7 +279,8 @@
     activities: ['Atividades & Ordens de Serviço', 'Planejamento, checklist técnico e controle semafórico de maré'],
     windows: ['Planejador de Janelas Operacionais', 'Identifique intervalos multi-dias que atendem aos limites de maré'],
     calendar: ['Calendário & Comparativo de Portos', 'Visão mensal de sizígia/quadratura e curvas simultâneas'],
-    tables: ['Tábua Oficial de Marés DHN', 'Consulta integral dos registros oficiais extraídos dos PDFs (2026–2027)']
+    tables: ['Tábua Oficial de Marés DHN', 'Consulta integral dos registros oficiais extraídos dos PDFs (2026–2027)'],
+    analytics: ['Análise de Dados — Monitoramento Costeiro', 'Clima de ondas e ventos, matriz Hs × Tp, eventos de ressaca e operabilidade']
   };
 
   function setView(viewName) {
@@ -1684,6 +1686,7 @@
     else if (state.view === 'activities') renderActivitiesView();
     else if (state.view === 'calendar') renderCalendarAndComparison();
     else if (state.view === 'tables') renderOfficialTable();
+    else if (state.view === 'analytics') renderAnalyticsView();
   }
 
   function renderAll() {
@@ -1988,6 +1991,267 @@
       reader.readAsText(file, 'utf-8');
       this.value = '';
     });
+
+    // Analytics view listeners
+    if (AE) {
+      document.getElementById('anPeriodPreset').addEventListener('change', function () {
+        applyAnalyticsPeriodPreset(this.value);
+        renderAnalyticsView();
+      });
+      ['anStartDate', 'anEndDate'].forEach(function (id) {
+        document.getElementById(id).addEventListener('change', function () {
+          document.getElementById('anPeriodPreset').value = 'custom';
+          renderAnalyticsView();
+        });
+      });
+      ['anSourceFilter', 'anToggleHs', 'anToggleWind', 'anToggleTp', 'anToggleTide', 'anExtHsMin', 'anExtTideMode', 'anOpMaxHs', 'anOpMaxWind', 'anOpTideCond', 'anOpTideLimit', 'anOpDaylight'].forEach(function (id) {
+        var n = document.getElementById(id);
+        if (n) n.addEventListener('change', renderAnalyticsView);
+      });
+      document.getElementById('anOpPreset').addEventListener('change', function () {
+        applyOperabilityPreset(this.value);
+        renderAnalyticsView();
+      });
+      document.getElementById('btnExportAnalyticsExcel').addEventListener('click', exportAnalyticsExcel);
+    }
+  }
+
+  // VIEW 6: ANALYTICS (MONITORAMENTO COSTEIRO)
+  var lastAnalyticsBundle = null;
+
+  function applyAnalyticsPeriodPreset(preset) {
+    var mPort = METEO_BY_PORT[state.portId];
+    var minD = (mPort && mPort.stats && mPort.stats.minDate) || '2026-01-01';
+    var maxD = (mPort && mPort.stats && mPort.stats.maxDate) || state.date;
+    var sEl = document.getElementById('anStartDate');
+    var eEl = document.getElementById('anEndDate');
+
+    if (preset === 'all_2026') {
+      sEl.value = minD;
+      eEl.value = maxD;
+    } else if (preset === 'last_90') {
+      sEl.value = TE.addDays(maxD, -90, minD, maxD);
+      eEl.value = maxD;
+    } else if (preset === 'last_30') {
+      sEl.value = TE.addDays(maxD, -30, minD, maxD);
+      eEl.value = maxD;
+    } else if (preset === 'current_month') {
+      var parts = state.date.split('-');
+      var y = parseInt(parts[0], 10);
+      var m = parseInt(parts[1], 10);
+      var dim = TE.daysInMonth(y, m);
+      sEl.value = y + '-' + (m < 10 ? '0' + m : m) + '-01';
+      eEl.value = y + '-' + (m < 10 ? '0' + m : m) + '-' + (dim < 10 ? '0' + dim : dim);
+    }
+  }
+
+  function applyOperabilityPreset(presetId) {
+    if (!AE) return;
+    var pr = AE.OPERABILITY_PRESETS.find(function (x) { return x.id === presetId; }) || AE.OPERABILITY_PRESETS[0];
+    document.getElementById('anOpMaxHs').value = pr.maxHs;
+    document.getElementById('anOpMaxWind').value = pr.maxWind;
+    document.getElementById('anOpTideCond').value = pr.tideCond;
+    document.getElementById('anOpTideLimit').value = pr.tideLimit != null ? pr.tideLimit : '';
+    document.getElementById('anOpDaylight').checked = Boolean(pr.daylightOnly);
+  }
+
+  function renderAnalyticsView() {
+    if (!AE) return;
+    var pIdx = PORT_INDICES[state.portId];
+    var mPort = METEO_BY_PORT[state.portId];
+    var startDate = document.getElementById('anStartDate').value || '2026-01-01';
+    var endDate = document.getElementById('anEndDate').value || '2026-12-31';
+    var sourceFilter = document.getElementById('anSourceFilter').value;
+    var filterOpts = { startDate: startDate, endDate: endDate, sourceFilter: sourceFilter };
+
+    var records = AE.filterPeriodDays(pIdx, mPort, filterOpts);
+    var stats = AE.computeSummaryStats(records);
+    var waveRose = AE.computeRoseData(records, 'wave');
+    var windRose = AE.computeRoseData(records, 'wind');
+    var matrix = AE.computeHsTpMatrix(records);
+
+    var extThresholds = {
+      hsMin: parseFloat(document.getElementById('anExtHsMin').value) || 2.0,
+      tideMode: document.getElementById('anExtTideMode').value
+    };
+    var extremes = AE.detectExtremeEvents(records, extThresholds);
+
+    var opLimits = {
+      maxHs: parseFloat(document.getElementById('anOpMaxHs').value) || 1.5,
+      maxWind: parseFloat(document.getElementById('anOpMaxWind').value) || 30,
+      tideCond: document.getElementById('anOpTideCond').value,
+      tideLimit: document.getElementById('anOpTideLimit').value !== '' ? parseFloat(document.getElementById('anOpTideLimit').value) : null,
+      daylightOnly: document.getElementById('anOpDaylight').checked
+    };
+    var operability = AE.computeOperability(records, pIdx, opLimits);
+
+    var opPresetSel = document.getElementById('anOpPreset');
+    var opLabel = opPresetSel.options[opPresetSel.selectedIndex] ? opPresetSel.options[opPresetSel.selectedIndex].text : '';
+
+    lastAnalyticsBundle = {
+      portName: pIdx.port.shortName,
+      periodLabel: TE.formatDateBr(startDate) + ' a ' + TE.formatDateBr(endDate),
+      stats: stats,
+      matrix: matrix,
+      extremes: extremes,
+      operability: operability,
+      operabilityLabel: opLabel + ' (Hs<=' + opLimits.maxHs + 'm, Vento<=' + opLimits.maxWind + 'km/h)'
+    };
+
+    document.getElementById('anPeriodSubtitle').textContent =
+      pIdx.port.shortName + ' • ' + lastAnalyticsBundle.periodLabel + ' • ' + stats.totalDays + ' dia(s) analisado(s)';
+
+    // KPIs
+    document.getElementById('analyticsKpis').innerHTML =
+      '<div class="kpi-card">' +
+        '<div class="kpi-label">Hs Médio / P90</div>' +
+        '<div class="kpi-value mono">' + (stats.hs.mean != null ? stats.hs.mean.toFixed(2) + ' m' : '—') + '</div>' +
+        '<div class="kpi-sub mono">P50: ' + (stats.hs.p50 != null ? stats.hs.p50.toFixed(2) : '—') + 'm • P90: ' + (stats.hs.p90 != null ? stats.hs.p90.toFixed(2) : '—') + 'm</div>' +
+      '</div>' +
+      '<div class="kpi-card">' +
+        '<div class="kpi-label">Onda Máxima &amp; Período</div>' +
+        '<div class="kpi-value mono">' + (stats.hs.max != null ? stats.hs.max.toFixed(2) + ' m' : '—') + '</div>' +
+        '<div class="kpi-sub mono">P95: ' + (stats.hs.p95 != null ? stats.hs.p95.toFixed(2) : '—') + 'm • Tp méd: ' + (stats.tp.mean != null ? stats.tp.mean.toFixed(1) + 's' : '—') + '</div>' +
+      '</div>' +
+      '<div class="kpi-card">' +
+        '<div class="kpi-label">Vento Máximo / Chuva</div>' +
+        '<div class="kpi-value mono">' + (stats.wind.max != null ? stats.wind.max.toFixed(1) + ' km/h' : '—') + '</div>' +
+        '<div class="kpi-sub mono">Chuva acumulada: ' + (stats.rainTotal != null ? stats.rainTotal.toFixed(1) + ' mm' : '—') + '</div>' +
+      '</div>' +
+      '<div class="kpi-card">' +
+        '<div class="kpi-label">Operabilidade / Ressaca</div>' +
+        '<div class="kpi-value mono" style="color:' + (operability.operabilityPct >= 70 ? 'var(--viable)' : (operability.operabilityPct >= 40 ? 'var(--warning)' : 'var(--conflict)')) + '">' + operability.operabilityPct.toFixed(1) + '%</div>' +
+        '<div class="kpi-sub">Downtime: ' + operability.downtimePct.toFixed(1) + '% • ' + extremes.length + ' evento(s) extremo(s)</div>' +
+      '</div>';
+
+    // Quick 3-Port Comparison
+    var compRows = AE.computePortsQuickComparison(PORT_INDICES, METEO_BY_PORT, filterOpts, extThresholds);
+    document.querySelector('#anPortsCompareTable tbody').innerHTML = compRows.map(function (c) {
+      var hl = c.portId === state.portId ? ' style="background:#eff6ff;font-weight:600"' : '';
+      return (
+        '<tr' + hl + '>' +
+          '<td><strong>' + escapeHtml(c.shortName) + '</strong> (' + escapeHtml(c.state) + ')</td>' +
+          '<td class="mono">' + c.days + '</td>' +
+          '<td class="mono">' + (c.hsMean != null ? c.hsMean.toFixed(2) : '—') + '</td>' +
+          '<td class="mono">' + (c.hsP90 != null ? c.hsP90.toFixed(2) : '—') + '</td>' +
+          '<td class="mono">' + (c.hsMax != null ? c.hsMax.toFixed(2) : '—') + '</td>' +
+          '<td class="mono">' + (c.tpMean != null ? c.tpMean.toFixed(1) + ' s' : '—') + '</td>' +
+          '<td class="mono">' + (c.windMax != null ? c.windMax.toFixed(1) + ' km/h' : '—') + '</td>' +
+          '<td class="mono">' + (c.tideRangeMax != null ? c.tideRangeMax.toFixed(2) + ' m' : '—') + '</td>' +
+          '<td class="mono">' + c.extremeCount + '</td>' +
+        '</tr>'
+      );
+    }).join('');
+
+    // Time Series
+    CR.renderTimeSeriesChart(document.getElementById('anTimeSeriesContainer'), records, {
+      hs: document.getElementById('anToggleHs').checked,
+      wind: document.getElementById('anToggleWind').checked,
+      tp: document.getElementById('anToggleTp').checked,
+      tideRange: document.getElementById('anToggleTide').checked
+    });
+
+    // Roses
+    document.getElementById('anWaveRoseSub').textContent = 'N = ' + waveRose.totalSamples + ' registros 3h em 16 setores';
+    document.getElementById('anWindRoseSub').textContent = 'N = ' + windRose.totalSamples + ' registros 3h em 16 setores';
+    CR.renderPolarRoseChart(document.getElementById('anWaveRoseContainer'), waveRose);
+    CR.renderPolarRoseChart(document.getElementById('anWindRoseContainer'), windRose);
+
+    // Monthly Stats Table
+    var msBody = document.querySelector('#anMonthlyStatsTable tbody');
+    msBody.innerHTML = stats.byMonth.map(function (m) {
+      return (
+        '<tr>' +
+          '<td class="mono"><strong>' + m.monthKey + '</strong></td>' +
+          '<td class="mono">' + m.days + '</td>' +
+          '<td class="mono">' + (m.hs.mean != null ? m.hs.mean.toFixed(2) + ' m' : '—') + '</td>' +
+          '<td class="mono">' + (m.hs.p50 != null ? m.hs.p50.toFixed(2) + ' m' : '—') + '</td>' +
+          '<td class="mono">' + (m.hs.p90 != null ? m.hs.p90.toFixed(2) + ' m' : '—') + '</td>' +
+          '<td class="mono">' + (m.hs.p95 != null ? m.hs.p95.toFixed(2) + ' m' : '—') + '</td>' +
+          '<td class="mono"><strong>' + (m.hs.max != null ? m.hs.max.toFixed(2) + ' m' : '—') + '</strong></td>' +
+          '<td class="mono">' + (m.tp.mean != null ? m.tp.mean.toFixed(1) + ' s' : '—') + '</td>' +
+          '<td class="mono">' + (m.wind.max != null ? m.wind.max.toFixed(1) + ' km/h' : '—') + '</td>' +
+          '<td class="mono">' + (m.rainTotal != null ? m.rainTotal.toFixed(1) + ' mm' : '—') + '</td>' +
+          '<td class="mono">' + (m.tideRange.max != null ? m.tideRange.max.toFixed(2) + ' m' : '—') + '</td>' +
+        '</tr>'
+      );
+    }).join('');
+
+    // Hs x Tp Matrix Heatmap
+    document.getElementById('anMatrixSubtitle').textContent = 'Frequência conjunta (%) • N = ' + matrix.totalSamples + ' registros 3h com Hs e Tp';
+    var matHtml = '<table class="data-table"><thead><tr><th>Hs \\ Tp</th>' +
+      matrix.tpBins.map(function (b) { return '<th style="text-align:center">' + b.label + '</th>'; }).join('') +
+      '<th style="text-align:center">Total</th></tr></thead><tbody>';
+    for (var r = 0; r < matrix.hsBins.length; r++) {
+      var rowSum = 0;
+      matHtml += '<tr><td class="mono"><strong>' + matrix.hsBins[r].label + '</strong></td>';
+      for (var c = 0; c < matrix.tpBins.length; c++) {
+        var pct = matrix.pcts[r][c];
+        var cnt = matrix.counts[r][c];
+        rowSum += pct;
+        var alpha = matrix.maxPct > 0 ? Math.min(0.85, (pct / matrix.maxPct) * 0.78) : 0;
+        var bg = pct > 0 ? 'rgba(2, 132, 199, ' + alpha.toFixed(2) + ')' : 'transparent';
+        var fg = alpha > 0.45 ? '#ffffff' : '#0f172a';
+        matHtml += '<td class="matrix-cell" style="background:' + bg + ';color:' + fg + '" title="' + cnt + ' ocorrências (' + pct.toFixed(2) + '%)">' +
+          (pct > 0 ? pct.toFixed(1) + '%' : '—') + '</td>';
+      }
+      matHtml += '<td class="matrix-cell"><strong>' + rowSum.toFixed(1) + '%</strong></td></tr>';
+    }
+    matHtml += '</tbody></table>';
+    document.getElementById('anMatrixContainer').innerHTML = matHtml;
+
+    // Extreme Events Table
+    var extEl = document.getElementById('anExtremesContainer');
+    if (extremes.length === 0) {
+      extEl.innerHTML = '<div class="empty-state">Nenhum evento extremo encontrado com os limiares atuais (Hs ≥ ' + extThresholds.hsMin.toFixed(1) + ' m).</div>';
+    } else {
+      var extRows = extremes.slice(0, 30).map(function (ev) {
+        var rBadge = ev.riskLevel === 'critico'
+          ? '<span class="badge badge-conflict">Crítico</span>'
+          : (ev.riskLevel === 'alto' ? '<span class="badge badge-warning">Alto</span>' : '<span class="badge badge-viable">Moderado</span>');
+        return (
+          '<tr>' +
+            '<td class="mono"><strong>' + TE.formatDateBr(ev.date) + '</strong> (' + ev.weekday + ')</td>' +
+            '<td class="mono"><strong>' + ev.hsMax.toFixed(2) + ' m</strong></td>' +
+            '<td class="mono">' + (ev.tpMean != null ? ev.tpMean.toFixed(1) + ' s' : '—') + '</td>' +
+            '<td class="mono">' + escapeHtml(ev.waveDirDom) + '</td>' +
+            '<td class="mono">' + (ev.windMax != null ? ev.windMax.toFixed(1) + ' km/h' : '—') + '</td>' +
+            '<td class="mono">' + (ev.tideMax != null ? ev.tideMax.toFixed(2) + ' m' : '—') + '</td>' +
+            '<td>' + formatRegimeBadge(ev.regime) + '</td>' +
+            '<td>' + rBadge + '</td>' +
+            '<td><button class="btn btn-outline btn-xs" data-an-open="' + ev.date + '">Abrir Dia</button></td>' +
+          '</tr>'
+        );
+      }).join('');
+      extEl.innerHTML =
+        '<table class="data-table"><thead><tr>' +
+          '<th>Data</th><th>Hs Máx</th><th>Tp Méd</th><th>Dir.</th><th>Vento Máx</th><th>Maré Máx</th><th>Regime</th><th>Risco</th><th>Ação</th>' +
+        '</tr></thead><tbody>' + extRows + '</tbody></table>';
+      extEl.querySelectorAll('[data-an-open]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          state.date = this.getAttribute('data-an-open');
+          syncTopSelectors();
+          setView('dashboard');
+        });
+      });
+    }
+
+    // Operability Summary + Chart
+    document.getElementById('anOpSummary').innerHTML =
+      '<div class="meteo-kpi-box"><div class="meteo-kpi-label">Operável no Período</div><div class="meteo-kpi-val mono" style="color:var(--viable)">' + operability.operabilityPct.toFixed(1) + '%</div><div class="meteo-kpi-sub">' + operability.okSlots + '/' + operability.totalSlots + ' janelas 3h</div></div>' +
+      '<div class="meteo-kpi-box"><div class="meteo-kpi-label">Parada por Onda</div><div class="meteo-kpi-val mono">' + operability.failWavePct.toFixed(1) + '%</div><div class="meteo-kpi-sub">Hs &gt; ' + opLimits.maxHs.toFixed(1) + ' m</div></div>' +
+      '<div class="meteo-kpi-box"><div class="meteo-kpi-label">Parada por Vento</div><div class="meteo-kpi-val mono">' + operability.failWindPct.toFixed(1) + '%</div><div class="meteo-kpi-sub">Vento &gt; ' + opLimits.maxWind.toFixed(0) + ' km/h</div></div>' +
+      '<div class="meteo-kpi-box"><div class="meteo-kpi-label">Parada por Maré</div><div class="meteo-kpi-val mono">' + operability.failTidePct.toFixed(1) + '%</div><div class="meteo-kpi-sub">' + (opLimits.tideCond === 'any' ? 'Sem restrição' : (opLimits.tideCond === 'above' ? 'Maré < ' : 'Maré > ') + opLimits.tideLimit + ' m') + '</div></div>';
+    CR.renderOperabilityChart(document.getElementById('anOpChartContainer'), operability.byMonth);
+  }
+
+  function exportAnalyticsExcel() {
+    if (!EM || !lastAnalyticsBundle) {
+      showToast('Sem dados analíticos para exportar.');
+      return;
+    }
+    EM.downloadAnalyticsXlsx(lastAnalyticsBundle, 'analise_costeira_' + state.portId + '_2026.xlsx');
+    showToast('Análise de monitoramento exportada em Excel (.xlsx)!');
   }
 
   function init() {
@@ -1998,6 +2262,15 @@
     document.getElementById('wfStartDate').value = state.date;
     document.getElementById('wfEndDate').value = TE.addDays(state.date, 14, MIN_DATE, MAX_DATE);
     applyPresetToWindowFinder('topografia_praia');
+
+    // Defaults for Analytics view
+    if (AE) {
+      document.getElementById('anOpPreset').innerHTML = AE.OPERABILITY_PRESETS.map(function (p) {
+        return '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(p.name) + '</option>';
+      }).join('');
+      applyAnalyticsPeriodPreset('all_2026');
+      applyOperabilityPreset('batimetria');
+    }
 
     bindEvents();
     renderAll();

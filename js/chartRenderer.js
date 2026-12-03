@@ -521,8 +521,333 @@
     containerEl.appendChild(wrapper);
   }
 
+  function renderTimeSeriesChart(containerEl, records, activeSeries) {
+    if (!containerEl) return;
+    var TE = TideEngine || globalThis.TideEngine;
+    containerEl.innerHTML = '';
+    if (!records || !records.length) {
+      containerEl.innerHTML = '<div class="empty-state">Sem dados no período selecionado.</div>';
+      return;
+    }
+
+    var cfg = activeSeries || { hs: true, tp: false, wind: true, tideRange: false };
+    var W = 960;
+    var H = 300;
+    var margin = { top: 22, right: 54, bottom: 36, left: 52 };
+    var plotW = W - margin.left - margin.right;
+    var plotH = H - margin.top - margin.bottom;
+
+    var leftMax = 0.5;
+    var rightMax = 10;
+    for (var i = 0; i < records.length; i++) {
+      var md = records[i].meteoDay;
+      var td = records[i].tideDay;
+      if (cfg.hs && md && md.hsMax != null && md.hsMax > leftMax) leftMax = md.hsMax;
+      if (cfg.tideRange && td && td.range != null && td.range > leftMax) leftMax = td.range;
+      if (cfg.wind && md && md.windMax != null && md.windMax > rightMax) rightMax = md.windMax;
+      if (cfg.tp && md && md.tpMean != null && md.tpMean > rightMax) rightMax = md.tpMean;
+    }
+    leftMax = Math.ceil((leftMax * 1.15) * 2) / 2;
+    rightMax = Math.ceil((rightMax * 1.15) / 5) * 5;
+
+    function xScale(idx) {
+      if (records.length <= 1) return margin.left + plotW / 2;
+      return margin.left + (idx / (records.length - 1)) * plotW;
+    }
+    function yLeft(val) { return margin.top + ((leftMax - val) / leftMax) * plotH; }
+    function yRight(val) { return margin.top + ((rightMax - val) / rightMax) * plotH; }
+
+    var wrapper = document.createElement('div');
+    wrapper.className = 'chart-svg-wrap';
+    var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'tide-svg' });
+
+    svg.appendChild(el('rect', {
+      x: margin.left, y: margin.top, width: plotW, height: plotH,
+      fill: '#ffffff', stroke: '#cbd5e1', 'stroke-width': '1'
+    }));
+
+    // Y gridlines (5 steps)
+    for (var g = 0; g <= 4; g++) {
+      var frac = g / 4;
+      var yy = margin.top + frac * plotH;
+      svg.appendChild(el('line', {
+        x1: margin.left, y1: yy, x2: margin.left + plotW, y2: yy,
+        stroke: '#e2e8f0', 'stroke-width': '1'
+      }));
+      svg.appendChild(el('text', {
+        x: margin.left - 8, y: yy + 4, 'text-anchor': 'end', class: 'chart-axis-text'
+      }, ((1 - frac) * leftMax).toFixed(1) + 'm'));
+      if (cfg.wind || cfg.tp) {
+        svg.appendChild(el('text', {
+          x: margin.left + plotW + 8, y: yy + 4, 'text-anchor': 'start', class: 'chart-axis-text'
+        }, Math.round((1 - frac) * rightMax)));
+      }
+    }
+
+    // X ticks (~6 labels)
+    var tickCount = Math.min(7, records.length);
+    for (var tk = 0; tk < tickCount; tk++) {
+      var idx = tickCount === 1 ? 0 : Math.round((tk / (tickCount - 1)) * (records.length - 1));
+      var tx = xScale(idx);
+      svg.appendChild(el('text', {
+        x: tx, y: margin.top + plotH + 18, 'text-anchor': 'middle', class: 'chart-axis-text'
+      }, TE.formatDateBr(records[idx].date).slice(0, 5)));
+    }
+
+    function drawLine(getter, yFn, color, width, dash) {
+      var segs = [];
+      var cur = [];
+      for (var k = 0; k < records.length; k++) {
+        var v = getter(records[k]);
+        if (typeof v === 'number' && !isNaN(v)) {
+          cur.push(xScale(k).toFixed(1) + ',' + yFn(v).toFixed(1));
+        } else if (cur.length) {
+          segs.push(cur);
+          cur = [];
+        }
+      }
+      if (cur.length) segs.push(cur);
+      for (var s = 0; s < segs.length; s++) {
+        var attrs = { d: 'M ' + segs[s].join(' L '), fill: 'none', stroke: color, 'stroke-width': String(width) };
+        if (dash) attrs['stroke-dasharray'] = dash;
+        svg.appendChild(el('path', attrs));
+      }
+    }
+
+    if (cfg.tideRange) drawLine(function (r) { return r.tideDay ? r.tideDay.range : null; }, yLeft, '#0d9488', 1.6, '4 3');
+    if (cfg.wind) drawLine(function (r) { return r.meteoDay ? r.meteoDay.windMax : null; }, yRight, '#f59e0b', 1.8);
+    if (cfg.tp) drawLine(function (r) { return r.meteoDay ? r.meteoDay.tpMean : null; }, yRight, '#7c3aed', 1.8, '3 2');
+    if (cfg.hs) drawLine(function (r) { return r.meteoDay ? r.meteoDay.hsMax : null; }, yLeft, '#0284c7', 2.4);
+
+    var crossLine = el('line', {
+      x1: 0, y1: margin.top, x2: 0, y2: margin.top + plotH,
+      stroke: '#334155', 'stroke-width': '1', 'stroke-dasharray': '3 2', style: 'display:none'
+    });
+    svg.appendChild(crossLine);
+
+    var tooltip = document.createElement('div');
+    tooltip.className = 'chart-tooltip';
+    tooltip.style.display = 'none';
+
+    var overlay = el('rect', {
+      x: margin.left, y: margin.top, width: plotW, height: plotH,
+      fill: 'transparent', style: 'cursor:crosshair'
+    });
+
+    overlay.addEventListener('mousemove', function (ev) {
+      var rect = svg.getBoundingClientRect();
+      if (!rect.width) return;
+      var svgX = ((ev.clientX - rect.left) / rect.width) * W;
+      var clamped = Math.max(margin.left, Math.min(margin.left + plotW, svgX));
+      var rIdx = records.length <= 1 ? 0 : Math.round(((clamped - margin.left) / plotW) * (records.length - 1));
+      var rec = records[rIdx];
+      var cx = xScale(rIdx);
+      crossLine.style.display = 'block';
+      crossLine.setAttribute('x1', cx);
+      crossLine.setAttribute('x2', cx);
+
+      var md = rec.meteoDay || {};
+      var td = rec.tideDay || {};
+      tooltip.innerHTML =
+        '<div class="tt-time">' + TE.formatDateBr(rec.date) + '</div>' +
+        '<div class="tt-val" style="color:#38bdf8">Hs Máx: <strong>' + (md.hsMax != null ? md.hsMax.toFixed(2) + ' m' : '—') + '</strong></div>' +
+        '<div class="tt-val" style="color:#c4b5fd">Tp Méd: <strong>' + (md.tpMean != null ? md.tpMean.toFixed(1) + ' s' : '—') + '</strong></div>' +
+        '<div class="tt-val" style="color:#fcd34d">Vento Máx: <strong>' + (md.windMax != null ? md.windMax.toFixed(1) + ' km/h' : '—') + '</strong></div>' +
+        '<div class="tt-val" style="color:#5eead4">Amp. Maré: <strong>' + (td.range != null ? td.range.toFixed(2) + ' m' : '—') + '</strong></div>';
+      tooltip.style.display = 'block';
+      var pctX = (cx / W) * 100;
+      tooltip.style.left = (pctX > 70 ? pctX - 24 : pctX + 2) + '%';
+      tooltip.style.top = '12px';
+    });
+    overlay.addEventListener('mouseleave', function () {
+      crossLine.style.display = 'none';
+      tooltip.style.display = 'none';
+    });
+
+    svg.appendChild(overlay);
+    wrapper.appendChild(svg);
+    wrapper.appendChild(tooltip);
+    containerEl.appendChild(wrapper);
+  }
+
+  function renderPolarRoseChart(containerEl, roseData) {
+    if (!containerEl) return;
+    containerEl.innerHTML = '';
+    if (!roseData || !roseData.totalSamples) {
+      containerEl.innerHTML = '<div class="empty-state">Sem registros direcionais no período.</div>';
+      return;
+    }
+
+    var size = 320;
+    var cx = size / 2;
+    var cy = size / 2;
+    var maxR = 116;
+    var maxPct = Math.max(10, Math.ceil(roseData.maxSectorPct / 10) * 10);
+
+    var wrapper = document.createElement('div');
+    wrapper.className = 'rose-wrap';
+    var svg = el('svg', { viewBox: '0 0 ' + size + ' ' + size, class: 'rose-svg' });
+
+    // Concentric rings
+    var rings = 4;
+    for (var r = 1; r <= rings; r++) {
+      var rad = (r / rings) * maxR;
+      svg.appendChild(el('circle', {
+        cx: cx, cy: cy, r: rad, fill: 'none', stroke: '#e2e8f0', 'stroke-width': '1'
+      }));
+      svg.appendChild(el('text', {
+        x: cx + 3, y: cy - rad + 10, class: 'chart-axis-text'
+      }, Math.round((r / rings) * maxPct) + '%'));
+    }
+
+    // 8 radial axes + N/E/S/W labels
+    var cardinals = ['N', 'NE', 'E', 'SE', 'S', 'SW', 'W', 'NW'];
+    for (var a = 0; a < 8; a++) {
+      var ang = (a * 45 - 90) * (Math.PI / 180);
+      svg.appendChild(el('line', {
+        x1: cx, y1: cy, x2: cx + Math.cos(ang) * maxR, y2: cy + Math.sin(ang) * maxR,
+        stroke: '#f1f5f9', 'stroke-width': '1'
+      }));
+      var lx = cx + Math.cos(ang) * (maxR + 16);
+      var ly = cy + Math.sin(ang) * (maxR + 16) + 4;
+      svg.appendChild(el('text', {
+        x: lx, y: ly, 'text-anchor': 'middle', class: 'chart-axis-text',
+        style: 'font-weight:700;fill:#334155'
+      }, cardinals[a]));
+    }
+
+    // Stacked petals for 16 sectors
+    var halfAngle = (22.5 * 0.42) * (Math.PI / 180);
+    for (var s = 0; s < roseData.sectors.length; s++) {
+      var sec = roseData.sectors[s];
+      if (sec.totalPct <= 0) continue;
+      var centerAng = (s * 22.5 - 90) * (Math.PI / 180);
+      var a0 = centerAng - halfAngle;
+      var a1 = centerAng + halfAngle;
+      var cumPct = 0;
+
+      for (var b = 0; b < sec.binsPct.length; b++) {
+        var bp = sec.binsPct[b];
+        if (bp <= 0) continue;
+        var r0 = (cumPct / maxPct) * maxR;
+        var r1 = ((cumPct + bp) / maxPct) * maxR;
+        cumPct += bp;
+
+        var x00 = cx + Math.cos(a0) * r0;
+        var y00 = cy + Math.sin(a0) * r0;
+        var x10 = cx + Math.cos(a0) * r1;
+        var y10 = cy + Math.sin(a0) * r1;
+        var x11 = cx + Math.cos(a1) * r1;
+        var y11 = cy + Math.sin(a1) * r1;
+        var x01 = cx + Math.cos(a1) * r0;
+        var y01 = cy + Math.sin(a1) * r0;
+
+        var dPath = 'M ' + x00.toFixed(1) + ',' + y00.toFixed(1) +
+          ' L ' + x10.toFixed(1) + ',' + y10.toFixed(1) +
+          ' A ' + r1.toFixed(1) + ',' + r1.toFixed(1) + ' 0 0,1 ' + x11.toFixed(1) + ',' + y11.toFixed(1) +
+          ' L ' + x01.toFixed(1) + ',' + y01.toFixed(1) +
+          (r0 > 0.5 ? (' A ' + r0.toFixed(1) + ',' + r0.toFixed(1) + ' 0 0,0 ' + x00.toFixed(1) + ',' + y00.toFixed(1)) : '') +
+          ' Z';
+
+        var petal = el('path', {
+          d: dPath,
+          fill: roseData.binsMeta[b].color,
+          stroke: '#ffffff',
+          'stroke-width': '0.6',
+          opacity: '0.92'
+        });
+        petal.appendChild(el('title', {}, sec.dir + ' • ' + roseData.binsMeta[b].label + ': ' + bp.toFixed(1) + '% (Total setor: ' + sec.totalPct.toFixed(1) + '%)'));
+        svg.appendChild(petal);
+      }
+    }
+
+    wrapper.appendChild(svg);
+
+    var leg = document.createElement('div');
+    leg.className = 'rose-legend';
+    leg.innerHTML = roseData.binsMeta.map(function (bm) {
+      return '<span><i class="dot" style="background:' + bm.color + '"></i> ' + bm.label + '</span>';
+    }).join('');
+    wrapper.appendChild(leg);
+    containerEl.appendChild(wrapper);
+  }
+
+  function renderOperabilityChart(containerEl, byMonth) {
+    if (!containerEl) return;
+    containerEl.innerHTML = '';
+    if (!byMonth || !byMonth.length) {
+      containerEl.innerHTML = '<div class="empty-state">Sem dados suficientes para operabilidade.</div>';
+      return;
+    }
+
+    var W = 920;
+    var H = 240;
+    var margin = { top: 20, right: 20, bottom: 34, left: 46 };
+    var plotW = W - margin.left - margin.right;
+    var plotH = H - margin.top - margin.bottom;
+
+    var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'tide-svg' });
+    svg.appendChild(el('rect', {
+      x: margin.left, y: margin.top, width: plotW, height: plotH,
+      fill: '#ffffff', stroke: '#cbd5e1', 'stroke-width': '1'
+    }));
+
+    for (var p = 0; p <= 100; p += 25) {
+      var yy = margin.top + ((100 - p) / 100) * plotH;
+      svg.appendChild(el('line', {
+        x1: margin.left, y1: yy, x2: margin.left + plotW, y2: yy,
+        stroke: '#e2e8f0', 'stroke-width': '1'
+      }));
+      svg.appendChild(el('text', {
+        x: margin.left - 8, y: yy + 4, 'text-anchor': 'end', class: 'chart-axis-text'
+      }, p + '%'));
+    }
+
+    var slotW = plotW / byMonth.length;
+    var barW = Math.min(48, slotW * 0.62);
+
+    for (var i = 0; i < byMonth.length; i++) {
+      var m = byMonth[i];
+      var bx = margin.left + i * slotW + (slotW - barW) / 2;
+      var opH = (m.operabilityPct / 100) * plotH;
+      var dtH = plotH - opH;
+
+      // Downtime (top part)
+      var dtRect = el('rect', {
+        x: bx, y: margin.top, width: barW, height: Math.max(0, dtH),
+        fill: '#fecaca', stroke: '#ef4444', 'stroke-width': '0.8'
+      });
+      dtRect.appendChild(el('title', {}, m.monthKey + ' • Downtime: ' + m.downtimePct.toFixed(1) + '%'));
+      svg.appendChild(dtRect);
+
+      // Operable (bottom part)
+      var opRect = el('rect', {
+        x: bx, y: margin.top + dtH, width: barW, height: Math.max(0, opH),
+        fill: '#10b981', opacity: '0.88'
+      });
+      opRect.appendChild(el('title', {}, m.monthKey + ' • Operável: ' + m.operabilityPct.toFixed(1) + '% (' + m.okSlots + '/' + m.totalSlots + ' janelas 3h)'));
+      svg.appendChild(opRect);
+
+      svg.appendChild(el('text', {
+        x: bx + barW / 2, y: Math.max(margin.top + 12, margin.top + dtH + 13),
+        'text-anchor': 'middle', class: 'chart-act-text',
+        style: opH < 18 ? 'fill:#0f172a' : 'fill:#ffffff'
+      }, Math.round(m.operabilityPct) + '%'));
+
+      svg.appendChild(el('text', {
+        x: bx + barW / 2, y: margin.top + plotH + 18,
+        'text-anchor': 'middle', class: 'chart-axis-text'
+      }, m.monthKey.slice(5) + '/' + m.monthKey.slice(2, 4)));
+    }
+
+    containerEl.appendChild(svg);
+  }
+
   return {
     renderDayTideChart: renderDayTideChart,
-    renderComparisonChart: renderComparisonChart
+    renderComparisonChart: renderComparisonChart,
+    renderTimeSeriesChart: renderTimeSeriesChart,
+    renderPolarRoseChart: renderPolarRoseChart,
+    renderOperabilityChart: renderOperabilityChart
   };
 }));

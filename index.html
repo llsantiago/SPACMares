@@ -46,6 +46,10 @@
           <span class="nav-icon">📘</span>
           <span>Tábua Oficial DHN</span>
         </button>
+        <button class="nav-item" data-view="analytics">
+          <span class="nav-icon">📊</span>
+          <span>Análise de Dados</span>
+        </button>
       </nav>
 
       <div class="sidebar-section">
@@ -485,6 +489,187 @@
             </div>
           </div>
         </section>
+
+        <!-- VIEW 6: ANALYTICS (MONITORAMENTO COSTEIRO) -->
+        <section class="view-section" id="view-analytics">
+          <div class="card">
+            <div class="card-header card-header-wrap">
+              <div>
+                <h2 class="card-title">Filtros de Monitoramento Costeiro</h2>
+                <p class="card-desc" id="anPeriodSubtitle">Estatísticas de ondas, vento, marés, eventos extremos e operabilidade</p>
+              </div>
+              <div class="toolbar-actions">
+                <select id="anPeriodPreset" class="select-input select-sm">
+                  <option value="all_2026" selected>Ano 2026 Completo</option>
+                  <option value="last_90">Últimos 90 dias</option>
+                  <option value="last_30">Últimos 30 dias</option>
+                  <option value="current_month">Mês da data ativa</option>
+                  <option value="custom">Período customizado</option>
+                </select>
+                <input type="date" id="anStartDate" class="date-input input-sm" min="2026-01-01" max="2027-12-31">
+                <input type="date" id="anEndDate" class="date-input input-sm" min="2026-01-01" max="2027-12-31">
+                <select id="anSourceFilter" class="select-input select-sm">
+                  <option value="all">Todas as fontes</option>
+                  <option value="cptec_only">Somente CPTEC/INPE WW3</option>
+                </select>
+                <button class="btn btn-primary btn-sm" id="btnExportAnalyticsExcel">📊 Exportar Análise Excel</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="kpi-grid" id="analyticsKpis"></div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Comparativo Rápido entre os 3 Portos</h2>
+                <p class="card-desc">Resumo do período filtrado para Areia Branca, Natal e Recife</p>
+              </div>
+            </div>
+            <div class="card-body table-responsive">
+              <table class="data-table" id="anPortsCompareTable">
+                <thead>
+                  <tr>
+                    <th>Porto</th>
+                    <th>Dias</th>
+                    <th>Hs Méd (m)</th>
+                    <th>Hs P90 (m)</th>
+                    <th>Hs Máx (m)</th>
+                    <th>Tp Méd (s)</th>
+                    <th>Vento Máx</th>
+                    <th>Amp. Maré Máx</th>
+                    <th>Eventos Ressaca</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header card-header-wrap">
+              <div>
+                <h2 class="card-title">Série Temporal Interativa</h2>
+                <p class="card-desc">Evolução diária de ondas, vento e amplitude de maré no período selecionado</p>
+              </div>
+              <div class="an-series-toggles">
+                <label class="checkbox-label"><input type="checkbox" id="anToggleHs" checked> <span style="color:#0284c7;font-weight:700">Hs Máx (m)</span></label>
+                <label class="checkbox-label"><input type="checkbox" id="anToggleWind" checked> <span style="color:#d97706;font-weight:700">Vento Máx (km/h)</span></label>
+                <label class="checkbox-label"><input type="checkbox" id="anToggleTp"> <span style="color:#7c3aed;font-weight:700">Tp Méd (s)</span></label>
+                <label class="checkbox-label"><input type="checkbox" id="anToggleTide"> <span style="color:#0d9488;font-weight:700">Amp. Maré (m)</span></label>
+              </div>
+            </div>
+            <div class="card-body">
+              <div id="anTimeSeriesContainer"></div>
+            </div>
+          </div>
+
+          <div class="split-grid">
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Rosa de Ondas (Hs × Direção)</h2>
+                  <p class="card-desc" id="anWaveRoseSub">Distribuição direcional em 16 setores</p>
+                </div>
+              </div>
+              <div class="card-body" id="anWaveRoseContainer"></div>
+            </div>
+
+            <div class="card">
+              <div class="card-header">
+                <div>
+                  <h2 class="card-title">Rosa dos Ventos (Vel. × Direção)</h2>
+                  <p class="card-desc" id="anWindRoseSub">Distribuição direcional em 16 setores</p>
+                </div>
+              </div>
+              <div class="card-body" id="anWindRoseContainer"></div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Estatísticas Mensais &amp; Percentis</h2>
+                <p class="card-desc">Média, P50, P90, P95 e Máximo de Hs, Tp, Vento, Chuva e Amplitude de Maré</p>
+              </div>
+            </div>
+            <div class="card-body table-responsive">
+              <table class="data-table" id="anMonthlyStatsTable">
+                <thead>
+                  <tr>
+                    <th>Mês</th>
+                    <th>Dias</th>
+                    <th>Hs Méd</th>
+                    <th>Hs P50</th>
+                    <th>Hs P90</th>
+                    <th>Hs P95</th>
+                    <th>Hs Máx</th>
+                    <th>Tp Méd</th>
+                    <th>Vento Máx</th>
+                    <th>Chuva Total</th>
+                    <th>Amp. Maré Máx</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Matriz de Ocorrência Conjunta (Hs × Tp)</h2>
+                <p class="card-desc" id="anMatrixSubtitle">Frequência percentual conjunta de altura significativa e período de pico</p>
+              </div>
+            </div>
+            <div class="card-body table-responsive" id="anMatrixContainer"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header card-header-wrap">
+              <div>
+                <h2 class="card-title">Detector de Eventos Extremos / Risco de Ressaca</h2>
+                <p class="card-desc">Identifica coincidências de onda alta com maré de sizígia ou preamar elevada</p>
+              </div>
+              <div class="toolbar-actions">
+                <label class="text-sm text-muted" for="anExtHsMin">Hs ≥ (m):</label>
+                <input type="number" id="anExtHsMin" step="0.1" min="0.5" max="6" value="2.0" class="text-input input-xs">
+                <select id="anExtTideMode" class="select-input select-sm">
+                  <option value="sizigia" selected>Somente Sizígia</option>
+                  <option value="any">Qualquer maré</option>
+                </select>
+              </div>
+            </div>
+            <div class="card-body table-responsive" id="anExtremesContainer"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header card-header-wrap">
+              <div>
+                <h2 class="card-title">Curva de Operabilidade &amp; Downtime</h2>
+                <p class="card-desc">Percentual de janelas 3h viáveis por mês e principais causas de parada</p>
+              </div>
+              <div class="toolbar-actions">
+                <select id="anOpPreset" class="select-input select-sm"></select>
+                <label class="text-sm text-muted">Hs ≤</label>
+                <input type="number" id="anOpMaxHs" step="0.1" value="1.5" class="text-input input-xs">
+                <label class="text-sm text-muted">Vento ≤</label>
+                <input type="number" id="anOpMaxWind" step="1" value="30" class="text-input input-xs">
+                <select id="anOpTideCond" class="select-input select-sm">
+                  <option value="any">Maré livre</option>
+                  <option value="above">Maré ≥</option>
+                  <option value="below">Maré ≤</option>
+                </select>
+                <input type="number" id="anOpTideLimit" step="0.1" value="1.8" class="text-input input-xs">
+                <label class="checkbox-label"><input type="checkbox" id="anOpDaylight" checked> <span>Diurno</span></label>
+              </div>
+            </div>
+            <div class="card-body">
+              <div id="anOpSummary" class="meteo-kpis"></div>
+              <div id="anOpChartContainer"></div>
+            </div>
+          </div>
+        </section>
       </main>
     </div>
   </div>
@@ -714,6 +899,7 @@
   <script src="data/mares.js"></script>
   <script src="data/meteo_2026.js"></script>
   <script src="js/tideEngine.js"></script>
+  <script src="js/analyticsEngine.js"></script>
   <script src="js/chartRenderer.js"></script>
   <script src="js/exportManager.js"></script>
   <script src="js/app.js"></script>

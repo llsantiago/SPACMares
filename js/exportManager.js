@@ -784,11 +784,251 @@
     }, 60);
   }
 
+  // ---- Analytics Excel (.xlsx) Export ----
+  function buildAnalyticsSummarySheetXml(opts) {
+    var stats = opts.stats;
+    var headers = ['Mês', 'Dias', 'Hs Méd (m)', 'Hs P50 (m)', 'Hs P90 (m)', 'Hs P95 (m)', 'Hs Máx (m)', 'Tp Méd (s)', 'Vento Máx (km/h)', 'Chuva Total (mm)', 'Amp. Maré Máx (m)'];
+    var rowsXml = [];
+    var merges = [];
+    var row = 1;
+
+    var titleCells = strCell(row, 1, 'SPAC — Análise de Monitoramento Costeiro (' + opts.portName + ' • ' + opts.periodLabel + ')', 1);
+    for (var hc = 2; hc <= headers.length; hc++) titleCells += strCell(row, hc, '', 1);
+    rowsXml.push('<row r="' + row + '" ht="24" customHeight="1">' + titleCells + '</row>');
+    merges.push('A1:' + colLetter(headers.length) + '1');
+    row++;
+
+    var hdrXml = '';
+    for (var h = 0; h < headers.length; h++) hdrXml += strCell(row, h + 1, headers[h], 2);
+    rowsXml.push('<row r="' + row + '" ht="22" customHeight="1">' + hdrXml + '</row>');
+    row++;
+
+    function pushRow(label, days, hs, tp, wind, rain, tr, isTotal) {
+      var stTxt = isTotal ? 14 : 5;
+      var cells = [
+        strCell(row, 1, label, stTxt),
+        numCell(row, 2, days, 5),
+        hs.mean != null ? numCell(row, 3, Number(hs.mean.toFixed(2)), 4) : strCell(row, 3, '-', 5),
+        hs.p50 != null ? numCell(row, 4, Number(hs.p50.toFixed(2)), 4) : strCell(row, 4, '-', 5),
+        hs.p90 != null ? numCell(row, 5, Number(hs.p90.toFixed(2)), 4) : strCell(row, 5, '-', 5),
+        hs.p95 != null ? numCell(row, 6, Number(hs.p95.toFixed(2)), 4) : strCell(row, 6, '-', 5),
+        hs.max != null ? numCell(row, 7, Number(hs.max.toFixed(2)), 4) : strCell(row, 7, '-', 5),
+        tp.mean != null ? numCell(row, 8, Number(tp.mean.toFixed(1)), 4) : strCell(row, 8, '-', 5),
+        wind.max != null ? numCell(row, 9, Number(wind.max.toFixed(1)), 4) : strCell(row, 9, '-', 5),
+        rain != null ? numCell(row, 10, Number(rain.toFixed(1)), 4) : strCell(row, 10, '-', 5),
+        tr.max != null ? numCell(row, 11, Number(tr.max.toFixed(2)), 4) : strCell(row, 11, '-', 5)
+      ];
+      rowsXml.push('<row r="' + row + '" ht="20" customHeight="1">' + cells.join('') + '</row>');
+      row++;
+    }
+
+    (stats.byMonth || []).forEach(function (m) {
+      pushRow(m.monthKey, m.days, m.hs, m.tp, m.wind, m.rainTotal, m.tideRange, false);
+    });
+    pushRow('PERÍODO TOTAL', stats.totalDays, stats.hs, stats.tp, stats.wind, stats.rainTotal, stats.tideRange, true);
+
+    return buildWorksheetXml([16, 8, 12, 12, 12, 12, 12, 12, 16, 16, 17], rowsXml, merges, 2);
+  }
+
+  function buildAnalyticsMatrixSheetXml(opts) {
+    var mat = opts.matrix;
+    var cols = mat.tpBins.length + 2;
+    var rowsXml = [];
+    var merges = [];
+    var row = 1;
+
+    var tCells = strCell(row, 1, 'Matriz de Ocorrência Conjunta Hs × Tp (%) — ' + opts.portName + ' (N = ' + mat.totalSamples + ' registros)', 1);
+    for (var hc = 2; hc <= cols; hc++) tCells += strCell(row, hc, '', 1);
+    rowsXml.push('<row r="' + row + '" ht="24" customHeight="1">' + tCells + '</row>');
+    merges.push('A1:' + colLetter(cols) + '1');
+    row++;
+
+    var hdr = strCell(row, 1, 'Hs \\ Tp', 2);
+    for (var c = 0; c < mat.tpBins.length; c++) hdr += strCell(row, c + 2, mat.tpBins[c].label, 2);
+    hdr += strCell(row, cols, 'Total (%)', 2);
+    rowsXml.push('<row r="' + row + '" ht="22" customHeight="1">' + hdr + '</row>');
+    row++;
+
+    for (var r = 0; r < mat.hsBins.length; r++) {
+      var line = strCell(row, 1, mat.hsBins[r].label, 5);
+      var rowSum = 0;
+      for (var c2 = 0; c2 < mat.tpBins.length; c2++) {
+        var pct = mat.pcts[r][c2];
+        rowSum += pct;
+        var st = pct >= 10 ? 11 : (pct >= 4 ? 12 : 4);
+        line += pct > 0 ? numCell(row, c2 + 2, Number(pct.toFixed(2)), st) : strCell(row, c2 + 2, '-', 5);
+      }
+      line += numCell(row, cols, Number(rowSum.toFixed(2)), 4);
+      rowsXml.push('<row r="' + row + '" ht="20" customHeight="1">' + line + '</row>');
+      row++;
+    }
+
+    var widths = [16];
+    for (var w = 0; w < mat.tpBins.length; w++) widths.push(11);
+    widths.push(12);
+    return buildWorksheetXml(widths, rowsXml, merges, 2);
+  }
+
+  function buildAnalyticsExtremesSheetXml(opts) {
+    var TE = TideEngine || globalThis.TideEngine;
+    var events = opts.extremes || [];
+    var headers = ['Data', 'Dia', 'Hs Máx (m)', 'Tp Méd (s)', 'Dir. Onda', 'Vento Máx (km/h)', 'Maré Máx (m)', 'Amplitude (m)', 'Regime', 'Risco', 'Fonte Ondas'];
+    var rowsXml = [];
+    var merges = [];
+    var row = 1;
+
+    var tCells = strCell(row, 1, 'Eventos Extremos / Risco de Ressaca — ' + opts.portName + ' (' + events.length + ' evento(s))', 1);
+    for (var hc = 2; hc <= headers.length; hc++) tCells += strCell(row, hc, '', 1);
+    rowsXml.push('<row r="' + row + '" ht="24" customHeight="1">' + tCells + '</row>');
+    merges.push('A1:' + colLetter(headers.length) + '1');
+    row++;
+
+    var hdr = '';
+    for (var i = 0; i < headers.length; i++) hdr += strCell(row, i + 1, headers[i], 2);
+    rowsXml.push('<row r="' + row + '" ht="22" customHeight="1">' + hdr + '</row>');
+    row++;
+
+    events.forEach(function (ev) {
+      var rStyle = ev.riskLevel === 'critico' ? 13 : (ev.riskLevel === 'alto' ? 12 : 11);
+      var cells = [
+        strCell(row, 1, TE.formatDateBr(ev.date), 5),
+        strCell(row, 2, ev.weekday || '', 5),
+        numCell(row, 3, Number(ev.hsMax.toFixed(2)), 4),
+        ev.tpMean != null ? numCell(row, 4, Number(ev.tpMean.toFixed(1)), 4) : strCell(row, 4, '-', 5),
+        strCell(row, 5, ev.waveDirDom || '-', 5),
+        ev.windMax != null ? numCell(row, 6, Number(ev.windMax.toFixed(1)), 4) : strCell(row, 6, '-', 5),
+        ev.tideMax != null ? numCell(row, 7, Number(ev.tideMax.toFixed(2)), 4) : strCell(row, 7, '-', 5),
+        ev.tideRange != null ? numCell(row, 8, Number(ev.tideRange.toFixed(2)), 4) : strCell(row, 8, '-', 5),
+        strCell(row, 9, regimeLabelPt(ev.regime), 5),
+        strCell(row, 10, ev.riskLevel.toUpperCase(), rStyle),
+        strCell(row, 11, ev.waveSource || '', 3)
+      ];
+      rowsXml.push('<row r="' + row + '" ht="20" customHeight="1">' + cells.join('') + '</row>');
+      row++;
+    });
+
+    return buildWorksheetXml([12, 7, 12, 12, 11, 16, 13, 13, 14, 12, 26], rowsXml, merges, 2);
+  }
+
+  function buildAnalyticsOperabilitySheetXml(opts) {
+    var op = opts.operability;
+    var headers = ['Mês', 'Janelas 3h Analisadas', 'Operável (%)', 'Downtime (%)', 'Parada por Onda (%)', 'Parada por Vento (%)', 'Parada por Maré (%)'];
+    var rowsXml = [];
+    var merges = [];
+    var row = 1;
+
+    var tCells = strCell(row, 1, 'Operabilidade & Downtime — ' + opts.portName + ' (' + (opts.operabilityLabel || '') + ')', 1);
+    for (var hc = 2; hc <= headers.length; hc++) tCells += strCell(row, hc, '', 1);
+    rowsXml.push('<row r="' + row + '" ht="24" customHeight="1">' + tCells + '</row>');
+    merges.push('A1:' + colLetter(headers.length) + '1');
+    row++;
+
+    var hdr = '';
+    for (var i = 0; i < headers.length; i++) hdr += strCell(row, i + 1, headers[i], 2);
+    rowsXml.push('<row r="' + row + '" ht="22" customHeight="1">' + hdr + '</row>');
+    row++;
+
+    (op.byMonth || []).forEach(function (m) {
+      var st = m.operabilityPct >= 70 ? 11 : (m.operabilityPct >= 40 ? 12 : 13);
+      var cells = [
+        strCell(row, 1, m.monthKey, 5),
+        numCell(row, 2, m.totalSlots, 5),
+        numCell(row, 3, Number(m.operabilityPct.toFixed(1)), st),
+        numCell(row, 4, Number(m.downtimePct.toFixed(1)), 4),
+        numCell(row, 5, Number(m.failWavePct.toFixed(1)), 4),
+        numCell(row, 6, Number(m.failWindPct.toFixed(1)), 4),
+        numCell(row, 7, Number(m.failTidePct.toFixed(1)), 4)
+      ];
+      rowsXml.push('<row r="' + row + '" ht="20" customHeight="1">' + cells.join('') + '</row>');
+      row++;
+    });
+
+    var totCells = [
+      strCell(row, 1, 'PERÍODO TOTAL', 14),
+      numCell(row, 2, op.totalSlots, 5),
+      numCell(row, 3, Number(op.operabilityPct.toFixed(1)), 11),
+      numCell(row, 4, Number(op.downtimePct.toFixed(1)), 4),
+      numCell(row, 5, Number(op.failWavePct.toFixed(1)), 4),
+      numCell(row, 6, Number(op.failWindPct.toFixed(1)), 4),
+      numCell(row, 7, Number(op.failTidePct.toFixed(1)), 4)
+    ];
+    rowsXml.push('<row r="' + row + '" ht="21" customHeight="1">' + totCells.join('') + '</row>');
+
+    return buildWorksheetXml([16, 20, 14, 14, 20, 20, 20], rowsXml, merges, 2);
+  }
+
+  function buildAnalyticsXlsxBytes(opts) {
+    var contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+        '<Default Extension="xml" ContentType="application/xml"/>' +
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+        '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+        '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+        '<Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+        '<Override PartName="/xl/worksheets/sheet4.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+        '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+      '</Types>';
+
+    var rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+      '</Relationships>';
+
+    var workbookXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+        '<sheets>' +
+          '<sheet name="Resumo_Mensal" sheetId="1" r:id="rId1"/>' +
+          '<sheet name="Matriz_Hs_Tp" sheetId="2" r:id="rId2"/>' +
+          '<sheet name="Eventos_Extremos" sheetId="3" r:id="rId3"/>' +
+          '<sheet name="Operabilidade" sheetId="4" r:id="rId4"/>' +
+        '</sheets>' +
+      '</workbook>';
+
+    var workbookRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>' +
+        '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet3.xml"/>' +
+        '<Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet4.xml"/>' +
+        '<Relationship Id="rId5" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+      '</Relationships>';
+
+    return buildZipStore([
+      { name: '[Content_Types].xml', bytes: encodeUtf8(contentTypes) },
+      { name: '_rels/.rels', bytes: encodeUtf8(rootRels) },
+      { name: 'xl/workbook.xml', bytes: encodeUtf8(workbookXml) },
+      { name: 'xl/_rels/workbook.xml.rels', bytes: encodeUtf8(workbookRels) },
+      { name: 'xl/styles.xml', bytes: encodeUtf8(buildStylesXml()) },
+      { name: 'xl/worksheets/sheet1.xml', bytes: encodeUtf8(buildAnalyticsSummarySheetXml(opts)) },
+      { name: 'xl/worksheets/sheet2.xml', bytes: encodeUtf8(buildAnalyticsMatrixSheetXml(opts)) },
+      { name: 'xl/worksheets/sheet3.xml', bytes: encodeUtf8(buildAnalyticsExtremesSheetXml(opts)) },
+      { name: 'xl/worksheets/sheet4.xml', bytes: encodeUtf8(buildAnalyticsOperabilitySheetXml(opts)) }
+    ]);
+  }
+
+  function downloadAnalyticsXlsx(opts, filename) {
+    var bytes = buildAnalyticsXlsxBytes(opts);
+    var blob = new Blob([bytes], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename || 'analise_monitoramento_costeiro_spac.xlsx';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
   return {
     buildZipStore: buildZipStore,
     buildCalendarXlsxBytes: buildCalendarXlsxBytes,
     downloadCalendarXlsx: downloadCalendarXlsx,
     buildCalendarPrintHtml: buildCalendarPrintHtml,
-    printCalendarPdf: printCalendarPdf
+    printCalendarPdf: printCalendarPdf,
+    buildAnalyticsXlsxBytes: buildAnalyticsXlsxBytes,
+    downloadAnalyticsXlsx: downloadAnalyticsXlsx
   };
 }));

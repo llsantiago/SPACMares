@@ -28,6 +28,7 @@ Foram extraídos e validados **730 dias** (`2026-01-01` a `2027-12-31`) e **2.82
    - **Planejador de Janelas Operacionais:** varre períodos multi-dias (inclusive cruzando 2026 → 2027) encontrando todas as janelas que atendem altura, estofo, tendência (enchente/vazante), luz solar e margem de segurança, com agendamento individual ou **em lote** (seleção múltipla de janelas com numeração sequencial e escolha da melhor sub-janela).
    - **Calendário & Comparativo:** visão mensal multi-ano (2026 e 2027) com classificação de Sizígia/Quadratura e gráfico comparativo simultâneo entre Areia Branca, Natal e Recife.
    - **Tábua Oficial DHN:** consulta integral ano a ano e mês a mês com filtros e exportação CSV.
+   - **Análise de Dados (Monitoramento Costeiro):** série temporal interativa (`Hs`, `Tp`, Vento e Amplitude de Maré), Rosa de Ondas e Rosa dos Ventos (16 setores), estatísticas mensais com percentis (`P50`, `P90`, `P95`, Máx), matriz conjunta `Hs × Tp`, detector de eventos extremos (risco de ressaca), curva de operabilidade/downtime por preset e exportação em Excel (`.xlsx` com 4 abas).
 
 ## Atualizar Dados Meteo-Oceanográficos (CPTEC/INPE 2026+)
 

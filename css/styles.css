@@ -1540,6 +1540,48 @@ textarea.text-input {
   .meteo-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
+/* Analytics View */
+.an-series-toggles {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  align-items: center;
+}
+
+.rose-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+}
+
+.rose-svg {
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+}
+
+.rose-legend {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px 14px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.rose-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.matrix-cell {
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 12px;
+}
+
 /* Print / Ordem de Servico */
 @page {
   size: A4 landscape;

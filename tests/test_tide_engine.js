@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 
 const TE = require('../js/tideEngine.js');
+const AE = require('../js/analyticsEngine.js');
 const EM = require('../js/exportManager.js');
 const jsonPath = path.join(__dirname, '..', 'data', 'mares.json');
 const tideData = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
@@ -254,6 +255,51 @@ test('Dados meteo-oceanográficos 2026 possuem cobertura desde 2026-01-01 e regi
     assert.ok(jan1.windMax >= 0);
     assert.strictEqual(jan1.slots.length, 8);
   }
+});
+
+// 9. Motor analítico de monitoramento costeiro + exportação Excel 4 abas
+test('AnalyticsEngine calcula estatísticas, rosas, matriz Hs x Tp, extremos, operabilidade e XLSX 4 abas', () => {
+  const meteoPath = path.join(__dirname, '..', 'data', 'meteo_2026.json');
+  const meteoData = JSON.parse(fs.readFileSync(meteoPath, 'utf8'));
+  const meteoByPort = {};
+  for (const p of meteoData.ports) meteoByPort[p.id] = p;
+
+  const recs = AE.filterPeriodDays(portIndices.areia_branca, meteoByPort.areia_branca, {
+    startDate: '2026-01-01',
+    endDate: '2026-12-31',
+    sourceFilter: 'all'
+  });
+  assert.ok(recs.length >= 330);
+
+  const stats = AE.computeSummaryStats(recs);
+  assert.ok(stats.hs.mean > 0 && stats.hs.p90 >= stats.hs.p50 && stats.hs.max >= stats.hs.p95);
+  assert.ok(stats.byMonth.length >= 11);
+
+  const wRose = AE.computeRoseData(recs, 'wave');
+  assert.ok(wRose.totalSamples > 1000);
+  const sumRosePct = wRose.sectors.reduce((acc, s) => acc + s.totalPct, 0);
+  assert.ok(Math.abs(sumRosePct - 100) < 0.01);
+
+  const mat = AE.computeHsTpMatrix(recs);
+  assert.ok(mat.totalSamples > 1000);
+
+  const extremes = AE.detectExtremeEvents(recs, { hsMin: 1.8, tideMode: 'sizigia' });
+  assert.ok(Array.isArray(extremes));
+
+  const op = AE.computeOperability(recs, portIndices.areia_branca, {
+    maxHs: 1.5, maxWind: 30, tideCond: 'any', tideLimit: null, daylightOnly: true
+  });
+  assert.ok(op.totalSlots > 500 && op.operabilityPct >= 0 && op.operabilityPct <= 100);
+
+  const xlsxBytes = EM.buildAnalyticsXlsxBytes({
+    portName: 'Areia Branca (Termisa)',
+    periodLabel: '01/01/2026 a 09/12/2026',
+    stats, matrix: mat, extremes, operability: op,
+    operabilityLabel: 'Batimetria'
+  });
+  assert.ok(xlsxBytes instanceof Uint8Array && xlsxBytes.length > 3000);
+  assert.strictEqual(xlsxBytes[0], 0x50);
+  assert.strictEqual(xlsxBytes[1], 0x4b);
 });
 
 console.log(`\nTodos os ${passed} blocos de testes passaram com sucesso!`);
