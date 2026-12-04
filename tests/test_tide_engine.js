@@ -242,7 +242,7 @@ test('Dados meteo-oceanográficos 2026 possuem cobertura desde 2026-01-01 e regi
   const meteoPath = path.join(__dirname, '..', 'data', 'meteo_2026.json');
   const meteoData = JSON.parse(fs.readFileSync(meteoPath, 'utf8'));
   assert.strictEqual(meteoData.year, 2026);
-  assert.strictEqual(meteoData.ports.length, 3);
+  assert.strictEqual(meteoData.ports.length, 4);
   assert.ok(meteoData.ww3RunsCount >= 250);
 
   for (const p of meteoData.ports) {

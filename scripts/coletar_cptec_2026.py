@@ -36,10 +36,18 @@ PORTS_META = [
     },
     {
         "id": "natal",
-        "shortName": "Natal (COM3DN)",
+        "shortName": "Natal (Redinha / Praia do Meio)",
         "state": "RN",
         "lat": -5.767,
         "lon": -35.202,
+        "cptecCityId": 235,
+    },
+    {
+        "id": "natal_ponta_negra",
+        "shortName": "Natal (Via Costeira / Ponta Negra)",
+        "state": "RN",
+        "lat": -5.882,
+        "lon": -35.166,
         "cptecCityId": 235,
     },
     {

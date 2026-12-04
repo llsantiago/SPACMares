@@ -478,6 +478,28 @@
     return !isNaN(ts) && (Date.now() - ts) < LIVE_METEO_TTL_MS;
   }
 
+  function getActiveMeteoPortId(portId) {
+    var pid = portId || state.portId;
+    if (pid === 'natal' && state.natalSector === 'natal_ponta_negra' && METEO_BY_PORT.natal_ponta_negra) {
+      return 'natal_ponta_negra';
+    }
+    return pid;
+  }
+
+  function syncNatalSectorUI() {
+    var isNatal = state.portId === 'natal';
+    var sel1 = document.getElementById('natalSectorSelect');
+    var sel2 = document.getElementById('anNatalSectorSelect');
+    if (sel1) {
+      sel1.style.display = isNatal ? '' : 'none';
+      sel1.value = state.natalSector || 'natal';
+    }
+    if (sel2) {
+      sel2.style.display = isNatal ? '' : 'none';
+      sel2.value = state.natalSector || 'natal';
+    }
+  }
+
   function getMergedDayMeteo(portId, dateStr) {
     var basePort = METEO_BY_PORT[portId];
     var baseDay = basePort && basePort.days ? basePort.days[dateStr] : null;
@@ -523,15 +545,17 @@
     var slotsEl = document.getElementById('meteoSlotsContainer');
     if (!badgeEl || !kpisEl || !slotsEl) return;
 
+    syncNatalSectorUI();
+    var meteoPortId = getActiveMeteoPortId(state.portId);
     // Busca automatica silenciosa somente via CPTEC/INPE quando a data esta no horizonte de 6 dias
-    if (isDateInCptecLiveWindow(state.date) && !isLiveCacheFresh(state.portId) && !liveFetchInFlight[state.portId]) {
-      fetchLiveCptecForPort(state.portId, { silent: true });
+    if (isDateInCptecLiveWindow(state.date) && !isLiveCacheFresh(meteoPortId) && !liveFetchInFlight[meteoPortId]) {
+      fetchLiveCptecForPort(meteoPortId, { silent: true });
     }
 
-    var info = getMergedDayMeteo(state.portId, state.date);
+    var info = getMergedDayMeteo(meteoPortId, state.date);
     var mPort = info.port;
     var day = info.day;
-    var portName = getPortName(state.portId);
+    var portName = (mPort && mPort.shortName) ? mPort.shortName : getPortName(state.portId);
 
     if (!day) {
       badgeEl.className = 'meteo-source-badge';
@@ -725,7 +749,7 @@
   }
 
   function exportMeteoMonthCsv() {
-    var mPort = METEO_BY_PORT[state.portId];
+    var mPort = METEO_BY_PORT[getActiveMeteoPortId(state.portId)];
     if (!mPort || !mPort.days) {
       showToast('Sem dados meteo-oceanográficos carregados.');
       return;
@@ -2020,7 +2044,7 @@
   var lastAnalyticsBundle = null;
 
   function applyAnalyticsPeriodPreset(preset) {
-    var mPort = METEO_BY_PORT[state.portId];
+    var mPort = METEO_BY_PORT[getActiveMeteoPortId(state.portId)];
     var minD = (mPort && mPort.stats && mPort.stats.minDate) || '2026-01-01';
     var maxD = (mPort && mPort.stats && mPort.stats.maxDate) || state.date;
     var sEl = document.getElementById('anStartDate');
@@ -2057,8 +2081,9 @@
 
   function renderAnalyticsView() {
     if (!AE) return;
+    syncNatalSectorUI();
     var pIdx = PORT_INDICES[state.portId];
-    var mPort = METEO_BY_PORT[state.portId];
+    var mPort = METEO_BY_PORT[getActiveMeteoPortId(state.portId)];
     var startDate = document.getElementById('anStartDate').value || '2026-01-01';
     var endDate = document.getElementById('anEndDate').value || '2026-12-31';
     var sourceFilter = document.getElementById('anSourceFilter').value;
@@ -2311,7 +2336,10 @@
   }
 
   function getObsMapPoints(portId) {
-    var mPort = METEO_BY_PORT[portId];
+    var meteoPortId = (portId === 'natal' && obsMapState.sector === 'natal_ponta_negra' && METEO_BY_PORT.natal_ponta_negra)
+      ? 'natal_ponta_negra'
+      : portId;
+    var mPort = METEO_BY_PORT[meteoPortId];
     var port = PORTS_BY_ID[portId];
     if (!mPort || !port) return null;
     var portLat = mPort.lat;
@@ -2319,7 +2347,7 @@
     var ww3Lat = mPort.ww3GridPoint ? mPort.ww3GridPoint.lat : portLat;
     var ww3Lon = mPort.ww3GridPoint ? mPort.ww3GridPoint.lon : portLon;
     return {
-      portName: port.shortName,
+      portName: mPort.shortName || port.shortName,
       portLat: portLat,
       portLon: portLon,
       ww3Lat: ww3Lat,
@@ -2456,6 +2484,7 @@
   function openObsMapModal(portId) {
     var modal = document.getElementById('obsMapModal');
     var sel = document.getElementById('obsMapPortSelect');
+    var secSel = document.getElementById('obsMapSectorSelect');
     if (!modal || !sel) return;
     if (!sel.options.length) {
       sel.innerHTML = DATA.ports.map(function (p) {
@@ -2464,6 +2493,11 @@
     }
     var targetPort = portId || state.portId;
     sel.value = targetPort;
+    obsMapState.sector = state.natalSector || 'natal';
+    if (secSel) {
+      secSel.style.display = targetPort === 'natal' ? '' : 'none';
+      secSel.value = obsMapState.sector;
+    }
     fitObsMapToPort(targetPort);
     modal.classList.add('open');
     modal.setAttribute('aria-hidden', 'false');
@@ -2495,12 +2529,36 @@
     }
 
     var sel = document.getElementById('obsMapPortSelect');
+    var secSel = document.getElementById('obsMapSectorSelect');
     if (sel) {
       sel.addEventListener('change', function () {
+        if (secSel) secSel.style.display = this.value === 'natal' ? '' : 'none';
         fitObsMapToPort(this.value);
         renderObsMap();
       });
     }
+    if (secSel) {
+      secSel.addEventListener('change', function () {
+        obsMapState.sector = this.value;
+        state.natalSector = this.value;
+        syncNatalSectorUI();
+        fitObsMapToPort('natal');
+        renderObsMap();
+        renderDayMeteoPanel();
+        if (state.view === 'analytics') renderAnalyticsView();
+      });
+    }
+
+    var natalSel1 = document.getElementById('natalSectorSelect');
+    var natalSel2 = document.getElementById('anNatalSectorSelect');
+    function onNatalSectorChange(val) {
+      state.natalSector = val;
+      syncNatalSectorUI();
+      renderDayMeteoPanel();
+      if (state.view === 'analytics') renderAnalyticsView();
+    }
+    if (natalSel1) natalSel1.addEventListener('change', function () { onNatalSectorChange(this.value); });
+    if (natalSel2) natalSel2.addEventListener('change', function () { onNatalSectorChange(this.value); });
 
     var btnOsm = document.getElementById('btnObsMapLayerOsm');
     var btnSat = document.getElementById('btnObsMapLayerSat');

@@ -175,6 +175,10 @@
                 <p class="card-desc" id="meteoCardSubtitle">Série histórica 2026 (WW3 + ERA5) e previsão estendida de ondas, vento e chuva</p>
               </div>
               <div class="toolbar-actions">
+                <select id="natalSectorSelect" class="select-input select-sm" title="Escolher ponto WW3 para o setor/praia de Natal" style="display:none">
+                  <option value="natal">Praia: Redinha / Praia do Meio (WW3 Norte)</option>
+                  <option value="natal_ponta_negra">Praia: Via Costeira / Ponta Negra (WW3 Sul)</option>
+                </select>
                 <span class="meteo-source-badge" id="meteoSourceBadge">—</span>
                 <button class="btn btn-outline btn-sm" id="btnOpenObsMap" title="Visualizar no mapa o porto e o ponto de grade WW3">🗺️ Ver no Mapa</button>
                 <button class="btn btn-outline btn-sm" id="btnRefreshCptecLive" title="Consultar previsão CPTEC/INPE ao vivo (próximos 6 dias)">↻ Previsão CPTEC Ao Vivo</button>
@@ -509,6 +513,10 @@
                 </select>
                 <input type="date" id="anStartDate" class="date-input input-sm" min="2026-01-01" max="2027-12-31">
                 <input type="date" id="anEndDate" class="date-input input-sm" min="2026-01-01" max="2027-12-31">
+                <select id="anNatalSectorSelect" class="select-input select-sm" title="Escolher ponto WW3 para o setor/praia de Natal" style="display:none">
+                  <option value="natal">Natal: Redinha / Praia do Meio</option>
+                  <option value="natal_ponta_negra">Natal: Via Costeira / Ponta Negra</option>
+                </select>
                 <select id="anSourceFilter" class="select-input select-sm">
                   <option value="all">Todas as fontes</option>
                   <option value="cptec_only">Somente CPTEC/INPE WW3</option>
@@ -906,6 +914,10 @@
           <div class="obs-map-toolbar-left">
             <label for="obsMapPortSelect" class="sr-only">Porto</label>
             <select id="obsMapPortSelect" class="select-input"></select>
+            <select id="obsMapSectorSelect" class="select-input" style="display:none" title="Escolher setor/praia de Natal">
+              <option value="natal">Redinha / Praia do Meio (WW3 Norte)</option>
+              <option value="natal_ponta_negra">Via Costeira / Ponta Negra (WW3 Sul)</option>
+            </select>
             <div class="obs-map-layer-group" role="group" aria-label="Camada do mapa">
               <button type="button" class="btn btn-outline btn-sm active" id="btnObsMapLayerOsm">Mapa</button>
               <button type="button" class="btn btn-outline btn-sm" id="btnObsMapLayerSat">Satélite</button>
