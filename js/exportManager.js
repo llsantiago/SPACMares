@@ -912,12 +912,12 @@
 
   function buildAnalyticsOperabilitySheetXml(opts) {
     var op = opts.operability;
-    var headers = ['Mês', 'Janelas 3h Analisadas', 'Operável (%)', 'Downtime (%)', 'Parada por Onda (%)', 'Parada por Vento (%)', 'Parada por Maré (%)'];
+    var headers = ['Mês', 'Janelas 3h Analisadas', 'Operável (%)', 'Inoperabilidade (%)', 'Parada por Onda (%)', 'Parada por Vento (%)', 'Parada por Maré (%)'];
     var rowsXml = [];
     var merges = [];
     var row = 1;
 
-    var tCells = strCell(row, 1, 'Operabilidade & Downtime — ' + opts.portName + ' (' + (opts.operabilityLabel || '') + ')', 1);
+    var tCells = strCell(row, 1, 'Operabilidade & Inoperabilidade — ' + opts.portName + ' (' + (opts.operabilityLabel || '') + ')', 1);
     for (var hc = 2; hc <= headers.length; hc++) tCells += strCell(row, hc, '', 1);
     rowsXml.push('<row r="' + row + '" ht="24" customHeight="1">' + tCells + '</row>');
     merges.push('A1:' + colLetter(headers.length) + '1');

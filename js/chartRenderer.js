@@ -817,7 +817,7 @@
         x: bx, y: margin.top, width: barW, height: Math.max(0, dtH),
         fill: '#fecaca', stroke: '#ef4444', 'stroke-width': '0.8'
       });
-      dtRect.appendChild(el('title', {}, m.monthKey + ' • Downtime: ' + m.downtimePct.toFixed(1) + '%'));
+      dtRect.appendChild(el('title', {}, m.monthKey + ' • Inoperabilidade: ' + m.downtimePct.toFixed(1) + '%'));
       svg.appendChild(dtRect);
 
       // Operable (bottom part)

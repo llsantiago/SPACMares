@@ -2121,7 +2121,7 @@
       '<div class="kpi-card">' +
         '<div class="kpi-label">Operabilidade / Ressaca</div>' +
         '<div class="kpi-value mono" style="color:' + (operability.operabilityPct >= 70 ? 'var(--viable)' : (operability.operabilityPct >= 40 ? 'var(--warning)' : 'var(--conflict)')) + '">' + operability.operabilityPct.toFixed(1) + '%</div>' +
-        '<div class="kpi-sub">Downtime: ' + operability.downtimePct.toFixed(1) + '% • ' + extremes.length + ' evento(s) extremo(s)</div>' +
+        '<div class="kpi-sub">Inoperabilidade: ' + operability.downtimePct.toFixed(1) + '% • ' + extremes.length + ' evento(s) extremo(s)</div>' +
       '</div>';
 
     // Quick 3-Port Comparison
