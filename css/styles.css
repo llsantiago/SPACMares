@@ -1530,6 +1530,25 @@ textarea.text-input {
   transform: none;
 }
 
+#meteoSlotsContainer {
+  max-height: 360px;
+  overflow-y: auto;
+  overflow-x: auto;
+}
+
+#meteoSlotsContainer .data-table {
+  border-collapse: separate;
+  border-spacing: 0;
+}
+
+#meteoSlotsContainer .data-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 3;
+  background: var(--surface-alt);
+  box-shadow: inset 0 -1px 0 var(--border-strong);
+}
+
 .meteo-meta-note {
   margin-top: 10px;
   font-size: 11.5px;
