@@ -176,6 +176,7 @@
               </div>
               <div class="toolbar-actions">
                 <span class="meteo-source-badge" id="meteoSourceBadge">—</span>
+                <button class="btn btn-outline btn-sm" id="btnOpenObsMap" title="Visualizar no mapa o porto e o ponto de grade WW3">🗺️ Ver no Mapa</button>
                 <button class="btn btn-outline btn-sm" id="btnRefreshCptecLive" title="Consultar previsão CPTEC/INPE ao vivo (próximos 6 dias)">↻ Previsão CPTEC Ao Vivo</button>
                 <button class="btn btn-outline btn-sm" id="btnExportMeteoCsv" title="Exportar dados meteo-oceanográficos do mês em CSV">⬇ Exportar Mês CSV</button>
               </div>
@@ -512,6 +513,7 @@
                   <option value="all">Todas as fontes</option>
                   <option value="cptec_only">Somente CPTEC/INPE WW3</option>
                 </select>
+                <button class="btn btn-outline btn-sm" id="btnOpenObsMapAnalytics" title="Visualizar no mapa o porto e o ponto de grade WW3">🗺️ Ponto no Mapa</button>
                 <button class="btn btn-primary btn-sm" id="btnExportAnalyticsExcel">📊 Exportar Análise Excel</button>
               </div>
             </div>
@@ -886,6 +888,49 @@
           <button type="submit" class="btn btn-primary" id="btnConfirmExport">Gerar Arquivo</button>
         </div>
       </form>
+    </div>
+  </div>
+
+  <!-- Modal: Mapa do Ponto de Observacao WW3 -->
+  <div class="modal-backdrop" id="obsMapModal" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-lg" role="dialog" aria-modal="true" aria-labelledby="obsMapModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="obsMapModalTitle">Mapa do Ponto de Observação (Porto × Grade WW3)</h3>
+          <p class="card-desc" id="obsMapSubtitle">Localização do porto de referência e do ponto de grade CPTEC/INPE WW3 (0,25°)</p>
+        </div>
+        <button class="icon-btn" id="btnCloseObsMapModal" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="obs-map-toolbar">
+          <div class="obs-map-toolbar-left">
+            <label for="obsMapPortSelect" class="sr-only">Porto</label>
+            <select id="obsMapPortSelect" class="select-input"></select>
+            <div class="obs-map-layer-group" role="group" aria-label="Camada do mapa">
+              <button type="button" class="btn btn-outline btn-sm active" id="btnObsMapLayerOsm">Mapa</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btnObsMapLayerSat">Satélite</button>
+            </div>
+          </div>
+          <div class="obs-map-toolbar-right">
+            <button type="button" class="btn btn-outline btn-sm" id="btnObsMapZoomIn" title="Aproximar">＋</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnObsMapZoomOut" title="Afastar">－</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnObsMapFit" title="Centralizar Porto e Ponto WW3">◎ Centralizar</button>
+          </div>
+        </div>
+
+        <div class="obs-map-viewport" id="obsMapViewport" tabindex="0" aria-label="Mapa interativo do ponto de observação">
+          <div class="obs-map-tiles" id="obsMapTiles"></div>
+          <svg class="obs-map-overlay" id="obsMapOverlay"></svg>
+          <div class="obs-map-markers" id="obsMapMarkers"></div>
+          <div class="obs-map-attribution" id="obsMapAttribution">© OpenStreetMap contributors</div>
+        </div>
+
+        <div class="obs-map-info-grid" id="obsMapInfoGrid"></div>
+      </div>
+      <div class="modal-footer">
+        <a class="btn btn-outline btn-sm" id="btnObsMapGoogleLink" href="#" target="_blank" rel="noopener noreferrer">↗ Abrir no Google Maps</a>
+        <button type="button" class="btn btn-primary btn-sm" id="btnDoneObsMapModal">Fechar</button>
+      </div>
     </div>
   </div>
 

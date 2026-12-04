@@ -2254,6 +2254,310 @@
     showToast('Análise de monitoramento exportada em Excel (.xlsx)!');
   }
 
+  /* =====================================================================
+     MAPA INTERATIVO DO PONTO DE OBSERVACAO (PORTO x GRADE WW3)
+     ===================================================================== */
+  var obsMapState = {
+    portId: 'natal',
+    layer: 'osm', // 'osm' | 'sat'
+    zoom: 10,
+    centerLat: -5.6,
+    centerLon: -35.1,
+    dragging: false,
+    dragStartX: 0,
+    dragStartY: 0,
+    dragStartLat: 0,
+    dragStartLon: 0,
+    tileFailed: false
+  };
+
+  function haversineKm(lat1, lon1, lat2, lon2) {
+    var R = 6371.0;
+    var toRad = Math.PI / 180;
+    var dLat = (lat2 - lat1) * toRad;
+    var dLon = (lon2 - lon1) * toRad;
+    var a = Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+      Math.cos(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+  }
+
+  function bearingDeg(lat1, lon1, lat2, lon2) {
+    var toRad = Math.PI / 180;
+    var y = Math.sin((lon2 - lon1) * toRad) * Math.cos(lat2 * toRad);
+    var x = Math.cos(lat1 * toRad) * Math.sin(lat2 * toRad) -
+      Math.sin(lat1 * toRad) * Math.cos(lat2 * toRad) * Math.cos((lon2 - lon1) * toRad);
+    return (Math.atan2(y, x) * 180 / Math.PI + 360) % 360;
+  }
+
+  function degToCompass16(deg) {
+    var dirs = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+    return dirs[Math.round(((deg % 360) / 22.5)) % 16];
+  }
+
+  function latLonToWorldPx(lat, lon, zoom) {
+    var scale = 256 * Math.pow(2, zoom);
+    var x = ((lon + 180) / 360) * scale;
+    var sinLat = Math.sin(lat * Math.PI / 180);
+    var y = (0.5 - Math.log((1 + sinLat) / (1 - sinLat)) / (4 * Math.PI)) * scale;
+    return { x: x, y: y };
+  }
+
+  function worldPxToLatLon(x, y, zoom) {
+    var scale = 256 * Math.pow(2, zoom);
+    var lon = (x / scale) * 360 - 180;
+    var n = Math.PI - (2 * Math.PI * y) / scale;
+    var lat = (180 / Math.PI) * Math.atan(0.5 * (Math.exp(n) - Math.exp(-n)));
+    return { lat: lat, lon: lon };
+  }
+
+  function getObsMapPoints(portId) {
+    var mPort = METEO_BY_PORT[portId];
+    var port = PORTS_BY_ID[portId];
+    if (!mPort || !port) return null;
+    var portLat = mPort.lat;
+    var portLon = mPort.lon;
+    var ww3Lat = mPort.ww3GridPoint ? mPort.ww3GridPoint.lat : portLat;
+    var ww3Lon = mPort.ww3GridPoint ? mPort.ww3GridPoint.lon : portLon;
+    return {
+      portName: port.shortName,
+      portLat: portLat,
+      portLon: portLon,
+      ww3Lat: ww3Lat,
+      ww3Lon: ww3Lon,
+      distKm: haversineKm(portLat, portLon, ww3Lat, ww3Lon),
+      bearing: bearingDeg(portLat, portLon, ww3Lat, ww3Lon)
+    };
+  }
+
+  function fitObsMapToPort(portId) {
+    var pts = getObsMapPoints(portId);
+    if (!pts) return;
+    obsMapState.portId = portId;
+    obsMapState.centerLat = (pts.portLat + pts.ww3Lat) / 2;
+    obsMapState.centerLon = (pts.portLon + pts.ww3Lon) / 2;
+    obsMapState.zoom = pts.distKm > 35 ? 10 : (pts.distKm > 18 ? 11 : 12);
+    obsMapState.tileFailed = false;
+  }
+
+  function renderObsMap() {
+    var vp = document.getElementById('obsMapViewport');
+    var tilesEl = document.getElementById('obsMapTiles');
+    var svgEl = document.getElementById('obsMapOverlay');
+    var markersEl = document.getElementById('obsMapMarkers');
+    var attrEl = document.getElementById('obsMapAttribution');
+    var infoEl = document.getElementById('obsMapInfoGrid');
+    var gLink = document.getElementById('btnObsMapGoogleLink');
+    if (!vp || !tilesEl || !svgEl || !markersEl) return;
+
+    var pts = getObsMapPoints(obsMapState.portId);
+    if (!pts) return;
+
+    var W = vp.clientWidth || 780;
+    var H = vp.clientHeight || 390;
+    var z = obsMapState.zoom;
+    var centerPx = latLonToWorldPx(obsMapState.centerLat, obsMapState.centerLon, z);
+    var topLeftX = centerPx.x - W / 2;
+    var topLeftY = centerPx.y - H / 2;
+
+    // 1. Render map tiles (OSM or Esri World Imagery)
+    var minTx = Math.floor(topLeftX / 256);
+    var maxTx = Math.floor((topLeftX + W) / 256);
+    var minTy = Math.floor(topLeftY / 256);
+    var maxTy = Math.floor((topLeftY + H) / 256);
+    var maxTile = Math.pow(2, z);
+
+    tilesEl.innerHTML = '';
+    for (var tx = minTx; tx <= maxTx; tx++) {
+      for (var ty = minTy; ty <= maxTy; ty++) {
+        if (ty < 0 || ty >= maxTile) continue;
+        var wrapTx = ((tx % maxTile) + maxTile) % maxTile;
+        var img = document.createElement('img');
+        img.alt = '';
+        img.draggable = false;
+        img.style.left = Math.round(tx * 256 - topLeftX) + 'px';
+        img.style.top = Math.round(ty * 256 - topLeftY) + 'px';
+        if (obsMapState.layer === 'sat') {
+          img.src = 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/' + z + '/' + ty + '/' + wrapTx;
+        } else {
+          img.src = 'https://tile.openstreetmap.org/' + z + '/' + wrapTx + '/' + ty + '.png';
+        }
+        img.onerror = function () {
+          this.style.display = 'none';
+          if (!obsMapState.tileFailed) {
+            obsMapState.tileFailed = true;
+            if (attrEl) attrEl.textContent = 'Modo Offline (grade de coordenadas)';
+          }
+        };
+        tilesEl.appendChild(img);
+      }
+    }
+
+    if (attrEl && !obsMapState.tileFailed) {
+      attrEl.textContent = obsMapState.layer === 'sat'
+        ? '© Esri, Maxar, Earthstar Geographics'
+        : '© OpenStreetMap contributors';
+    }
+
+    // 2. Project Port and WW3 point to viewport coordinates
+    var pPx = latLonToWorldPx(pts.portLat, pts.portLon, z);
+    var wPx = latLonToWorldPx(pts.ww3Lat, pts.ww3Lon, z);
+    var px1 = pPx.x - topLeftX;
+    var py1 = pPx.y - topLeftY;
+    var px2 = wPx.x - topLeftX;
+    var py2 = wPx.y - topLeftY;
+
+    // 3. SVG dashed line + subtle offline coordinate grid
+    var midX = (px1 + px2) / 2;
+    var midY = (py1 + py2) / 2;
+    svgEl.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    svgEl.innerHTML =
+      '<line x1="' + px1.toFixed(1) + '" y1="' + py1.toFixed(1) + '" x2="' + px2.toFixed(1) + '" y2="' + py2.toFixed(1) + '" stroke="#ffffff" stroke-width="5" stroke-dasharray="8 6" opacity="0.85"></line>' +
+      '<line x1="' + px1.toFixed(1) + '" y1="' + py1.toFixed(1) + '" x2="' + px2.toFixed(1) + '" y2="' + py2.toFixed(1) + '" stroke="#0284c7" stroke-width="2.5" stroke-dasharray="8 6"></line>';
+
+    // 4. HTML Markers + Distance Badge
+    var compass = degToCompass16(pts.bearing);
+    markersEl.innerHTML =
+      '<div class="obs-map-marker port" style="left:' + px1.toFixed(1) + 'px;top:' + py1.toFixed(1) + 'px">' +
+        '<div class="obs-map-pin port">⚓ ' + escapeHtml(pts.portName) + '</div>' +
+        '<div class="obs-map-stem"></div><div class="obs-map-dot"></div>' +
+      '</div>' +
+      '<div class="obs-map-marker ww3" style="left:' + px2.toFixed(1) + 'px;top:' + py2.toFixed(1) + 'px">' +
+        '<div class="obs-map-pin ww3">🌊 Ponto WW3</div>' +
+        '<div class="obs-map-stem"></div><div class="obs-map-dot"></div>' +
+      '</div>' +
+      '<div class="obs-map-dist-badge" style="left:' + midX.toFixed(1) + 'px;top:' + midY.toFixed(1) + 'px">' +
+        pts.distKm.toFixed(1) + ' km • ' + Math.round(pts.bearing) + '° (' + compass + ')' +
+      '</div>';
+
+    // 5. Info cards & Google Maps link
+    if (infoEl) {
+      infoEl.innerHTML =
+        '<div class="obs-map-info-card">' +
+          '<div class="obs-map-info-label">⚓ Porto / Marégrafo</div>' +
+          '<div class="obs-map-info-value">' + pts.portLat.toFixed(3) + '°, ' + pts.portLon.toFixed(3) + '°</div>' +
+          '<div class="obs-map-info-sub">' + escapeHtml(pts.portName) + '</div>' +
+        '</div>' +
+        '<div class="obs-map-info-card">' +
+          '<div class="obs-map-info-label">🌊 Ponto de Grade WW3 (0,25°)</div>' +
+          '<div class="obs-map-info-value">' + pts.ww3Lat.toFixed(3) + '°, ' + pts.ww3Lon.toFixed(3) + '°</div>' +
+          '<div class="obs-map-info-sub">CPTEC/INPE WaveWatch III (ao largo)</div>' +
+        '</div>' +
+        '<div class="obs-map-info-card">' +
+          '<div class="obs-map-info-label">📏 Distância &amp; Rumo</div>' +
+          '<div class="obs-map-info-value">' + pts.distKm.toFixed(1) + ' km • ' + compass + ' (' + Math.round(pts.bearing) + '°)</div>' +
+          '<div class="obs-map-info-sub">Ponto válido mais próximo da costa na grade 0,25°</div>' +
+        '</div>';
+    }
+    if (gLink) {
+      gLink.href = 'https://www.google.com/maps/dir/' + pts.portLat + ',' + pts.portLon + '/' + pts.ww3Lat + ',' + pts.ww3Lon;
+    }
+  }
+
+  function openObsMapModal(portId) {
+    var modal = document.getElementById('obsMapModal');
+    var sel = document.getElementById('obsMapPortSelect');
+    if (!modal || !sel) return;
+    if (!sel.options.length) {
+      sel.innerHTML = DATA.ports.map(function (p) {
+        return '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(p.shortName) + '</option>';
+      }).join('');
+    }
+    var targetPort = portId || state.portId;
+    sel.value = targetPort;
+    fitObsMapToPort(targetPort);
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    requestAnimationFrame(renderObsMap);
+  }
+
+  function closeObsMapModal() {
+    var modal = document.getElementById('obsMapModal');
+    if (!modal) return;
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+
+  function bindObsMapEvents() {
+    var btn1 = document.getElementById('btnOpenObsMap');
+    var btn2 = document.getElementById('btnOpenObsMapAnalytics');
+    if (btn1) btn1.addEventListener('click', function () { openObsMapModal(state.portId); });
+    if (btn2) btn2.addEventListener('click', function () { openObsMapModal(state.portId); });
+
+    var btnClose = document.getElementById('btnCloseObsMapModal');
+    var btnDone = document.getElementById('btnDoneObsMapModal');
+    var modal = document.getElementById('obsMapModal');
+    if (btnClose) btnClose.addEventListener('click', closeObsMapModal);
+    if (btnDone) btnDone.addEventListener('click', closeObsMapModal);
+    if (modal) {
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal) closeObsMapModal();
+      });
+    }
+
+    var sel = document.getElementById('obsMapPortSelect');
+    if (sel) {
+      sel.addEventListener('change', function () {
+        fitObsMapToPort(this.value);
+        renderObsMap();
+      });
+    }
+
+    var btnOsm = document.getElementById('btnObsMapLayerOsm');
+    var btnSat = document.getElementById('btnObsMapLayerSat');
+    if (btnOsm && btnSat) {
+      btnOsm.addEventListener('click', function () {
+        obsMapState.layer = 'osm';
+        obsMapState.tileFailed = false;
+        btnOsm.classList.add('active');
+        btnSat.classList.remove('active');
+        renderObsMap();
+      });
+      btnSat.addEventListener('click', function () {
+        obsMapState.layer = 'sat';
+        obsMapState.tileFailed = false;
+        btnSat.classList.add('active');
+        btnOsm.classList.remove('active');
+        renderObsMap();
+      });
+    }
+
+    var btnIn = document.getElementById('btnObsMapZoomIn');
+    var btnOut = document.getElementById('btnObsMapZoomOut');
+    var btnFit = document.getElementById('btnObsMapFit');
+    if (btnIn) btnIn.addEventListener('click', function () { obsMapState.zoom = Math.min(15, obsMapState.zoom + 1); renderObsMap(); });
+    if (btnOut) btnOut.addEventListener('click', function () { obsMapState.zoom = Math.max(6, obsMapState.zoom - 1); renderObsMap(); });
+    if (btnFit) btnFit.addEventListener('click', function () { fitObsMapToPort(obsMapState.portId); renderObsMap(); });
+
+    var vp = document.getElementById('obsMapViewport');
+    if (vp) {
+      vp.addEventListener('mousedown', function (e) {
+        obsMapState.dragging = true;
+        obsMapState.dragStartX = e.clientX;
+        obsMapState.dragStartY = e.clientY;
+        var cpx = latLonToWorldPx(obsMapState.centerLat, obsMapState.centerLon, obsMapState.zoom);
+        obsMapState.dragStartLat = cpx.y;
+        obsMapState.dragStartLon = cpx.x;
+      });
+      window.addEventListener('mousemove', function (e) {
+        if (!obsMapState.dragging) return;
+        var dx = e.clientX - obsMapState.dragStartX;
+        var dy = e.clientY - obsMapState.dragStartY;
+        var ll = worldPxToLatLon(obsMapState.dragStartLon - dx, obsMapState.dragStartLat - dy, obsMapState.zoom);
+        obsMapState.centerLat = Math.max(-80, Math.min(80, ll.lat));
+        obsMapState.centerLon = ll.lon;
+        renderObsMap();
+      });
+      window.addEventListener('mouseup', function () {
+        obsMapState.dragging = false;
+      });
+      vp.addEventListener('wheel', function (e) {
+        e.preventDefault();
+        obsMapState.zoom = Math.max(6, Math.min(15, obsMapState.zoom + (e.deltaY < 0 ? 1 : -1)));
+        renderObsMap();
+      }, { passive: false });
+    }
+  }
+
   function init() {
     populateStaticSelectors();
     syncTopSelectors();
@@ -2273,6 +2577,7 @@
     }
 
     bindEvents();
+    bindObsMapEvents();
     renderAll();
     runWindowSearch();
   }

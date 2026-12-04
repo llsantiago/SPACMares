@@ -1601,6 +1601,202 @@ textarea.text-input {
   font-size: 12px;
 }
 
+/* Modal Mapa do Ponto de Observacao WW3 */
+.modal-dialog-lg {
+  max-width: 860px;
+}
+
+.obs-map-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.obs-map-toolbar-left,
+.obs-map-toolbar-right,
+.obs-map-layer-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.obs-map-layer-group .btn.active {
+  background: var(--navy-900);
+  color: #ffffff;
+  border-color: var(--navy-900);
+}
+
+.obs-map-viewport {
+  position: relative;
+  width: 100%;
+  height: 390px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: #dbeafe;
+  overflow: hidden;
+  cursor: grab;
+  user-select: none;
+}
+
+.obs-map-viewport:active {
+  cursor: grabbing;
+}
+
+.obs-map-tiles,
+.obs-map-overlay,
+.obs-map-markers {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.obs-map-tiles img {
+  position: absolute;
+  width: 256px;
+  height: 256px;
+  pointer-events: none;
+  image-rendering: auto;
+}
+
+.obs-map-overlay {
+  pointer-events: none;
+  z-index: 2;
+}
+
+.obs-map-markers {
+  pointer-events: none;
+  z-index: 3;
+}
+
+.obs-map-marker {
+  position: absolute;
+  transform: translate(-50%, -100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: auto;
+}
+
+.obs-map-pin {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.28);
+  border: 2px solid #ffffff;
+}
+
+.obs-map-pin.port {
+  background: #0f172a;
+  color: #f8fafc;
+}
+
+.obs-map-pin.ww3 {
+  background: #0284c7;
+  color: #ffffff;
+}
+
+.obs-map-stem {
+  width: 2px;
+  height: 10px;
+  background: #0f172a;
+}
+
+.obs-map-marker.ww3 .obs-map-stem {
+  background: #0284c7;
+}
+
+.obs-map-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #0f172a;
+  border: 2px solid #ffffff;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.35);
+  margin-top: -2px;
+}
+
+.obs-map-marker.ww3 .obs-map-dot {
+  background: #0284c7;
+}
+
+.obs-map-dist-badge {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.88);
+  color: #f8fafc;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.25);
+}
+
+.obs-map-attribution {
+  position: absolute;
+  right: 8px;
+  bottom: 6px;
+  z-index: 4;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.86);
+  color: #334155;
+  font-size: 10.5px;
+  pointer-events: none;
+}
+
+.obs-map-info-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.obs-map-info-card {
+  padding: 9px 11px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface-alt);
+}
+
+.obs-map-info-label {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  font-weight: 700;
+}
+
+.obs-map-info-value {
+  font-family: var(--font-mono);
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-top: 2px;
+}
+
+.obs-map-info-sub {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+@media (max-width: 720px) {
+  .obs-map-viewport { height: 300px; }
+  .obs-map-info-grid { grid-template-columns: 1fr; }
+}
+
 /* Print / Ordem de Servico */
 @page {
   size: A4 landscape;
