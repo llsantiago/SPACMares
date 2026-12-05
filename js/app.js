@@ -2462,6 +2462,7 @@
         var img = document.createElement('img');
         img.alt = '';
         img.draggable = false;
+        img.referrerPolicy = 'no-referrer-when-downgrade';
         img.style.left = Math.round(tx * 256 - topLeftX) + 'px';
         img.style.top = Math.round(ty * 256 - topLeftY) + 'px';
         if (obsMapState.layer === 'sat') {
@@ -2474,6 +2475,7 @@
           if (!obsMapState.tileFailed) {
             obsMapState.tileFailed = true;
             if (attrEl) attrEl.textContent = 'Modo Offline (grade de coordenadas)';
+            drawObsMapSvgOverlay(svgEl, W, H, topLeftX, topLeftY, z, pts, true);
           }
         };
         tilesEl.appendChild(img);
@@ -2494,13 +2496,10 @@
     var px2 = wPx.x - topLeftX;
     var py2 = wPx.y - topLeftY;
 
-    // 3. SVG dashed line + subtle offline coordinate grid
+    // 3. SVG dashed line + offline coordinate graticule when tiles are unavailable
     var midX = (px1 + px2) / 2;
     var midY = (py1 + py2) / 2;
-    svgEl.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-    svgEl.innerHTML =
-      '<line x1="' + px1.toFixed(1) + '" y1="' + py1.toFixed(1) + '" x2="' + px2.toFixed(1) + '" y2="' + py2.toFixed(1) + '" stroke="#ffffff" stroke-width="5" stroke-dasharray="8 6" opacity="0.85"></line>' +
-      '<line x1="' + px1.toFixed(1) + '" y1="' + py1.toFixed(1) + '" x2="' + px2.toFixed(1) + '" y2="' + py2.toFixed(1) + '" stroke="#0284c7" stroke-width="2.5" stroke-dasharray="8 6"></line>';
+    drawObsMapSvgOverlay(svgEl, W, H, topLeftX, topLeftY, z, pts, obsMapState.tileFailed);
 
     // 4. HTML Markers + Distance Badge
     var compass = degToCompass16(pts.bearing);
@@ -2539,6 +2538,47 @@
     if (gLink) {
       gLink.href = 'https://www.google.com/maps/dir/' + pts.portLat + ',' + pts.portLon + '/' + pts.ww3Lat + ',' + pts.ww3Lon;
     }
+  }
+
+  function drawObsMapSvgOverlay(svgEl, W, H, topLeftX, topLeftY, z, pts, showGrid) {
+    var pPx = latLonToWorldPx(pts.portLat, pts.portLon, z);
+    var wPx = latLonToWorldPx(pts.ww3Lat, pts.ww3Lon, z);
+    var px1 = pPx.x - topLeftX;
+    var py1 = pPx.y - topLeftY;
+    var px2 = wPx.x - topLeftX;
+    var py2 = wPx.y - topLeftY;
+
+    var gridHtml = '';
+    if (showGrid) {
+      var nw = worldPxToLatLon(topLeftX, topLeftY, z);
+      var se = worldPxToLatLon(topLeftX + W, topLeftY + H, z);
+      var step = z >= 12 ? 0.05 : (z >= 10 ? 0.1 : 0.25);
+      var latStart = Math.floor(Math.min(nw.lat, se.lat) / step) * step;
+      var latEnd = Math.ceil(Math.max(nw.lat, se.lat) / step) * step;
+      var lonStart = Math.floor(Math.min(nw.lon, se.lon) / step) * step;
+      var lonEnd = Math.ceil(Math.max(nw.lon, se.lon) / step) * step;
+
+      for (var glat = latStart; glat <= latEnd + 1e-6; glat += step) {
+        var gy = latLonToWorldPx(glat, nw.lon, z).y - topLeftY;
+        if (gy >= 0 && gy <= H) {
+          gridHtml += '<line x1="0" y1="' + gy.toFixed(1) + '" x2="' + W + '" y2="' + gy.toFixed(1) + '" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 3" opacity="0.55"></line>';
+          gridHtml += '<text x="6" y="' + (gy - 4).toFixed(1) + '" fill="#475569" font-size="10" font-family="monospace">' + glat.toFixed(2) + '°</text>';
+        }
+      }
+      for (var glon = lonStart; glon <= lonEnd + 1e-6; glon += step) {
+        var gx = latLonToWorldPx(nw.lat, glon, z).x - topLeftX;
+        if (gx >= 0 && gx <= W) {
+          gridHtml += '<line x1="' + gx.toFixed(1) + '" y1="0" x2="' + gx.toFixed(1) + '" y2="' + H + '" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 3" opacity="0.55"></line>';
+          gridHtml += '<text x="' + (gx + 4).toFixed(1) + '" y="13" fill="#475569" font-size="10" font-family="monospace">' + glon.toFixed(2) + '°</text>';
+        }
+      }
+    }
+
+    svgEl.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+    svgEl.innerHTML =
+      gridHtml +
+      '<line x1="' + px1.toFixed(1) + '" y1="' + py1.toFixed(1) + '" x2="' + px2.toFixed(1) + '" y2="' + py2.toFixed(1) + '" stroke="#ffffff" stroke-width="5" stroke-dasharray="8 6" opacity="0.85"></line>' +
+      '<line x1="' + px1.toFixed(1) + '" y1="' + py1.toFixed(1) + '" x2="' + px2.toFixed(1) + '" y2="' + py2.toFixed(1) + '" stroke="#0284c7" stroke-width="2.5" stroke-dasharray="8 6"></line>';
   }
 
   function openObsMapModal(portId) {
@@ -2587,12 +2627,25 @@
         if (e.target === modal) closeObsMapModal();
       });
     }
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && modal && modal.classList.contains('open')) {
+        closeObsMapModal();
+      }
+    });
+    window.addEventListener('resize', function () {
+      if (modal && modal.classList.contains('open')) {
+        renderObsMap();
+      }
+    });
 
     var sel = document.getElementById('obsMapPortSelect');
     var secSel = document.getElementById('obsMapSectorSelect');
     if (sel) {
       sel.addEventListener('change', function () {
-        if (secSel) secSel.style.display = this.value === 'natal' ? '' : 'none';
+        if (secSel) {
+          secSel.style.display = this.value === 'natal' ? '' : 'none';
+          secSel.value = obsMapState.sector || 'natal';
+        }
         fitObsMapToPort(this.value);
         renderObsMap();
       });
@@ -2666,6 +2719,28 @@
         renderObsMap();
       });
       window.addEventListener('mouseup', function () {
+        obsMapState.dragging = false;
+      });
+      vp.addEventListener('touchstart', function (e) {
+        if (!e.touches || e.touches.length !== 1) return;
+        obsMapState.dragging = true;
+        obsMapState.dragStartX = e.touches[0].clientX;
+        obsMapState.dragStartY = e.touches[0].clientY;
+        var cpx = latLonToWorldPx(obsMapState.centerLat, obsMapState.centerLon, obsMapState.zoom);
+        obsMapState.dragStartLat = cpx.y;
+        obsMapState.dragStartLon = cpx.x;
+      }, { passive: true });
+      vp.addEventListener('touchmove', function (e) {
+        if (!obsMapState.dragging || !e.touches || e.touches.length !== 1) return;
+        e.preventDefault();
+        var dx = e.touches[0].clientX - obsMapState.dragStartX;
+        var dy = e.touches[0].clientY - obsMapState.dragStartY;
+        var ll = worldPxToLatLon(obsMapState.dragStartLon - dx, obsMapState.dragStartLat - dy, obsMapState.zoom);
+        obsMapState.centerLat = Math.max(-80, Math.min(80, ll.lat));
+        obsMapState.centerLon = ll.lon;
+        renderObsMap();
+      }, { passive: false });
+      vp.addEventListener('touchend', function () {
         obsMapState.dragging = false;
       });
       vp.addEventListener('wheel', function (e) {

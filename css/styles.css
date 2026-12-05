@@ -1667,6 +1667,18 @@ textarea.text-input {
 }
 
 /* Modal Mapa do Ponto de Observacao WW3 */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
 .modal-dialog-lg {
   max-width: 860px;
 }
@@ -1677,7 +1689,6 @@ textarea.text-input {
   justify-content: space-between;
   gap: 10px;
   flex-wrap: wrap;
-  margin-bottom: 10px;
 }
 
 .obs-map-toolbar-left,
@@ -1698,13 +1709,15 @@ textarea.text-input {
 .obs-map-viewport {
   position: relative;
   width: 100%;
-  height: 390px;
+  height: 360px;
+  flex-shrink: 0;
   border-radius: 10px;
   border: 1px solid var(--border-strong);
   background: #dbeafe;
   overflow: hidden;
   cursor: grab;
   user-select: none;
+  touch-action: none;
 }
 
 .obs-map-viewport:active {
@@ -1825,7 +1838,6 @@ textarea.text-input {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
-  margin-top: 12px;
 }
 
 .obs-map-info-card {

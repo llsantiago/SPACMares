@@ -191,7 +191,7 @@
                   <option value="natal_ponta_negra">Praia: Via Costeira / Ponta Negra (WW3 Sul)</option>
                 </select>
                 <span class="meteo-source-badge" id="meteoSourceBadge">—</span>
-                <button class="btn btn-outline btn-sm" id="btnOpenObsMap" title="Visualizar no mapa o porto e o ponto de grade WW3">🗺️ Ver no Mapa</button>
+                <button type="button" class="btn btn-outline btn-sm" id="btnOpenObsMap" title="Visualizar no mapa as estações de referência (Porto/Marégrafo e Ponto de Grade WW3)">📍 Mapa de Estações</button>
                 <button class="btn btn-outline btn-sm" id="btnRefreshCptecLive" title="Consultar previsão CPTEC/INPE ao vivo (próximos 6 dias)">↻ Previsão CPTEC Ao Vivo</button>
                 <button class="btn btn-outline btn-sm" id="btnExportMeteoCsv" title="Exportar dados meteo-oceanográficos do mês em CSV">⬇ Exportar Mês CSV</button>
               </div>
@@ -532,7 +532,7 @@
                   <option value="all">Todas as fontes</option>
                   <option value="cptec_only">Somente CPTEC/INPE WW3</option>
                 </select>
-                <button class="btn btn-outline btn-sm" id="btnOpenObsMapAnalytics" title="Visualizar no mapa o porto e o ponto de grade WW3">🗺️ Ponto no Mapa</button>
+                <button type="button" class="btn btn-outline btn-sm" id="btnOpenObsMapAnalytics" title="Visualizar no mapa as estações de referência (Porto/Marégrafo e Ponto de Grade WW3)">📍 Mapa de Estações</button>
                 <button class="btn btn-primary btn-sm" id="btnExportAnalyticsExcel">📊 Exportar Análise Excel</button>
               </div>
             </div>
@@ -915,17 +915,17 @@
     <div class="modal-dialog modal-dialog-lg" role="dialog" aria-modal="true" aria-labelledby="obsMapModalTitle">
       <div class="modal-header">
         <div>
-          <h3 id="obsMapModalTitle">Mapa do Ponto de Observação (Porto × Grade WW3)</h3>
+          <h3 id="obsMapModalTitle">Mapa de Estações (Porto / Marégrafo × Grade WW3)</h3>
           <p class="card-desc" id="obsMapSubtitle">Localização do porto de referência e do ponto de grade CPTEC/INPE WW3 (0,25°)</p>
         </div>
-        <button class="icon-btn" id="btnCloseObsMapModal" aria-label="Fechar">✕</button>
+        <button type="button" class="btn-icon-close" id="btnCloseObsMapModal" aria-label="Fechar">✕</button>
       </div>
       <div class="modal-body">
         <div class="obs-map-toolbar">
           <div class="obs-map-toolbar-left">
             <label for="obsMapPortSelect" class="sr-only">Porto</label>
-            <select id="obsMapPortSelect" class="select-input"></select>
-            <select id="obsMapSectorSelect" class="select-input" style="display:none" title="Escolher setor/praia de Natal">
+            <select id="obsMapPortSelect" class="select-input select-sm"></select>
+            <select id="obsMapSectorSelect" class="select-input select-sm" style="display:none" title="Escolher setor/praia de Natal">
               <option value="natal">Redinha / Praia do Meio (WW3 Norte)</option>
               <option value="natal_ponta_negra">Via Costeira / Ponta Negra (WW3 Sul)</option>
             </select>
