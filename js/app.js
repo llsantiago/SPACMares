@@ -2400,12 +2400,13 @@
       ? 'natal_ponta_negra'
       : portId;
     var mPort = METEO_BY_PORT[meteoPortId];
-    var port = PORTS_BY_ID[portId];
+    var pIdx = PORT_INDICES[portId];
+    var port = pIdx ? pIdx.port : null;
     if (!mPort || !port) return null;
     var portLat = mPort.lat;
     var portLon = mPort.lon;
-    var ww3Lat = mPort.ww3GridPoint ? mPort.ww3GridPoint.lat : portLat;
-    var ww3Lon = mPort.ww3GridPoint ? mPort.ww3GridPoint.lon : portLon;
+    var ww3Lat = mPort.ww3Lat != null ? mPort.ww3Lat : (mPort.ww3GridPoint ? mPort.ww3GridPoint.lat : portLat);
+    var ww3Lon = mPort.ww3Lon != null ? mPort.ww3Lon : (mPort.ww3GridPoint ? mPort.ww3GridPoint.lon : portLon);
     return {
       portName: mPort.shortName || port.shortName,
       portLat: portLat,
@@ -2587,7 +2588,7 @@
     var secSel = document.getElementById('obsMapSectorSelect');
     if (!modal || !sel) return;
     if (!sel.options.length) {
-      sel.innerHTML = DATA.ports.map(function (p) {
+      sel.innerHTML = PORTS.map(function (p) {
         return '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(p.shortName) + '</option>';
       }).join('');
     }
