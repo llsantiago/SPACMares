@@ -2,9 +2,17 @@
 <html lang="pt-BR">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1f3a">
+  <meta name="description" content="Sistema de Planejamento de Atividades Costeiras — Tábuas DHN (2026–2027), ondas CPTEC/INPE WW3 e monitoramento costeiro.">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="SPAC">
   <title>SPAC</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
   <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -22,6 +30,7 @@
           <div class="brand-title">SPAC</div>
           <div class="brand-sub">Sistema de Planejamento de Atividades Costeiras • DHN 2026–2027</div>
         </div>
+        <button type="button" class="sidebar-close-btn" id="btnCloseSidebar" aria-label="Fechar menu lateral" title="Fechar menu">✕</button>
       </div>
 
       <nav class="nav-menu" aria-label="Navegação Principal">
@@ -58,6 +67,7 @@
       </div>
 
       <div class="sidebar-footer">
+        <button type="button" class="btn btn-install-pwa btn-block" id="btnInstallPwa" style="display:none">📲 Instalar Aplicativo</button>
         <button class="btn btn-primary btn-block" id="btnNewActivitySidebar">+ Nova Atividade / OS</button>
         <div class="sidebar-actions-row">
           <button class="btn btn-ghost btn-xs" id="btnPrintReport" title="Imprimir relatório operacional">🖨️ Imprimir</button>
@@ -69,12 +79,13 @@
         </div>
       </div>
     </aside>
+    <div class="sidebar-backdrop" id="sidebarBackdrop" aria-hidden="true"></div>
 
     <!-- Main Workspace -->
     <div class="main-wrap">
       <header class="topbar">
         <div class="topbar-left">
-          <button class="mobile-menu-btn" id="btnToggleSidebar" aria-label="Abrir menu">☰</button>
+          <button type="button" class="mobile-menu-btn" id="btnToggleSidebar" aria-label="Alternar menu lateral" aria-controls="sidebar" aria-expanded="true" title="Mostrar / ocultar menu lateral">☰</button>
           <div>
             <h1 class="page-title" id="pageTitle">Painel Operacional</h1>
             <p class="page-subtitle" id="pageSubtitle">Monitoramento de marés e viabilidade de campo</p>

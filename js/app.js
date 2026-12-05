@@ -268,6 +268,7 @@
       pills[i].addEventListener('click', function () {
         state.portId = this.getAttribute('data-port-id');
         document.getElementById('globalPortSelect').value = state.portId;
+        closeMobileSidebar();
         renderAll();
       });
     }
@@ -283,6 +284,47 @@
     analytics: ['Análise de Dados — Monitoramento Costeiro', 'Clima de ondas e ventos, matriz Hs × Tp, eventos de ressaca e operabilidade']
   };
 
+  function syncSidebarAria() {
+    var btn = document.getElementById('btnToggleSidebar');
+    var sidebar = document.getElementById('sidebar');
+    var shell = document.querySelector('.app-shell');
+    if (!btn || !sidebar || !shell) return;
+    var expanded = window.innerWidth <= 820
+      ? sidebar.classList.contains('open')
+      : !shell.classList.contains('sidebar-collapsed');
+    btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+  }
+
+  function closeMobileSidebar() {
+    var sidebar = document.getElementById('sidebar');
+    var backdrop = document.getElementById('sidebarBackdrop');
+    if (sidebar) sidebar.classList.remove('open');
+    if (backdrop) backdrop.classList.remove('open');
+    document.body.style.overflow = '';
+    syncSidebarAria();
+  }
+
+  function toggleSidebar() {
+    var sidebar = document.getElementById('sidebar');
+    var backdrop = document.getElementById('sidebarBackdrop');
+    var shell = document.querySelector('.app-shell');
+    if (!sidebar || !shell) return;
+
+    if (window.innerWidth <= 820) {
+      var willOpen = !sidebar.classList.contains('open');
+      sidebar.classList.toggle('open', willOpen);
+      if (backdrop) backdrop.classList.toggle('open', willOpen);
+      document.body.style.overflow = willOpen ? 'hidden' : '';
+      syncSidebarAria();
+    } else {
+      shell.classList.toggle('sidebar-collapsed');
+      syncSidebarAria();
+      setTimeout(function () {
+        renderCurrentView();
+      }, 240);
+    }
+  }
+
   function setView(viewName) {
     state.view = viewName;
     var items = document.querySelectorAll('.nav-item');
@@ -296,7 +338,7 @@
     var meta = VIEW_TITLES[viewName] || VIEW_TITLES.dashboard;
     document.getElementById('pageTitle').textContent = meta[0];
     document.getElementById('pageSubtitle').textContent = meta[1];
-    document.getElementById('sidebar').classList.remove('open');
+    closeMobileSidebar();
     renderCurrentView();
   }
 
@@ -1726,8 +1768,25 @@
       });
     });
 
-    document.getElementById('btnToggleSidebar').addEventListener('click', function () {
-      document.getElementById('sidebar').classList.toggle('open');
+    document.getElementById('btnToggleSidebar').addEventListener('click', toggleSidebar);
+    var btnCloseSidebar = document.getElementById('btnCloseSidebar');
+    if (btnCloseSidebar) btnCloseSidebar.addEventListener('click', closeMobileSidebar);
+    var sidebarBackdrop = document.getElementById('sidebarBackdrop');
+    if (sidebarBackdrop) sidebarBackdrop.addEventListener('click', closeMobileSidebar);
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape') closeMobileSidebar();
+    });
+    window.addEventListener('resize', function () {
+      if (window.innerWidth > 820) {
+        var sidebar = document.getElementById('sidebar');
+        var backdrop = document.getElementById('sidebarBackdrop');
+        if (sidebar && sidebar.classList.contains('open')) {
+          sidebar.classList.remove('open');
+          if (backdrop) backdrop.classList.remove('open');
+          document.body.style.overflow = '';
+        }
+      }
+      syncSidebarAria();
     });
 
     document.getElementById('globalPortSelect').addEventListener('change', function () {
@@ -1768,6 +1827,7 @@
 
     ['btnNewActivitySidebar', 'btnNewActivityTop', 'btnNewActivityView'].forEach(function (id) {
       document.getElementById(id).addEventListener('click', function () {
+        closeMobileSidebar();
         openActivityModal(null);
       });
     });
@@ -1777,7 +1837,7 @@
     });
 
     document.getElementById('btnRefreshCptecLive').addEventListener('click', function () {
-      fetchLiveCptecForPort(state.portId);
+      fetchLiveCptecForPort(getActiveMeteoPortId(state.portId));
     });
     document.getElementById('btnExportMeteoCsv').addEventListener('click', exportMeteoMonthCsv);
 
@@ -2616,6 +2676,75 @@
     }
   }
 
+  /* =====================================================================
+     PWA: SERVICE WORKER & BOTAO DE INSTALACAO
+     ===================================================================== */
+  var deferredInstallPrompt = null;
+
+  function isStandalonePwa() {
+    return Boolean(
+      (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      window.navigator.standalone === true
+    );
+  }
+
+  function isIosSafariInstallable() {
+    var ua = (window.navigator && window.navigator.userAgent) ? window.navigator.userAgent.toLowerCase() : '';
+    var isIos = /iphone|ipad|ipod/.test(ua);
+    return isIos && !isStandalonePwa();
+  }
+
+  function setupPwa() {
+    var installBtn = document.getElementById('btnInstallPwa');
+    var proto = window.location ? window.location.protocol : '';
+    var host = window.location ? window.location.hostname : '';
+    var canRegisterSw = ('serviceWorker' in navigator) &&
+      (proto === 'https:' || host === 'localhost' || host === '127.0.0.1');
+
+    if (canRegisterSw) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {
+          // Falha silenciosa caso bloqueado por contexto restrito
+        });
+      });
+    }
+
+    if (!installBtn || isStandalonePwa()) return;
+
+    if (isIosSafariInstallable()) {
+      installBtn.style.display = '';
+    }
+
+    window.addEventListener('beforeinstallprompt', function (e) {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      if (!isStandalonePwa()) {
+        installBtn.style.display = '';
+      }
+    });
+
+    window.addEventListener('appinstalled', function () {
+      deferredInstallPrompt = null;
+      installBtn.style.display = 'none';
+      showToast('Aplicativo SPAC instalado com sucesso!');
+    });
+
+    installBtn.addEventListener('click', function () {
+      closeMobileSidebar();
+      if (deferredInstallPrompt) {
+        deferredInstallPrompt.prompt();
+        deferredInstallPrompt.userChoice.then(function (choice) {
+          if (choice && choice.outcome === 'accepted') {
+            installBtn.style.display = 'none';
+          }
+          deferredInstallPrompt = null;
+        });
+      } else if (isIosSafariInstallable()) {
+        showToast('No iPhone/iPad: toque em Compartilhar (↑) e escolha "Adicionar à Tela de Início".');
+      }
+    });
+  }
+
   function init() {
     populateStaticSelectors();
     syncTopSelectors();
@@ -2636,6 +2765,8 @@
 
     bindEvents();
     bindObsMapEvents();
+    setupPwa();
+    syncSidebarAria();
     renderAll();
     runWindowSearch();
   }

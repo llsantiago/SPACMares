@@ -21,7 +21,7 @@ Foram extraídos e validados **730 dias** (`2026-01-01` a `2027-12-31`) e **2.82
 
 ## Como Usar
 
-1. **Abrir diretamente no navegador:** dê um duplo clique em `sistema_controle_mares/index.html` (funciona 100% offline via `file://`, sem precisar de servidor).
+1. **Abrir diretamente no navegador ou instalar como App (PWA):** dê um duplo clique em `sistema_controle_mares/index.html` (funciona 100% offline via `file://`, sem precisar de servidor) ou acesse via GitHub Pages / HTTPS para instalar como **PWA** no celular/desktop (`manifest.webmanifest` + Service Worker `sw.js` com cache offline e atualização automática dos dados diários do CPTEC).
 2. **Módulos disponíveis:**
    - **Painel Operacional:** curva contínua 24h (interpolação cosseno hidrográfica inclusive na virada de ano), leitura instantânea por cursor, sobreposição de critérios de atividade, tabela de extremos PM/BM, atividades programadas no dia e **Painel Meteo-Oceanográfico CPTEC/INPE** (ondas `Hs`/`Tp`/direção/agitação, vento, rajadas, chuva e temperatura de 3h em 3h a partir de 2026 + botão de atualização ao vivo via BrasilAPI/CPTEC).
    - **Atividades & OS:** cadastro com 8 presets de engenharia costeira (topografia de praia, batimetria, inspeção estrutural, mergulho técnico, acesso de embarcação, concretagem em zona de maré, coleta ambiental e personalizada), cálculo semafórico em tempo real (🟢 Viável / 🟡 Atenção / 🔴 Conflito), botão **"Sugerir Melhor Horário no Dia"**, checklist de campo, exportação CSV/JSON e **exportação do calendário em Excel (`.xlsx`) e PDF (A4 Paisagem)**.

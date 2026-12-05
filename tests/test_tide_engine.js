@@ -302,4 +302,48 @@ test('AnalyticsEngine calcula estatísticas, rosas, matriz Hs x Tp, extremos, op
   assert.strictEqual(xlsxBytes[1], 0x4b);
 });
 
+// 10. Integridade do PWA (manifest, ícones PNG, Service Worker) e controles do Sidebar
+test('Configuração PWA (manifest.webmanifest, sw.js, ícones PNG) e controles do sidebar são válidos', () => {
+  const rootDir = path.join(__dirname, '..');
+  const manifestPath = path.join(rootDir, 'manifest.webmanifest');
+  const swPath = path.join(rootDir, 'sw.js');
+  const htmlPath = path.join(rootDir, 'index.html');
+
+  const manifest = JSON.parse(fs.readFileSync(manifestPath, 'utf8'));
+  assert.strictEqual(manifest.short_name, 'SPAC');
+  assert.strictEqual(manifest.display, 'standalone');
+  assert.ok(Array.isArray(manifest.icons) && manifest.icons.length >= 3);
+
+  for (const ic of manifest.icons) {
+    const icFile = path.join(rootDir, ic.src);
+    assert.ok(fs.existsSync(icFile), `Ícone ausente: ${ic.src}`);
+    if (ic.type === 'image/png') {
+      const buf = fs.readFileSync(icFile);
+      assert.strictEqual(buf[0], 0x89);
+      assert.strictEqual(buf[1], 0x50);
+      assert.strictEqual(buf[2], 0x4e);
+      assert.strictEqual(buf[3], 0x47);
+      const w = buf.readUInt32BE(16);
+      const h = buf.readUInt32BE(20);
+      assert.strictEqual(`${w}x${h}`, ic.sizes);
+    }
+  }
+
+  const swCode = fs.readFileSync(swPath, 'utf8');
+  const assetMatches = swCode.match(/'\.\/[^']+'/g) || [];
+  assert.ok(assetMatches.length >= 12);
+  for (const raw of assetMatches) {
+    const rel = raw.slice(1, -1).replace(/^\.\//, '');
+    if (!rel) continue; // './'
+    assert.ok(fs.existsSync(path.join(rootDir, rel)), `Asset do SW ausente: ${rel}`);
+  }
+
+  const html = fs.readFileSync(htmlPath, 'utf8');
+  assert.ok(html.includes('rel="manifest" href="manifest.webmanifest"'));
+  assert.ok(html.includes('id="btnToggleSidebar"'));
+  assert.ok(html.includes('id="btnCloseSidebar"'));
+  assert.ok(html.includes('id="sidebarBackdrop"'));
+  assert.ok(html.includes('id="btnInstallPwa"'));
+});
+
 console.log(`\nTodos os ${passed} blocos de testes passaram com sucesso!`);
