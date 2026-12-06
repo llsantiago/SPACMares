@@ -27,7 +27,7 @@
           </svg>
         </div>
         <div>
-          <div class="brand-title">SPAC <span class="brand-version" id="sidebarVersion">v1.18</span></div>
+          <div class="brand-title">SPAC <span class="brand-version" id="sidebarVersion">v1.19</span></div>
           <div class="brand-sub">Sistema de Planejamento de Atividades Costeiras</div>
         </div>
         <button type="button" class="sidebar-close-btn" id="btnCloseSidebar" aria-label="Fechar menu lateral" title="Fechar menu">✕</button>
@@ -745,6 +745,13 @@
                     <option value="critico">Crítico</option>
                     <option value="alto">Alto</option>
                     <option value="moderado">Moderado</option>
+                  </select>
+                </span>
+                <span class="inline-field"><label class="text-sm text-muted" for="extSortOrder">Ordenar por:</label>
+                  <select id="extSortOrder" class="select-input select-sm">
+                    <option value="severity_desc">Maior severidade</option>
+                    <option value="date_desc">Cronologia (mais recentes)</option>
+                    <option value="date_asc">Cronologia (mais antigos)</option>
                   </select>
                 </span>
               </div>

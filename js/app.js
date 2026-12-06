@@ -3056,6 +3056,15 @@
 
     var recs = AE.filterPeriodDays(pIdx, mPort, { startDate: startDate, endDate: endDate, sourceFilter: 'all' });
     var result = AE.analyzeMultiHazardExtremes(recs, thresholds);
+    var sortEl = document.getElementById('extSortOrder');
+    var sortMode = sortEl ? sortEl.value : 'severity_desc';
+    if (sortMode === 'date_desc') {
+      result.episodes.sort(function (a, b) { return b.startDate < a.startDate ? -1 : (b.startDate > a.startDate ? 1 : 0); });
+      result.days.sort(function (a, b) { return b.date < a.date ? -1 : (b.date > a.date ? 1 : 0); });
+    } else if (sortMode === 'date_asc') {
+      result.episodes.sort(function (a, b) { return a.startDate < b.startDate ? -1 : (a.startDate > b.startDate ? 1 : 0); });
+      result.days.sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+    }
     var portLabel = (mPort && mPort.shortName) ? mPort.shortName : pIdx.port.shortName;
     var periodLabel = TE.formatDateBr(startDate) + ' a ' + TE.formatDateBr(endDate);
 
@@ -3237,7 +3246,7 @@
         });
       }
     });
-    ['extTypeFilter', 'extSeverityFilter', 'extThHs', 'extThTp', 'extThWind', 'extThGust', 'extThRain', 'extThTide'].forEach(function (id) {
+    ['extTypeFilter', 'extSeverityFilter', 'extSortOrder', 'extThHs', 'extThTp', 'extThWind', 'extThGust', 'extThRain', 'extThTide'].forEach(function (id) {
       var el = document.getElementById(id);
       if (el) el.addEventListener('change', renderExtremesView);
     });
