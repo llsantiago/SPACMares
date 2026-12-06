@@ -2181,6 +2181,16 @@ textarea.text-input {
   white-space: nowrap;
 }
 
+.sidebar-version {
+  margin-top: 2px;
+  text-align: center;
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: rgba(148, 163, 184, 0.7);
+  letter-spacing: 0.04em;
+  user-select: none;
+}
+
 .table-responsive .data-table td {
   white-space: nowrap;
 }
