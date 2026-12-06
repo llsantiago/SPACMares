@@ -7,11 +7,20 @@
   --ocean-700: #0369a1;
   --ocean-100: #e0f2fe;
   --teal-600: #0d9488;
-  --bg: #f1f5f9;
+  --bg: #f4f7fb;
   --surface: #ffffff;
-  --surface-alt: #f8fafc;
-  --border: #e2e8f0;
-  --border-strong: #cbd5e1;
+  --surface-alt: #eef3f9;
+  --border: #dfe6f0;
+  --border-strong: #c5d1e0;
+  --md-primary: #006494;
+  --md-primary-hover: #005078;
+  --md-primary-container: #cde8ff;
+  --md-on-primary-container: #001e30;
+  --md-surface-container-low: #f7f9fc;
+  --md-surface-container: #edf2f8;
+  --md-elevation-1: 0 1px 2px rgba(11, 31, 58, 0.08), 0 1px 3px 1px rgba(11, 31, 58, 0.05);
+  --md-elevation-2: 0 2px 6px 2px rgba(11, 31, 58, 0.08), 0 1px 2px rgba(11, 31, 58, 0.06);
+  --md-elevation-3: 0 6px 16px 2px rgba(11, 31, 58, 0.16), 0 2px 6px rgba(11, 31, 58, 0.12);
   --text: #0f172a;
   --text-muted: #64748b;
   --viable: #059669;
@@ -23,8 +32,8 @@
   --conflict: #dc2626;
   --conflict-bg: #fef2f2;
   --conflict-border: #fecaca;
-  --radius: 10px;
-  --shadow: 0 1px 3px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --radius: 16px;
+  --shadow: 0 1px 2px rgba(11, 31, 58, 0.08), 0 1px 3px 1px rgba(11, 31, 58, 0.05);
   --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
   --font-mono: "JetBrains Mono", "Cascadia Mono", Consolas, monospace;
 }
@@ -2013,6 +2022,271 @@ textarea.text-input {
   .obs-map-info-grid { grid-template-columns: 1fr; }
 }
 
+/* =====================================================================
+   MATERIAL DESIGN 3 (M3) THEME LAYER — OCEANIC EDITION
+   ===================================================================== */
+.nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  flex-shrink: 0;
+  opacity: 0.9;
+}
+
+.nav-icon svg {
+  width: 19px;
+  height: 19px;
+}
+
+.m3-ico {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+.m3-ico-sm {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+/* M3 Navigation Drawer Pill Indicator */
+.nav-item {
+  border-radius: 999px;
+  padding: 10px 14px;
+  font-weight: 500;
+  transition: background-color 0.18s cubic-bezier(0.2, 0, 0, 1), color 0.18s ease, transform 0.12s ease;
+}
+
+.nav-item:hover {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.nav-item:active {
+  transform: scale(0.98);
+}
+
+.nav-item.active {
+  background: linear-gradient(135deg, #0284c7, #006494);
+  color: #ffffff;
+  font-weight: 600;
+  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.35);
+}
+
+.sidebar-port-pill {
+  border-radius: 14px;
+  transition: background-color 0.18s ease, border-color 0.18s ease, transform 0.12s ease;
+}
+
+.sidebar-port-pill:active {
+  transform: scale(0.985);
+}
+
+/* M3 Circular Icon Button & Top App Bar */
+.topbar {
+  background: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--border);
+  box-shadow: 0 1px 2px rgba(11, 31, 58, 0.04);
+}
+
+.mobile-menu-btn {
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border-radius: 999px;
+  border: none;
+  background: var(--md-surface-container);
+  color: var(--navy-900);
+  transition: background-color 0.18s ease, transform 0.12s ease;
+}
+
+.mobile-menu-btn:hover {
+  background: #dfe8f3;
+}
+
+.mobile-menu-btn:active {
+  transform: scale(0.93);
+}
+
+.sidebar-close-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 999px;
+  border: none;
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* M3 Pill Buttons & State Layers */
+.btn {
+  border-radius: 999px;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  transition: background-color 0.18s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.18s ease, border-color 0.18s ease, transform 0.1s ease;
+}
+
+.btn:active {
+  transform: scale(0.97);
+}
+
+.btn-primary {
+  background: var(--md-primary);
+  border-color: var(--md-primary);
+  box-shadow: 0 1px 3px rgba(0, 100, 148, 0.25);
+}
+
+.btn-primary:hover {
+  background: var(--md-primary-hover);
+  border-color: var(--md-primary-hover);
+  box-shadow: 0 3px 8px rgba(0, 100, 148, 0.32);
+}
+
+.btn-outline {
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  color: var(--navy-900);
+}
+
+.btn-outline:hover {
+  background: var(--md-surface-container);
+  border-color: #9fb3c8;
+}
+
+.sidebar-footer .btn-ghost {
+  border-radius: 12px;
+}
+
+/* M3 Outlined Inputs & Selects */
+.select-input,
+.date-input,
+.text-input,
+textarea {
+  border-radius: 12px;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+
+.select-input:focus,
+.date-input:focus,
+.text-input:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--md-primary);
+  box-shadow: 0 0 0 3px rgba(0, 100, 148, 0.16);
+}
+
+/* M3 Elevated Cards & KPI Surface Containers */
+.card {
+  border-radius: 18px;
+  border: 1px solid rgba(197, 209, 224, 0.65);
+  box-shadow: var(--md-elevation-1);
+}
+
+.kpi-card {
+  border-radius: 18px;
+  border: 1px solid rgba(197, 209, 224, 0.6);
+  box-shadow: var(--md-elevation-1);
+  transition: box-shadow 0.2s ease, transform 0.18s ease;
+}
+
+.kpi-card:hover {
+  box-shadow: var(--md-elevation-2);
+}
+
+.port-meta-strip {
+  border-radius: 18px;
+  background: linear-gradient(135deg, #0b1f3a 0%, #13365e 100%);
+  box-shadow: var(--md-elevation-2);
+}
+
+.meteo-kpi-box {
+  border-radius: 14px;
+  background: var(--md-surface-container-low);
+  border: 1px solid var(--border);
+}
+
+/* M3 Modals & Snackbar */
+.modal-dialog {
+  border-radius: 24px;
+  box-shadow: 0 24px 60px rgba(7, 21, 39, 0.32);
+}
+
+.btn-icon-close {
+  border-radius: 999px;
+  width: 34px;
+  height: 34px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--md-surface-container);
+  transition: background-color 0.16s ease;
+}
+
+.btn-icon-close:hover {
+  background: #dce5f0;
+  color: var(--navy-900);
+}
+
+.toast {
+  border-radius: 14px;
+  background: #1a2433;
+  box-shadow: var(--md-elevation-3);
+}
+
+/* M3 Floating Action Button (Mobile) */
+.m3-fab {
+  display: none;
+}
+
+@media (max-width: 820px) {
+  .sidebar {
+    border-radius: 0 24px 24px 0;
+  }
+  .m3-fab {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    position: fixed;
+    right: 18px;
+    bottom: calc(18px + env(safe-area-inset-bottom));
+    z-index: 30;
+    width: 56px;
+    height: 56px;
+    border: none;
+    border-radius: 16px;
+    background: linear-gradient(135deg, #0284c7, #006494);
+    color: #ffffff;
+    box-shadow: var(--md-elevation-3);
+    cursor: pointer;
+    transition: transform 0.14s cubic-bezier(0.2, 0, 0, 1), box-shadow 0.18s ease;
+  }
+  .m3-fab:active {
+    transform: scale(0.92);
+    box-shadow: var(--md-elevation-2);
+  }
+  .content-area {
+    padding-bottom: calc(88px + env(safe-area-inset-bottom));
+  }
+}
+
+@media (max-width: 520px) {
+  #btnNewActivityTop {
+    display: none;
+  }
+  .topbar-date-action-row .date-nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+  .topbar-date-action-row .date-input {
+    flex: 1 1 auto;
+    width: auto;
+    max-width: none;
+  }
+}
+
 /* Print / Ordem de Servico */
 @page {
   size: A4 landscape;
@@ -2030,6 +2304,7 @@ textarea.text-input {
   .day-act-actions,
   .modal-backdrop,
   .toast-container,
+  .m3-fab,
   #btnAddOnSelectedDay {
     display: none !important;
   }

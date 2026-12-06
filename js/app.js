@@ -1826,11 +1826,14 @@
       renderDashboard();
     });
 
-    ['btnNewActivitySidebar', 'btnNewActivityTop', 'btnNewActivityView'].forEach(function (id) {
-      document.getElementById(id).addEventListener('click', function () {
-        closeMobileSidebar();
-        openActivityModal(null);
-      });
+    ['btnNewActivitySidebar', 'btnNewActivityTop', 'btnNewActivityView', 'btnFabNewActivity'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('click', function () {
+          closeMobileSidebar();
+          openActivityModal(null);
+        });
+      }
     });
 
     document.getElementById('btnAddOnSelectedDay').addEventListener('click', function () {
