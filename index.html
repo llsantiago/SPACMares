@@ -69,8 +69,8 @@
       <div class="sidebar-footer">
         <button type="button" class="btn btn-install-pwa btn-block" id="btnInstallPwa" style="display:none"><svg class="m3-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12m0 0l-4-4m4 4l4-4"/><rect x="4" y="17" width="16" height="4" rx="1"/></svg> Instalar Aplicativo</button>
         <button class="btn btn-primary btn-block" id="btnNewActivitySidebar"><svg class="m3-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> Nova Atividade / OS</button>
+        <button class="btn btn-ghost btn-xs btn-block" id="btnPrintReport" title="Imprimir relatório operacional"><svg class="m3-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Imprimir</button>
         <div class="sidebar-actions-row">
-          <button class="btn btn-ghost btn-xs" id="btnPrintReport" title="Imprimir relatório operacional"><svg class="m3-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg> Imprimir</button>
           <button class="btn btn-ghost btn-xs" id="btnExportJson" title="Exportar backup JSON"><svg class="m3-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg> Backup</button>
           <label class="btn btn-ghost btn-xs" title="Importar backup JSON">
             <svg class="m3-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg> Restaurar
@@ -676,10 +676,8 @@
               </div>
               <div class="toolbar-actions">
                 <select id="anOpPreset" class="select-input select-sm"></select>
-                <label class="text-sm text-muted">Hs ≤</label>
-                <input type="number" id="anOpMaxHs" step="0.1" value="1.5" class="text-input input-xs">
-                <label class="text-sm text-muted">Vento ≤</label>
-                <input type="number" id="anOpMaxWind" step="1" value="30" class="text-input input-xs">
+                <span class="inline-field"><label class="text-sm text-muted" for="anOpMaxHs">Hs ≤</label><input type="number" id="anOpMaxHs" step="0.1" value="1.5" class="text-input input-xs"></span>
+                <span class="inline-field"><label class="text-sm text-muted" for="anOpMaxWind">Vento ≤</label><input type="number" id="anOpMaxWind" step="1" value="30" class="text-input input-xs"></span>
                 <select id="anOpTideCond" class="select-input select-sm">
                   <option value="any">Maré livre</option>
                   <option value="above">Maré ≥</option>

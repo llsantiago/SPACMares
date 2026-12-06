@@ -2158,6 +2158,35 @@ textarea.text-input {
   border-radius: 12px;
 }
 
+.sidebar-actions-row {
+  gap: 5px;
+}
+
+.sidebar-actions-row .btn-xs {
+  flex: 1 1 0;
+  min-width: 0;
+  justify-content: center;
+  padding: 6px 4px;
+  font-size: 11px;
+  gap: 3px;
+  white-space: nowrap;
+}
+
+.table-responsive .data-table td {
+  white-space: nowrap;
+}
+
+.data-table .btn {
+  white-space: nowrap;
+}
+
+.inline-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
 /* M3 Outlined Inputs & Selects */
 .select-input,
 .date-input,
