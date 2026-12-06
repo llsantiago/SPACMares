@@ -3275,6 +3275,66 @@
     if (btnExp) btnExp.addEventListener('click', exportExtremesExcel);
   }
 
+  /* =====================================================================
+     MATERIAL DESIGN 3: INK RIPPLE & LIGHT/DARK TONAL THEME
+     ===================================================================== */
+  var THEME_STORAGE_KEY = 'spac_m3_theme_v1';
+
+  function applyM3Theme(theme) {
+    var mode = theme === 'dark' ? 'dark' : 'light';
+    if (mode === 'dark') {
+      document.documentElement.setAttribute('data-theme', 'dark');
+    } else {
+      document.documentElement.removeAttribute('data-theme');
+    }
+    var metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', mode === 'dark' ? '#101418' : '#f7f9fc');
+    }
+    try {
+      localStorage.setItem(THEME_STORAGE_KEY, mode);
+    } catch (e) {}
+  }
+
+  function setupM3Interactions() {
+    // 1. Restore & bind M3 Light/Dark tonal theme switcher
+    var savedTheme = 'light';
+    try {
+      var t = localStorage.getItem(THEME_STORAGE_KEY);
+      if (t === 'dark' || t === 'light') savedTheme = t;
+    } catch (e) {}
+    applyM3Theme(savedTheme);
+
+    var themeBtn = document.getElementById('btnToggleTheme');
+    if (themeBtn) {
+      themeBtn.addEventListener('click', function () {
+        var isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+        applyM3Theme(isDark ? 'light' : 'dark');
+      });
+    }
+
+    // 2. Authentic coordinate-based Material Ink Ripple on interactive surfaces
+    document.addEventListener('pointerdown', function (ev) {
+      if (ev.button && ev.button !== 0) return;
+      var target = ev.target && ev.target.closest
+        ? ev.target.closest('.btn, .nav-item, .m3-fab, .sidebar-port-pill, .mobile-menu-btn, .m3-theme-toggle, .btn-icon-close')
+        : null;
+      if (!target || target.disabled) return;
+      var rect = target.getBoundingClientRect();
+      var size = Math.max(rect.width, rect.height);
+      var ripple = document.createElement('span');
+      ripple.className = 'm3-ripple';
+      ripple.style.width = size + 'px';
+      ripple.style.height = size + 'px';
+      ripple.style.left = (ev.clientX - rect.left - size / 2) + 'px';
+      ripple.style.top = (ev.clientY - rect.top - size / 2) + 'px';
+      target.appendChild(ripple);
+      setTimeout(function () {
+        if (ripple.parentNode) ripple.parentNode.removeChild(ripple);
+      }, 600);
+    });
+  }
+
   function init() {
     restoreNavState();
     populateStaticSelectors();
@@ -3299,6 +3359,7 @@
     bindEvents();
     bindObsMapEvents();
     bindExtremesEvents();
+    setupM3Interactions();
     window.addEventListener('hashchange', function () {
       var hv = (window.location && window.location.hash) ? window.location.hash.replace(/^#/, '') : '';
       if (hv && VIEW_TITLES[hv] && hv !== state.view) {
@@ -3307,10 +3368,10 @@
     });
     setupPwa();
     syncSidebarAria();
-    setView(state.view);
     evaluateAllActivities();
     renderSidebarPorts();
     updateExtremesSidebarBadge();
+    setView(state.view);
     runWindowSearch();
   }
 

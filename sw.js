@@ -1,5 +1,5 @@
 /* SPAC Service Worker — Offline-ready PWA with fresh daily CPTEC data */
-var CACHE_NAME = 'spac-mares-v19';
+var CACHE_NAME = 'spac-mares-v21';
 
 var CORE_ASSETS = [
   './',
@@ -23,7 +23,16 @@ var CORE_ASSETS = [
 self.addEventListener('install', function (event) {
   event.waitUntil(
     caches.open(CACHE_NAME).then(function (cache) {
-      return cache.addAll(CORE_ASSETS);
+      return Promise.all(
+        CORE_ASSETS.map(function (url) {
+          var req = new Request(url, { cache: 'reload' });
+          return fetch(req).then(function (res) {
+            if (res && res.ok) {
+              return cache.put(url, res);
+            }
+          });
+        })
+      );
     }).then(function () {
       return self.skipWaiting();
     })
