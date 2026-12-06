@@ -30,7 +30,7 @@
           </svg>
         </div>
         <div>
-          <div class="brand-title">SPAC <span class="brand-version" id="sidebarVersion">v2.1</span></div>
+          <div class="brand-title">SPAC <span class="brand-version" id="sidebarVersion">v2.2</span></div>
           <div class="brand-sub">Sistema de Planejamento de Atividades Costeiras</div>
         </div>
         <button type="button" class="m3-theme-toggle" id="btnToggleTheme" aria-label="Alternar tema claro e escuro" title="Alternar tema Claro / Escuro (Material 3)">
@@ -730,6 +730,7 @@
                   <option value="natal">Natal: Redinha / Praia do Meio</option>
                   <option value="natal_ponta_negra">Natal: Via Costeira / Ponta Negra</option>
                 </select>
+                <button type="button" class="btn btn-outline btn-sm" id="btnExtNotifyConfig" title="Configurar notificações e lembretes para eventos extremos futuros"><svg class="m3-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg> <span id="extNotifyBtnLabel">Notificações</span></button>
                 <button type="button" class="btn btn-outline btn-sm" id="btnExtResetThresholds" title="Restaurar limiares padrão do porto">↺ Padrões</button>
                 <button type="button" class="btn btn-primary btn-sm" id="btnExportExtremesExcel">📊 Exportar Excel</button>
               </div>
@@ -1077,6 +1078,70 @@
       <div class="modal-footer">
         <a class="btn btn-outline btn-sm" id="btnObsMapGoogleLink" href="#" target="_blank" rel="noopener noreferrer">↗ Abrir no Google Maps</a>
         <button type="button" class="btn btn-primary btn-sm" id="btnDoneObsMapModal">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Notificacoes de Eventos Extremos Futuros -->
+  <div class="modal-backdrop" id="extNotifyModal" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-sm" role="dialog" aria-modal="true" aria-labelledby="extNotifyModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="extNotifyModalTitle">Notificações de Eventos Extremos Futuros</h3>
+          <p class="card-desc">Receba alertas automáticos no PWA/navegador e gere lembretes para o calendário do celular</p>
+        </div>
+        <button type="button" class="btn-icon-close" id="btnCloseExtNotifyModal" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="ext-notify-status" id="extNotifyStatusBanner"></div>
+
+        <div class="form-grid" style="grid-template-columns:1fr 1fr">
+          <div class="field field-checkbox field-span-2">
+            <label class="checkbox-label">
+              <input type="checkbox" id="extNotifyEnabled">
+              <span><strong>Ativar alertas automáticos no navegador / PWA</strong></span>
+            </label>
+          </div>
+
+          <div class="field">
+            <label for="extNotifyMinSeverity">Severidade mínima</label>
+            <select id="extNotifyMinSeverity" class="select-input">
+              <option value="critico">Somente Crítico</option>
+              <option value="alto" selected>Alto e Crítico</option>
+              <option value="moderado">Todos (Moderado, Alto e Crítico)</option>
+            </select>
+          </div>
+
+          <div class="field">
+            <label for="extNotifyHorizon">Horizonte futuro</label>
+            <select id="extNotifyHorizon" class="select-input">
+              <option value="3">Próximos 3 dias</option>
+              <option value="6" selected>Próximos 6 dias</option>
+              <option value="14">Próximos 14 dias</option>
+            </select>
+          </div>
+
+          <div class="field field-span-2">
+            <label for="extNotifyScope">Portos monitorados</label>
+            <select id="extNotifyScope" class="select-input">
+              <option value="active" selected>Somente porto ativo selecionado</option>
+              <option value="all">Todos os portos (Areia Branca, Natal e Recife)</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="ext-notify-preview" id="extNotifyUpcomingPreview"></div>
+
+        <p class="text-sm text-muted" style="margin:0;font-size:11.5px;line-height:1.45">
+          As notificações do PWA disparam automaticamente ao abrir o SPAC ou atualizar a previsão CPTEC (no iPhone, requer o app instalado na Tela de Início). Para receber alarmes nativos mesmo com o app fechado, exporte os lembretes <strong>.ics</strong> para o Calendário do celular.
+        </p>
+      </div>
+      <div class="modal-footer" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-outline btn-sm" id="btnExtNotifyTest">🔔 Testar Notificação</button>
+          <button type="button" class="btn btn-outline btn-sm" id="btnExtExportIcs">📅 Lembretes (.ics)</button>
+        </div>
+        <button type="button" class="btn btn-primary btn-sm" id="btnExtNotifySave">Salvar Preferências</button>
       </div>
     </div>
   </div>

@@ -3273,6 +3273,369 @@
     }
     var btnExp = document.getElementById('btnExportExtremesExcel');
     if (btnExp) btnExp.addEventListener('click', exportExtremesExcel);
+
+    bindExtremesNotifyEvents();
+  }
+
+  /* =====================================================================
+     NOTIFICACOES DE EVENTOS EXTREMOS FUTUROS (PWA + CALENDARIO .ICS)
+     ===================================================================== */
+  var EXT_NOTIFY_PREFS_KEY = 'spac_ext_notify_prefs_v1';
+  var EXT_NOTIFY_SENT_KEY = 'spac_ext_notify_sent_v1';
+
+  function loadExtNotifyPrefs() {
+    var def = { enabled: false, minSeverity: 'alto', horizonDays: 6, scope: 'active' };
+    try {
+      var raw = localStorage.getItem(EXT_NOTIFY_PREFS_KEY);
+      if (!raw) return def;
+      var parsed = JSON.parse(raw);
+      return {
+        enabled: Boolean(parsed.enabled),
+        minSeverity: parsed.minSeverity || 'alto',
+        horizonDays: parseInt(parsed.horizonDays, 10) || 6,
+        scope: parsed.scope === 'all' ? 'all' : 'active'
+      };
+    } catch (e) {
+      return def;
+    }
+  }
+
+  function saveExtNotifyPrefs(prefs) {
+    try {
+      localStorage.setItem(EXT_NOTIFY_PREFS_KEY, JSON.stringify(prefs));
+    } catch (e) {}
+  }
+
+  function collectUpcomingExtremeAlerts(prefs) {
+    if (!AE) return [];
+    var p = prefs || loadExtNotifyPrefs();
+    var sevRank = { moderado: 1, alto: 2, critico: 3 };
+    var minRank = sevRank[p.minSeverity] || 2;
+    var refD = getDefaultDate();
+    var endD = TE.addDays(refD, p.horizonDays || 6, MIN_DATE, MAX_DATE);
+    var portIds = p.scope === 'all' ? Object.keys(PORT_INDICES) : [state.portId];
+    var list = [];
+
+    for (var i = 0; i < portIds.length; i++) {
+      var pid = portIds[i];
+      var pIdx = PORT_INDICES[pid];
+      var mId = pid === 'natal' ? getActiveMeteoPortId('natal') : pid;
+      var mPort = METEO_BY_PORT[mId];
+      if (!pIdx || !mPort) continue;
+
+      var cfg = (AE.DEFAULT_EXTREME_THRESHOLDS_BY_PORT && AE.DEFAULT_EXTREME_THRESHOLDS_BY_PORT[pid]) ||
+        { hsMin: 2.15, tpMin: 13.5, windMin: 35, gustMin: 60, rainMin: 25, tideMin: 2.55 };
+      var recs = AE.filterPeriodDays(pIdx, mPort, { startDate: refD, endDate: endD, sourceFilter: 'all' });
+      var res = AE.analyzeMultiHazardExtremes(recs, {
+        hsMin: cfg.hsMin, tpMin: cfg.tpMin, windMin: cfg.windMin,
+        gustMin: cfg.gustMin, rainMin: cfg.rainMin, tideMin: cfg.tideMin,
+        refDate: refD
+      });
+      var portLabel = mPort.shortName || pIdx.port.shortName;
+      for (var j = 0; j < res.days.length; j++) {
+        var d = res.days[j];
+        if ((sevRank[d.severity] || 0) >= minRank) {
+          list.push({
+            portId: pid,
+            portName: portLabel,
+            date: d.date,
+            severity: d.severity,
+            hazards: d.hazards,
+            hsMax: d.hsMax,
+            windMax: d.windMax,
+            tideMax: d.tideMax,
+            rainMm: d.rainMm
+          });
+        }
+      }
+    }
+    list.sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+    return list;
+  }
+
+  function showSpacNotification(title, body, tag) {
+    if (!('Notification' in window) || Notification.permission !== 'granted') return Promise.resolve(false);
+    var opts = {
+      body: body,
+      icon: './icons/icon-192.png',
+      badge: './icons/icon-192.png',
+      tag: tag || 'spac-extreme-alert',
+      renotify: true,
+      data: { url: './#extremes' }
+    };
+    if ('serviceWorker' in navigator) {
+      return navigator.serviceWorker.ready.then(function (reg) {
+        if (reg && reg.showNotification) {
+          return reg.showNotification(title, opts).then(function () { return true; });
+        }
+        new Notification(title, opts);
+        return true;
+      }).catch(function () {
+        try { new Notification(title, opts); return true; } catch (e) { return false; }
+      });
+    }
+    try {
+      new Notification(title, opts);
+      return Promise.resolve(true);
+    } catch (e) {
+      return Promise.resolve(false);
+    }
+  }
+
+  function checkAndDispatchExtremeNotifications(force) {
+    var prefs = loadExtNotifyPrefs();
+    syncExtNotifyButtonUi(prefs);
+    if (!prefs.enabled && !force) return;
+    if (!('Notification' in window) || Notification.permission !== 'granted') return;
+
+    var alerts = collectUpcomingExtremeAlerts(prefs);
+    if (!alerts.length) return;
+
+    var todayKey = getDefaultDate();
+    var sentMap = {};
+    try { sentMap = JSON.parse(localStorage.getItem(EXT_NOTIFY_SENT_KEY) || '{}'); } catch (e) { sentMap = {}; }
+
+    var toNotify = alerts.filter(function (a) {
+      var k = todayKey + '|' + a.portId + '|' + a.date + '|' + a.severity;
+      return force || !sentMap[k];
+    });
+    if (!toNotify.length) return;
+
+    var first = toNotify[0];
+    var hzTxt = first.hazards.map(function (h) { return HAZARD_SHORT[h] || h; }).join(' + ');
+    var title = 'SPAC Alerta (' + first.severity.toUpperCase() + '): ' + first.portName;
+    var body = toNotify.length === 1
+      ? TE.formatDateBr(first.date) + ' • ' + hzTxt + (first.hsMax != null ? ' • Hs ' + first.hsMax.toFixed(2) + ' m' : '')
+      : toNotify.length + ' eventos extremos futuros (próximo: ' + TE.formatDateBr(first.date) + ' — ' + hzTxt + ').';
+
+    showSpacNotification(title, body, 'spac-ext-' + todayKey).then(function (ok) {
+      if (!ok) return;
+      for (var i = 0; i < toNotify.length; i++) {
+        var a = toNotify[i];
+        sentMap[todayKey + '|' + a.portId + '|' + a.date + '|' + a.severity] = true;
+      }
+      try { localStorage.setItem(EXT_NOTIFY_SENT_KEY, JSON.stringify(sentMap)); } catch (e) {}
+    });
+  }
+
+  function syncExtNotifyButtonUi(prefs) {
+    var btn = document.getElementById('btnExtNotifyConfig');
+    var lbl = document.getElementById('extNotifyBtnLabel');
+    if (!btn || !lbl) return;
+    var p = prefs || loadExtNotifyPrefs();
+    var granted = ('Notification' in window) && Notification.permission === 'granted';
+    var active = p.enabled && granted;
+    btn.classList.toggle('btn-notify-active', active);
+    lbl.textContent = active ? 'Alertas Ativos' : 'Notificações';
+  }
+
+  function renderExtNotifyModalStatus() {
+    var statusEl = document.getElementById('extNotifyStatusBanner');
+    var prevEl = document.getElementById('extNotifyUpcomingPreview');
+    if (!statusEl || !prevEl) return;
+
+    if (!('Notification' in window)) {
+      statusEl.className = 'ext-notify-status denied';
+      statusEl.innerHTML = '<strong>Navegador sem API de Notificações.</strong> No iPhone, instale o SPAC na Tela de Início (Safari → Compartilhar → Adicionar à Tela de Início) ou use <strong>📅 Lembretes (.ics)</strong>.';
+    } else if (Notification.permission === 'granted') {
+      statusEl.className = 'ext-notify-status granted';
+      statusEl.innerHTML = '✓ <strong>Permissão de notificações concedida</strong> neste dispositivo.';
+    } else if (Notification.permission === 'denied') {
+      statusEl.className = 'ext-notify-status denied';
+      statusEl.innerHTML = '✕ <strong>Notificações bloqueadas</strong> nas configurações do navegador. Libere o site nas permissões ou use <strong>📅 Lembretes (.ics)</strong>.';
+    } else {
+      statusEl.className = 'ext-notify-status';
+      statusEl.innerHTML = 'Ao salvar com os alertas ativados, o navegador solicitará permissão para enviar notificações.';
+    }
+
+    var draftPrefs = {
+      enabled: document.getElementById('extNotifyEnabled').checked,
+      minSeverity: document.getElementById('extNotifyMinSeverity').value,
+      horizonDays: parseInt(document.getElementById('extNotifyHorizon').value, 10) || 6,
+      scope: document.getElementById('extNotifyScope').value
+    };
+    var alerts = collectUpcomingExtremeAlerts(draftPrefs);
+    if (!alerts.length) {
+      prevEl.innerHTML = '<strong>Prévia:</strong> Nenhum evento extremo futuro encontrado nos próximos ' + draftPrefs.horizonDays + ' dias com a severidade escolhida.';
+    } else {
+      var lines = alerts.slice(0, 5).map(function (a) {
+        var hz = a.hazards.map(function (h) { return HAZARD_SHORT[h] || h; }).join(' + ');
+        return '• <strong>' + TE.formatDateBr(a.date) + '</strong> — ' + escapeHtml(a.portName) + ' (' + a.severity.toUpperCase() + ': ' + escapeHtml(hz) + ')';
+      }).join('<br>');
+      prevEl.innerHTML = '<strong>' + alerts.length + ' evento(s) futuro(s) no horizonte:</strong><br>' + lines;
+    }
+  }
+
+  function downloadExtremesIcs(alerts) {
+    if (!alerts || !alerts.length) {
+      showToast('Nenhum evento extremo futuro no horizonte escolhido para gerar lembrete .ics.');
+      return;
+    }
+    var nowStamp = new Date().toISOString().replace(/[-:]/g, '').slice(0, 15) + 'Z';
+    var lines = [
+      'BEGIN:VCALENDAR',
+      'VERSION:2.0',
+      'PRODID:-//SPAC//Eventos Extremos Costeiros//PT-BR',
+      'CALSCALE:GREGORIAN',
+      'METHOD:PUBLISH'
+    ];
+    for (var i = 0; i < alerts.length; i++) {
+      var a = alerts[i];
+      var dCompact = a.date.replace(/-/g, '');
+      var nextDay = TE.addDays(a.date, 1, MIN_DATE, MAX_DATE).replace(/-/g, '');
+      var hz = a.hazards.map(function (h) { return HAZARD_SHORT[h] || h; }).join(' + ');
+      var desc = 'Alerta ' + a.severity.toUpperCase() + ' em ' + a.portName + ' (' + hz + ').' +
+        (a.hsMax != null ? ' Hs max: ' + a.hsMax.toFixed(2) + ' m.' : '') +
+        (a.windMax != null ? ' Vento max: ' + a.windMax.toFixed(1) + ' km/h.' : '') +
+        (a.tideMax != null ? ' PM max: ' + a.tideMax.toFixed(2) + ' m.' : '');
+      lines.push(
+        'BEGIN:VEVENT',
+        'UID:spac-ext-' + a.portId + '-' + dCompact + '@spacmares',
+        'DTSTAMP:' + nowStamp,
+        'DTSTART;VALUE=DATE:' + dCompact,
+        'DTEND;VALUE=DATE:' + nextDay,
+        'SUMMARY:SPAC Alerta (' + a.severity.toUpperCase() + ') — ' + a.portName + ' (' + hz + ')',
+        'DESCRIPTION:' + desc,
+        'BEGIN:VALARM',
+        'TRIGGER:-PT12H',
+        'ACTION:DISPLAY',
+        'DESCRIPTION:Alerta SPAC para amanhã: ' + hz,
+        'END:VALARM',
+        'END:VEVENT'
+      );
+    }
+    lines.push('END:VCALENDAR');
+    var blob = new Blob([lines.join('\r\n')], { type: 'text/calendar;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement('a');
+    link.href = url;
+    link.download = 'alertas_extremos_spac_' + getDefaultDate() + '.ics';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+    showToast('Arquivo .ics gerado com ' + alerts.length + ' lembrete(s) para o Calendário!');
+  }
+
+  function openExtNotifyModal() {
+    var modal = document.getElementById('extNotifyModal');
+    if (!modal) return;
+    var prefs = loadExtNotifyPrefs();
+    document.getElementById('extNotifyEnabled').checked = prefs.enabled;
+    document.getElementById('extNotifyMinSeverity').value = prefs.minSeverity;
+    document.getElementById('extNotifyHorizon').value = String(prefs.horizonDays);
+    document.getElementById('extNotifyScope').value = prefs.scope;
+    renderExtNotifyModalStatus();
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeExtNotifyModal() {
+    var modal = document.getElementById('extNotifyModal');
+    if (!modal) return;
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+
+  function bindExtremesNotifyEvents() {
+    var btnOpen = document.getElementById('btnExtNotifyConfig');
+    var modal = document.getElementById('extNotifyModal');
+    var btnClose = document.getElementById('btnCloseExtNotifyModal');
+    var btnSave = document.getElementById('btnExtNotifySave');
+    var btnTest = document.getElementById('btnExtNotifyTest');
+    var btnIcs = document.getElementById('btnExtExportIcs');
+
+    if (btnOpen) btnOpen.addEventListener('click', openExtNotifyModal);
+    if (btnClose) btnClose.addEventListener('click', closeExtNotifyModal);
+    if (modal) {
+      modal.addEventListener('click', function (e) {
+        if (e.target === modal) closeExtNotifyModal();
+      });
+    }
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && modal && modal.classList.contains('open')) closeExtNotifyModal();
+    });
+
+    ['extNotifyEnabled', 'extNotifyMinSeverity', 'extNotifyHorizon', 'extNotifyScope'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener('change', renderExtNotifyModalStatus);
+    });
+
+    if (btnSave) {
+      btnSave.addEventListener('click', function () {
+        var prefs = {
+          enabled: document.getElementById('extNotifyEnabled').checked,
+          minSeverity: document.getElementById('extNotifyMinSeverity').value,
+          horizonDays: parseInt(document.getElementById('extNotifyHorizon').value, 10) || 6,
+          scope: document.getElementById('extNotifyScope').value
+        };
+        if (prefs.enabled && ('Notification' in window) && Notification.permission === 'default') {
+          Notification.requestPermission().then(function (perm) {
+            if (perm !== 'granted') {
+              prefs.enabled = false;
+              showToast('Permissão negada. Use 📅 Lembretes (.ics) para alertas no Calendário.');
+            } else {
+              showToast('Notificações de eventos extremos ativadas!');
+            }
+            saveExtNotifyPrefs(prefs);
+            syncExtNotifyButtonUi(prefs);
+            renderExtNotifyModalStatus();
+            if (prefs.enabled) checkAndDispatchExtremeNotifications(true);
+            closeExtNotifyModal();
+          });
+          return;
+        }
+        saveExtNotifyPrefs(prefs);
+        syncExtNotifyButtonUi(prefs);
+        showToast(prefs.enabled ? 'Preferências de alertas salvas!' : 'Alertas automáticos desativados.');
+        if (prefs.enabled) checkAndDispatchExtremeNotifications(false);
+        closeExtNotifyModal();
+      });
+    }
+
+    if (btnTest) {
+      btnTest.addEventListener('click', function () {
+        if (!('Notification' in window)) {
+          showToast('Este navegador não suporta notificações. Use 📅 Lembretes (.ics).');
+          return;
+        }
+        var fireTest = function () {
+          showSpacNotification(
+            'SPAC — Teste de Alerta Costeiro',
+            'As notificações de eventos extremos futuros estão funcionando neste dispositivo!',
+            'spac-test-' + Date.now()
+          ).then(function (ok) {
+            if (ok) showToast('Notificação de teste enviada!');
+            else showToast('Não foi possível exibir a notificação.');
+          });
+        };
+        if (Notification.permission === 'granted') {
+          fireTest();
+        } else if (Notification.permission === 'default') {
+          Notification.requestPermission().then(function (perm) {
+            renderExtNotifyModalStatus();
+            if (perm === 'granted') fireTest();
+            else showToast('Permissão de notificação não concedida.');
+          });
+        } else {
+          showToast('Notificações bloqueadas nas configurações do navegador.');
+        }
+      });
+    }
+
+    if (btnIcs) {
+      btnIcs.addEventListener('click', function () {
+        var draftPrefs = {
+          enabled: true,
+          minSeverity: document.getElementById('extNotifyMinSeverity').value,
+          horizonDays: parseInt(document.getElementById('extNotifyHorizon').value, 10) || 6,
+          scope: document.getElementById('extNotifyScope').value
+        };
+        downloadExtremesIcs(collectUpcomingExtremeAlerts(draftPrefs));
+      });
+    }
+
+    syncExtNotifyButtonUi();
   }
 
   /* =====================================================================
@@ -3373,6 +3736,7 @@
     updateExtremesSidebarBadge();
     setView(state.view);
     runWindowSearch();
+    checkAndDispatchExtremeNotifications(false);
   }
 
   init();

@@ -333,8 +333,8 @@ test('Configuração PWA (manifest.webmanifest, sw.js, ícones PNG) e controles 
   const assetMatches = swCode.match(/'\.\/[^']+'/g) || [];
   assert.ok(assetMatches.length >= 12);
   for (const raw of assetMatches) {
-    const rel = raw.slice(1, -1).replace(/^\.\//, '');
-    if (!rel) continue; // './'
+    const rel = raw.slice(1, -1).replace(/^\.\//, '').split('#')[0];
+    if (!rel) continue; // './' or './#hash'
     assert.ok(fs.existsSync(path.join(rootDir, rel)), `Asset do SW ausente: ${rel}`);
   }
 

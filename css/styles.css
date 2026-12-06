@@ -3113,6 +3113,48 @@ textarea {
 [data-theme="dark"] .obs-map-info-card,
 [data-theme="dark"] .instant-tide-box { background: var(--md-sys-color-surface-container); }
 
+.ext-notify-status {
+  padding: 10px 14px;
+  border-radius: 14px;
+  font-size: 12.5px;
+  background: var(--md-sys-color-surface-container);
+  color: var(--md-sys-color-on-surface);
+}
+
+.ext-notify-status.granted {
+  background: #ecfdf5;
+  color: #065f46;
+}
+
+.ext-notify-status.denied {
+  background: #fef2f2;
+  color: #991b1b;
+}
+
+[data-theme="dark"] .ext-notify-status.granted {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+}
+
+[data-theme="dark"] .ext-notify-status.denied {
+  background: rgba(239, 68, 68, 0.18);
+  color: #fca5a5;
+}
+
+.ext-notify-preview {
+  padding: 12px 14px;
+  border-radius: 14px;
+  background: var(--md-sys-color-surface-container-low);
+  font-size: 12.5px;
+  color: var(--md-sys-color-on-surface-variant);
+}
+
+.btn-notify-active {
+  background: var(--md-sys-color-tertiary-container) !important;
+  color: var(--md-sys-color-on-tertiary-container) !important;
+  border-color: transparent !important;
+}
+
 /* Print / Ordem de Servico */
 @page {
   size: A4 landscape;
