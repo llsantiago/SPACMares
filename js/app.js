@@ -327,7 +327,62 @@
     }
   }
 
+  var NAV_STATE_KEY = 'spac_nav_state_v1';
+
+  function saveNavState() {
+    try {
+      localStorage.setItem(NAV_STATE_KEY, JSON.stringify({
+        view: state.view,
+        portId: state.portId,
+        natalSector: state.natalSector || 'natal',
+        date: state.date
+      }));
+    } catch (e) {
+      // ignore storage quota/privacy errors
+    }
+    try {
+      if (window.history && window.history.replaceState) {
+        var newHash = '#' + state.view;
+        if (window.location.hash !== newHash) {
+          window.history.replaceState(null, '', newHash);
+        }
+      }
+    } catch (e2) {
+      // ignore file:// history restrictions
+    }
+  }
+
+  function restoreNavState() {
+    var saved = null;
+    try {
+      var raw = localStorage.getItem(NAV_STATE_KEY);
+      if (raw) saved = JSON.parse(raw);
+    } catch (e) {
+      saved = null;
+    }
+    if (saved && saved.portId && PORT_INDICES[saved.portId]) {
+      state.portId = saved.portId;
+    }
+    if (saved && (saved.natalSector === 'natal' || saved.natalSector === 'natal_ponta_negra')) {
+      state.natalSector = saved.natalSector;
+    }
+    if (saved && saved.date && saved.date >= MIN_DATE && saved.date <= MAX_DATE) {
+      state.date = saved.date;
+      state.calYear = parseInt(state.date.split('-')[0], 10);
+      state.calMonth = parseInt(state.date.split('-')[1], 10);
+      state.tableYear = state.calYear;
+      state.tableMonth = state.calMonth;
+    }
+    var hashView = (window.location && window.location.hash) ? window.location.hash.replace(/^#/, '') : '';
+    if (hashView && VIEW_TITLES[hashView]) {
+      state.view = hashView;
+    } else if (saved && saved.view && VIEW_TITLES[saved.view]) {
+      state.view = saved.view;
+    }
+  }
+
   function setView(viewName) {
+    if (!VIEW_TITLES[viewName]) viewName = 'dashboard';
     state.view = viewName;
     var items = document.querySelectorAll('.nav-item');
     for (var i = 0; i < items.length; i++) {
@@ -340,6 +395,7 @@
     var meta = VIEW_TITLES[viewName] || VIEW_TITLES.dashboard;
     document.getElementById('pageTitle').textContent = meta[0];
     document.getElementById('pageSubtitle').textContent = meta[1];
+    saveNavState();
     closeMobileSidebar();
     renderCurrentView();
   }
@@ -1764,6 +1820,7 @@
   }
 
   function renderAll() {
+    saveNavState();
     evaluateAllActivities();
     renderSidebarPorts();
     updateExtremesSidebarBadge();
@@ -3211,6 +3268,7 @@
   }
 
   function init() {
+    restoreNavState();
     populateStaticSelectors();
     syncTopSelectors();
 
@@ -3233,9 +3291,18 @@
     bindEvents();
     bindObsMapEvents();
     bindExtremesEvents();
+    window.addEventListener('hashchange', function () {
+      var hv = (window.location && window.location.hash) ? window.location.hash.replace(/^#/, '') : '';
+      if (hv && VIEW_TITLES[hv] && hv !== state.view) {
+        setView(hv);
+      }
+    });
     setupPwa();
     syncSidebarAria();
-    renderAll();
+    setView(state.view);
+    evaluateAllActivities();
+    renderSidebarPorts();
+    updateExtremesSidebarBadge();
     runWindowSearch();
   }
 
