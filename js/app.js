@@ -281,7 +281,8 @@
     windows: ['Planejador de Janelas Operacionais', 'Identifique intervalos multi-dias que atendem aos limites de maré'],
     calendar: ['Calendário & Comparativo de Portos', 'Visão mensal de sizígia/quadratura e curvas simultâneas'],
     tables: ['Tábua Oficial de Marés DHN', 'Consulta integral dos registros oficiais extraídos dos PDFs (2026–2027)'],
-    analytics: ['Análise de Dados — Monitoramento Costeiro', 'Clima de ondas e ventos, matriz Hs × Tp, eventos de ressaca e operabilidade']
+    analytics: ['Análise de Dados — Monitoramento Costeiro', 'Clima de ondas e ventos, matriz Hs × Tp, eventos de ressaca e operabilidade'],
+    extremes: ['Eventos Extremos — Monitoramento Multi-Fenômeno', 'Alertas 6 dias, episódios de ressaca/tempestade, swell, ventos, chuva intensa e maré extrema']
   };
 
   function syncSidebarAria() {
@@ -533,6 +534,7 @@
     var isNatal = state.portId === 'natal';
     var sel1 = document.getElementById('natalSectorSelect');
     var sel2 = document.getElementById('anNatalSectorSelect');
+    var sel3 = document.getElementById('extNatalSectorSelect');
     if (sel1) {
       sel1.style.display = isNatal ? '' : 'none';
       sel1.value = state.natalSector || 'natal';
@@ -540,6 +542,10 @@
     if (sel2) {
       sel2.style.display = isNatal ? '' : 'none';
       sel2.value = state.natalSector || 'natal';
+    }
+    if (sel3) {
+      sel3.style.display = isNatal ? '' : 'none';
+      sel3.value = state.natalSector || 'natal';
     }
   }
 
@@ -1754,11 +1760,13 @@
     else if (state.view === 'calendar') renderCalendarAndComparison();
     else if (state.view === 'tables') renderOfficialTable();
     else if (state.view === 'analytics') renderAnalyticsView();
+    else if (state.view === 'extremes') renderExtremesView();
   }
 
   function renderAll() {
     evaluateAllActivities();
     renderSidebarPorts();
+    updateExtremesSidebarBadge();
     renderCurrentView();
   }
 
@@ -2871,6 +2879,337 @@
     });
   }
 
+  /* =====================================================================
+     VIEW 7: EVENTOS EXTREMOS (MULTI-FENOMENO)
+     ===================================================================== */
+  var lastExtremesBundle = null;
+  var lastExtPortId = null;
+
+  var HAZARD_SHORT = {
+    ressaca: 'Ressaca',
+    swell: 'Swell',
+    vento: 'Vento/Rajada',
+    chuva: 'Chuva',
+    mare: 'Maré Extrema'
+  };
+
+  function renderHazardPills(hazards) {
+    return (hazards || []).map(function (id) {
+      return '<span class="hazard-pill ' + escapeHtml(id) + '">' + escapeHtml(HAZARD_SHORT[id] || id) + '</span>';
+    }).join('');
+  }
+
+  function applyExtremesDefaultThresholds(portId) {
+    var pid = portId || state.portId;
+    var defaultTide = (AE && AE.DEFAULT_EXTREME_TIDE_BY_PORT && AE.DEFAULT_EXTREME_TIDE_BY_PORT[pid]) || 2.40;
+    var hsEl = document.getElementById('extThHs');
+    var tpEl = document.getElementById('extThTp');
+    var wEl = document.getElementById('extThWind');
+    var gEl = document.getElementById('extThGust');
+    var rEl = document.getElementById('extThRain');
+    var tEl = document.getElementById('extThTide');
+    if (hsEl) hsEl.value = '2.0';
+    if (tpEl) tpEl.value = '12.0';
+    if (wEl) wEl.value = '35';
+    if (gEl) gEl.value = '50';
+    if (rEl) rEl.value = '25';
+    if (tEl) tEl.value = defaultTide.toFixed(2);
+    lastExtPortId = pid;
+  }
+
+  function applyExtremesPeriodPreset(preset) {
+    var mPort = METEO_BY_PORT[getActiveMeteoPortId(state.portId)];
+    var minD = (mPort && mPort.stats && mPort.stats.minDate) || '2026-01-01';
+    var maxD = (mPort && mPort.stats && mPort.stats.maxDate) || state.date;
+    var sEl = document.getElementById('extStartDate');
+    var eEl = document.getElementById('extEndDate');
+    if (!sEl || !eEl) return;
+
+    if (preset === 'all_2026') {
+      sEl.value = minD;
+      eEl.value = maxD;
+    } else if (preset === 'last_90') {
+      sEl.value = TE.addDays(maxD, -90, minD, maxD);
+      eEl.value = maxD;
+    } else if (preset === 'last_30') {
+      sEl.value = TE.addDays(maxD, -30, minD, maxD);
+      eEl.value = maxD;
+    } else if (preset === 'next_6') {
+      var refD = getDefaultDate();
+      sEl.value = refD;
+      eEl.value = TE.addDays(refD, 6, minD, MAX_DATE);
+    }
+  }
+
+  function getExtremesThresholds() {
+    var defaultTide = (AE && AE.DEFAULT_EXTREME_TIDE_BY_PORT && AE.DEFAULT_EXTREME_TIDE_BY_PORT[state.portId]) || 2.40;
+    return {
+      hsMin: parseFloat(document.getElementById('extThHs').value) || 2.0,
+      tpMin: parseFloat(document.getElementById('extThTp').value) || 12.0,
+      windMin: parseFloat(document.getElementById('extThWind').value) || 35,
+      gustMin: parseFloat(document.getElementById('extThGust').value) || 50,
+      rainMin: parseFloat(document.getElementById('extThRain').value) || 25,
+      tideMin: parseFloat(document.getElementById('extThTide').value) || defaultTide,
+      typeFilter: document.getElementById('extTypeFilter').value || 'all',
+      severityFilter: document.getElementById('extSeverityFilter').value || 'all',
+      refDate: getDefaultDate()
+    };
+  }
+
+  function updateExtremesSidebarBadge() {
+    var badge = document.getElementById('navExtremesBadge');
+    if (!badge || !AE) return;
+    var pIdx = PORT_INDICES[state.portId];
+    var mPort = METEO_BY_PORT[getActiveMeteoPortId(state.portId)];
+    if (!pIdx || !mPort) {
+      badge.style.display = 'none';
+      return;
+    }
+    var refD = getDefaultDate();
+    var endD = TE.addDays(refD, 6, MIN_DATE, MAX_DATE);
+    var recs = AE.filterPeriodDays(pIdx, mPort, { startDate: refD, endDate: endD, sourceFilter: 'all' });
+    var defaultTide = (AE.DEFAULT_EXTREME_TIDE_BY_PORT && AE.DEFAULT_EXTREME_TIDE_BY_PORT[state.portId]) || 2.40;
+    var res = AE.analyzeMultiHazardExtremes(recs, {
+      hsMin: 2.0, tpMin: 12.0, windMin: 35, gustMin: 50, rainMin: 25, tideMin: defaultTide,
+      refDate: refD
+    });
+    var cnt = res.upcomingAlerts.length;
+    if (cnt > 0) {
+      badge.textContent = String(cnt);
+      badge.style.display = '';
+    } else {
+      badge.style.display = 'none';
+    }
+  }
+
+  function renderExtremesView() {
+    if (!AE) return;
+    syncNatalSectorUI();
+    if (lastExtPortId !== state.portId) {
+      var tEl = document.getElementById('extThTide');
+      var defT = (AE.DEFAULT_EXTREME_TIDE_BY_PORT && AE.DEFAULT_EXTREME_TIDE_BY_PORT[state.portId]) || 2.40;
+      if (tEl) tEl.value = defT.toFixed(2);
+      lastExtPortId = state.portId;
+    }
+
+    var pIdx = PORT_INDICES[state.portId];
+    var mPort = METEO_BY_PORT[getActiveMeteoPortId(state.portId)];
+    var startDate = document.getElementById('extStartDate').value || '2026-01-01';
+    var endDate = document.getElementById('extEndDate').value || '2026-12-31';
+    var thresholds = getExtremesThresholds();
+
+    var recs = AE.filterPeriodDays(pIdx, mPort, { startDate: startDate, endDate: endDate, sourceFilter: 'all' });
+    var result = AE.analyzeMultiHazardExtremes(recs, thresholds);
+    var portLabel = (mPort && mPort.shortName) ? mPort.shortName : pIdx.port.shortName;
+    var periodLabel = TE.formatDateBr(startDate) + ' a ' + TE.formatDateBr(endDate);
+
+    // Upcoming 6-day check independent of period filter so banner always reflects active 6-day horizon
+    var refD = getDefaultDate();
+    var upEnd = TE.addDays(refD, 6, MIN_DATE, MAX_DATE);
+    var upRecs = AE.filterPeriodDays(pIdx, mPort, { startDate: refD, endDate: upEnd, sourceFilter: 'all' });
+    var upResult = AE.analyzeMultiHazardExtremes(upRecs, {
+      hsMin: thresholds.hsMin, tpMin: thresholds.tpMin, windMin: thresholds.windMin,
+      gustMin: thresholds.gustMin, rainMin: thresholds.rainMin, tideMin: thresholds.tideMin,
+      refDate: refD
+    });
+
+    lastExtremesBundle = {
+      portName: portLabel,
+      periodLabel: periodLabel,
+      result: result
+    };
+
+    document.getElementById('extPeriodSubtitle').textContent =
+      portLabel + ' • ' + periodLabel + ' • ' + result.summary.totalDays + ' dia(s) extremo(s) em ' + result.summary.totalEpisodes + ' episódio(s)';
+
+    // 1. Alert Banner (Next 6 days)
+    var bannerEl = document.getElementById('extAlertBanner');
+    var alerts = upResult.upcomingAlerts;
+    if (!alerts.length) {
+      bannerEl.className = 'ext-alert-banner safe';
+      bannerEl.innerHTML =
+        '<div>' +
+          '<div class="ext-alert-title">✓ Sem alertas extremos nos próximos 6 dias (' + TE.formatDateBr(refD) + ' a ' + TE.formatDateBr(upEnd) + ')</div>' +
+          '<div class="ext-alert-sub">Nenhum dos 5 fenômenos ultrapassa os limiares configurados para ' + escapeHtml(portLabel) + '.</div>' +
+        '</div>';
+    } else {
+      var topSev = alerts.some(function (a) { return a.severity === 'critico'; }) ? 'critico'
+        : (alerts.some(function (a) { return a.severity === 'alto'; }) ? 'alto' : 'moderado');
+      var chipsHtml = alerts.slice(0, 4).map(function (a) {
+        return '<button type="button" class="btn btn-outline btn-xs" data-ext-open="' + a.date + '">' +
+          TE.formatDateBr(a.date).slice(0, 5) + ' • ' + a.hazards.map(function (h) { return HAZARD_SHORT[h] || h; }).join('+') +
+        '</button>';
+      }).join('');
+      bannerEl.className = 'ext-alert-banner ' + topSev;
+      bannerEl.innerHTML =
+        '<div>' +
+          '<div class="ext-alert-title">⚠ ' + alerts.length + ' dia(s) com alerta extremo nos próximos 6 dias (' + topSev.toUpperCase() + ')</div>' +
+          '<div class="ext-alert-sub">Janela ' + TE.formatDateBr(refD) + ' a ' + TE.formatDateBr(upEnd) + ' em ' + escapeHtml(portLabel) + '. Clique em uma data para inspecionar no Painel Operacional.</div>' +
+        '</div>' +
+        '<div class="ext-alert-chips">' + chipsHtml + '</div>';
+      bannerEl.querySelectorAll('[data-ext-open]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          state.date = this.getAttribute('data-ext-open');
+          syncTopSelectors();
+          setView('dashboard');
+        });
+      });
+    }
+
+    // 2. KPI Cards
+    var sm = result.summary;
+    document.getElementById('extKpis').innerHTML =
+      '<div class="kpi-card">' +
+        '<div class="kpi-label">Dias Extremos</div>' +
+        '<div class="kpi-value mono">' + sm.totalDays + '</div>' +
+        '<div class="kpi-sub">Críticos: ' + sm.criticoDays + ' • Altos: ' + sm.altoDays + ' • Mod.: ' + sm.moderadoDays + '</div>' +
+      '</div>' +
+      '<div class="kpi-card">' +
+        '<div class="kpi-label">Episódios Agrupados</div>' +
+        '<div class="kpi-value mono">' + sm.totalEpisodes + '</div>' +
+        '<div class="kpi-sub">Maior duração: ' + sm.maxEpisodeDuration + ' dia(s) consecutivo(s)</div>' +
+      '</div>' +
+      '<div class="kpi-card">' +
+        '<div class="kpi-label">Maiores Picos (Onda / Vento)</div>' +
+        '<div class="kpi-value mono">' + (sm.peakHs != null ? sm.peakHs.toFixed(2) + ' m' : '—') + '</div>' +
+        '<div class="kpi-sub">Vento máx: ' + (sm.peakWind != null ? sm.peakWind.toFixed(1) + ' km/h' : '—') + ' • PM máx: ' + (sm.peakTide != null ? sm.peakTide.toFixed(2) + ' m' : '—') + '</div>' +
+      '</div>' +
+      '<div class="kpi-card">' +
+        '<div class="kpi-label">Ocorrências por Fenômeno</div>' +
+        '<div class="kpi-value mono" style="font-size:15px;line-height:1.4">Ressaca ' + sm.countsByType.ressaca + ' • Swell ' + sm.countsByType.swell + '</div>' +
+        '<div class="kpi-sub">Vento ' + sm.countsByType.vento + ' • Chuva ' + sm.countsByType.chuva + ' • Maré ' + sm.countsByType.mare + '</div>' +
+      '</div>';
+
+    // 3. Episodes Table
+    var epEl = document.getElementById('extEpisodesContainer');
+    if (!result.episodes.length) {
+      epEl.innerHTML = '<div class="empty-state">Nenhum episódio extremo encontrado com os filtros e limiares atuais.</div>';
+    } else {
+      var epRows = result.episodes.slice(0, 30).map(function (ep, idx) {
+        var sevBadge = ep.maxSeverity === 'critico' ? 'badge-conflict' : (ep.maxSeverity === 'alto' ? 'badge-warning' : 'badge-neutral');
+        var rangeTxt = ep.startDate === ep.endDate ? TE.formatDateBr(ep.startDate) : (TE.formatDateBr(ep.startDate) + ' → ' + TE.formatDateBr(ep.endDate));
+        return (
+          '<tr>' +
+            '<td class="mono">#' + (idx + 1) + '</td>' +
+            '<td class="mono"><strong>' + rangeTxt + '</strong></td>' +
+            '<td class="mono">' + ep.durationDays + 'd</td>' +
+            '<td><span class="badge ' + sevBadge + '">' + ep.maxSeverity.toUpperCase() + '</span></td>' +
+            '<td>' + renderHazardPills(ep.hazards) + '</td>' +
+            '<td class="mono">' + (ep.hsPeak != null ? ep.hsPeak.toFixed(2) + ' m' : '—') + '</td>' +
+            '<td class="mono">' + (ep.tpPeak != null ? ep.tpPeak.toFixed(1) + ' s' : '—') + '</td>' +
+            '<td class="mono">' + (ep.windPeak != null ? ep.windPeak.toFixed(1) + ' km/h' : '—') + '</td>' +
+            '<td class="mono">' + (ep.tidePeak != null ? ep.tidePeak.toFixed(2) + ' m' : '—') + '</td>' +
+            '<td><button type="button" class="btn btn-outline btn-xs" data-ext-open="' + ep.peakDate + '">Abrir Pico</button></td>' +
+          '</tr>'
+        );
+      }).join('');
+      epEl.innerHTML =
+        '<table class="data-table"><thead><tr>' +
+          '<th>Ep.</th><th>Período</th><th>Dur.</th><th>Severidade</th><th>Fenômenos</th><th>Hs Pico</th><th>Tp Pico</th><th>Vento Pico</th><th>PM Pico</th><th>Ação</th>' +
+        '</tr></thead><tbody>' + epRows + '</tbody></table>';
+      epEl.querySelectorAll('[data-ext-open]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          state.date = this.getAttribute('data-ext-open');
+          syncTopSelectors();
+          setView('dashboard');
+        });
+      });
+    }
+
+    // 4. Monthly Frequency SVG Chart
+    CR.renderExtremesMonthlyChart(document.getElementById('extMonthlyChartContainer'), result.byMonth);
+
+    // 5. Detailed Days Table
+    var daysEl = document.getElementById('extDaysContainer');
+    if (!result.days.length) {
+      daysEl.innerHTML = '<div class="empty-state">Nenhum dia extremo encontrado com os critérios selecionados.</div>';
+    } else {
+      var dayRows = result.days.slice(0, 60).map(function (d) {
+        var sevBadge = d.severity === 'critico' ? 'badge-conflict' : (d.severity === 'alto' ? 'badge-warning' : 'badge-neutral');
+        return (
+          '<tr>' +
+            '<td class="mono"><strong>' + TE.formatDateBr(d.date) + '</strong> (' + escapeHtml(d.weekday) + ')</td>' +
+            '<td><span class="badge ' + sevBadge + '">' + d.severity.toUpperCase() + '</span></td>' +
+            '<td>' + renderHazardPills(d.hazards) + '</td>' +
+            '<td class="mono">' + (d.hsMax != null ? d.hsMax.toFixed(2) + ' m' : '—') + '</td>' +
+            '<td class="mono">' + (d.tpMean != null ? d.tpMean.toFixed(1) + ' s' : '—') + '</td>' +
+            '<td class="mono">' + (d.windMax != null ? d.windMax.toFixed(1) + ' km/h' : '—') + '</td>' +
+            '<td class="mono">' + (d.gustMax != null ? d.gustMax.toFixed(1) + ' km/h' : '—') + '</td>' +
+            '<td class="mono">' + (d.rainMm != null ? d.rainMm.toFixed(1) + ' mm' : '—') + '</td>' +
+            '<td class="mono">' + (d.tideMax != null ? d.tideMax.toFixed(2) + ' m' : '—') + '</td>' +
+            '<td><button type="button" class="btn btn-outline btn-xs" data-ext-open="' + d.date + '">Abrir Dia</button></td>' +
+          '</tr>'
+        );
+      }).join('');
+      daysEl.innerHTML =
+        '<table class="data-table"><thead><tr>' +
+          '<th>Data</th><th>Severidade</th><th>Fenômenos</th><th>Hs Máx</th><th>Tp Méd</th><th>Vento</th><th>Rajada</th><th>Chuva</th><th>PM Máx</th><th>Ação</th>' +
+        '</tr></thead><tbody>' + dayRows + '</tbody></table>';
+      daysEl.querySelectorAll('[data-ext-open]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          state.date = this.getAttribute('data-ext-open');
+          syncTopSelectors();
+          setView('dashboard');
+        });
+      });
+    }
+  }
+
+  function exportExtremesExcel() {
+    if (!EM || !lastExtremesBundle) {
+      showToast('Sem dados de eventos extremos para exportar.');
+      return;
+    }
+    EM.downloadExtremesXlsx(lastExtremesBundle, 'eventos_extremos_' + state.portId + '_2026.xlsx');
+    showToast('Relatório de Eventos Extremos exportado em Excel (.xlsx)!');
+  }
+
+  function bindExtremesEvents() {
+    var presetEl = document.getElementById('extPeriodPreset');
+    if (presetEl) {
+      presetEl.addEventListener('change', function () {
+        if (this.value !== 'custom') applyExtremesPeriodPreset(this.value);
+        renderExtremesView();
+      });
+    }
+    ['extStartDate', 'extEndDate'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) {
+        el.addEventListener('change', function () {
+          if (presetEl) presetEl.value = 'custom';
+          renderExtremesView();
+        });
+      }
+    });
+    ['extTypeFilter', 'extSeverityFilter', 'extThHs', 'extThTp', 'extThWind', 'extThGust', 'extThRain', 'extThTide'].forEach(function (id) {
+      var el = document.getElementById(id);
+      if (el) el.addEventListener('change', renderExtremesView);
+    });
+    var natalSel3 = document.getElementById('extNatalSectorSelect');
+    if (natalSel3) {
+      natalSel3.addEventListener('change', function () {
+        state.natalSector = this.value;
+        syncNatalSectorUI();
+        updateExtremesSidebarBadge();
+        renderDayMeteoPanel();
+        if (state.view === 'analytics') renderAnalyticsView();
+        if (state.view === 'extremes') renderExtremesView();
+      });
+    }
+    var btnReset = document.getElementById('btnExtResetThresholds');
+    if (btnReset) {
+      btnReset.addEventListener('click', function () {
+        document.getElementById('extTypeFilter').value = 'all';
+        document.getElementById('extSeverityFilter').value = 'all';
+        applyExtremesDefaultThresholds(state.portId);
+        renderExtremesView();
+        showToast('Limiares padrão restaurados.');
+      });
+    }
+    var btnExp = document.getElementById('btnExportExtremesExcel');
+    if (btnExp) btnExp.addEventListener('click', exportExtremesExcel);
+  }
+
   function init() {
     populateStaticSelectors();
     syncTopSelectors();
@@ -2880,17 +3219,20 @@
     document.getElementById('wfEndDate').value = TE.addDays(state.date, 14, MIN_DATE, MAX_DATE);
     applyPresetToWindowFinder('topografia_praia');
 
-    // Defaults for Analytics view
+    // Defaults for Analytics & Extremes views
     if (AE) {
       document.getElementById('anOpPreset').innerHTML = AE.OPERABILITY_PRESETS.map(function (p) {
         return '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(p.name) + '</option>';
       }).join('');
       applyAnalyticsPeriodPreset('all_2026');
       applyOperabilityPreset('batimetria');
+      applyExtremesDefaultThresholds(state.portId);
+      applyExtremesPeriodPreset('all_2026');
     }
 
     bindEvents();
     bindObsMapEvents();
+    bindExtremesEvents();
     setupPwa();
     syncSidebarAria();
     renderAll();

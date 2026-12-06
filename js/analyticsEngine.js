@@ -455,6 +455,240 @@
     });
   }
 
+  var EXTREME_TYPES = [
+    { id: 'ressaca', label: 'Ressaca / Agitação', shortLabel: 'Ressaca', color: '#dc2626' },
+    { id: 'swell', label: 'Swell (Longo Período)', shortLabel: 'Swell', color: '#7c3aed' },
+    { id: 'vento', label: 'Ventos Fortes / Rajadas', shortLabel: 'Vento', color: '#d97706' },
+    { id: 'chuva', label: 'Chuva Intensa', shortLabel: 'Chuva', color: '#0284c7' },
+    { id: 'mare', label: 'Maré Extrema (PM)', shortLabel: 'Maré', color: '#0d9488' }
+  ];
+
+  var DEFAULT_EXTREME_TIDE_BY_PORT = {
+    areia_branca: 3.30,
+    natal: 2.40,
+    recife: 2.40
+  };
+
+  function dateDiffDays(d1, d2) {
+    var a = d1.split('-');
+    var b = d2.split('-');
+    var t1 = Date.UTC(parseInt(a[0], 10), parseInt(a[1], 10) - 1, parseInt(a[2], 10));
+    var t2 = Date.UTC(parseInt(b[0], 10), parseInt(b[1], 10) - 1, parseInt(b[2], 10));
+    return Math.round((t2 - t1) / 86400000);
+  }
+
+  function analyzeMultiHazardExtremes(records, opts) {
+    var o = opts || {};
+    var hsMin = typeof o.hsMin === 'number' && !isNaN(o.hsMin) ? o.hsMin : 2.0;
+    var tpMin = typeof o.tpMin === 'number' && !isNaN(o.tpMin) ? o.tpMin : 12.0;
+    var windMin = typeof o.windMin === 'number' && !isNaN(o.windMin) ? o.windMin : 35;
+    var gustMin = typeof o.gustMin === 'number' && !isNaN(o.gustMin) ? o.gustMin : 50;
+    var rainMin = typeof o.rainMin === 'number' && !isNaN(o.rainMin) ? o.rainMin : 25;
+    var tideMin = typeof o.tideMin === 'number' && !isNaN(o.tideMin) ? o.tideMin : 2.4;
+    var typeFilter = o.typeFilter || 'all';
+    var severityFilter = o.severityFilter || 'all';
+    var refDate = o.refDate || null;
+
+    var sevRank = { moderado: 1, alto: 2, critico: 3 };
+    var days = [];
+    var monthMap = {};
+    var countsByType = { ressaca: 0, swell: 0, vento: 0, chuva: 0, mare: 0 };
+
+    for (var i = 0; i < records.length; i++) {
+      var r = records[i];
+      var mKey = r.date.slice(0, 7);
+      if (!monthMap[mKey]) {
+        monthMap[mKey] = {
+          monthKey: mKey,
+          totalDays: 0,
+          critico: 0,
+          alto: 0,
+          moderado: 0,
+          byType: { ressaca: 0, swell: 0, vento: 0, chuva: 0, mare: 0 }
+        };
+      }
+
+      var md = r.meteoDay;
+      var td = r.tideDay;
+      var hsMax = md && typeof md.hsMax === 'number' ? md.hsMax : null;
+      var tpMean = md && typeof md.tpMean === 'number' ? md.tpMean : null;
+      var windMax = md && typeof md.windMax === 'number' ? md.windMax : null;
+      var gustMax = md && typeof md.gustMax === 'number' ? md.gustMax : null;
+      var rainMm = md && typeof md.rainMm === 'number' ? md.rainMm : null;
+      var tideMax = td && typeof td.max === 'number' ? td.max : null;
+      var isSizigia = Boolean(td && td.regime === 'sizigia');
+
+      var hazards = [];
+      if (hsMax !== null && hsMax >= hsMin) hazards.push('ressaca');
+      if (tpMean !== null && tpMean >= tpMin) hazards.push('swell');
+      if ((windMax !== null && windMax >= windMin) || (gustMax !== null && gustMax >= gustMin)) hazards.push('vento');
+      if (rainMm !== null && rainMm >= rainMin) hazards.push('chuva');
+      if (tideMax !== null && tideMax >= tideMin) hazards.push('mare');
+
+      if (!hazards.length) continue;
+
+      var severity = 'moderado';
+      if (
+        (hazards.indexOf('ressaca') !== -1 && (isSizigia || hsMax >= hsMin + 0.5)) ||
+        hazards.length >= 3 ||
+        (gustMax !== null && gustMax >= gustMin + 15) ||
+        (rainMm !== null && rainMm >= rainMin * 2) ||
+        (tideMax !== null && tideMax >= tideMin + 0.25)
+      ) {
+        severity = 'critico';
+      } else if (
+        hazards.length >= 2 ||
+        (hsMax !== null && hsMax >= hsMin + 0.25) ||
+        (tpMean !== null && tpMean >= tpMin + 2.0) ||
+        (windMax !== null && windMax >= windMin + 10) ||
+        (rainMm !== null && rainMm >= rainMin * 1.4) ||
+        (tideMax !== null && tideMax >= tideMin + 0.12)
+      ) {
+        severity = 'alto';
+      }
+
+      if (typeFilter !== 'all' && hazards.indexOf(typeFilter) === -1) continue;
+      if (severityFilter !== 'all' && severity !== severityFilter) continue;
+
+      var item = {
+        date: r.date,
+        weekday: td ? td.weekday : '',
+        hazards: hazards,
+        severity: severity,
+        hsMax: hsMax,
+        tpMean: tpMean,
+        waveDirDom: md && md.waveDirDom ? md.waveDirDom : '-',
+        windMax: windMax,
+        gustMax: gustMax,
+        rainMm: rainMm,
+        tideMax: tideMax,
+        tideRange: td ? td.range : null,
+        regime: td ? td.regime : '-',
+        waveSource: md && md.waveSource ? md.waveSource : ''
+      };
+      days.push(item);
+
+      monthMap[mKey].totalDays += 1;
+      monthMap[mKey][severity] += 1;
+      for (var h = 0; h < hazards.length; h++) {
+        countsByType[hazards[h]] += 1;
+        monthMap[mKey].byType[hazards[h]] += 1;
+      }
+    }
+
+    // Group consecutive extreme days into episodes
+    days.sort(function (a, b) { return a.date < b.date ? -1 : (a.date > b.date ? 1 : 0); });
+    var episodes = [];
+    var cur = null;
+    for (var d = 0; d < days.length; d++) {
+      var ev = days[d];
+      if (!cur || dateDiffDays(cur.endDate, ev.date) > 1) {
+        cur = {
+          id: episodes.length + 1,
+          startDate: ev.date,
+          endDate: ev.date,
+          durationDays: 1,
+          peakDate: ev.date,
+          maxSeverity: ev.severity,
+          hazardsMap: {},
+          hazards: [],
+          hsPeak: ev.hsMax,
+          tpPeak: ev.tpMean,
+          windPeak: ev.windMax,
+          gustPeak: ev.gustMax,
+          rainTotal: ev.rainMm || 0,
+          tidePeak: ev.tideMax,
+          days: [ev]
+        };
+        for (var k = 0; k < ev.hazards.length; k++) cur.hazardsMap[ev.hazards[k]] = true;
+        episodes.push(cur);
+      } else {
+        cur.endDate = ev.date;
+        cur.durationDays += 1;
+        cur.days.push(ev);
+        if (sevRank[ev.severity] > sevRank[cur.maxSeverity]) {
+          cur.maxSeverity = ev.severity;
+          cur.peakDate = ev.date;
+        }
+        if (ev.hsMax !== null && (cur.hsPeak === null || ev.hsMax > cur.hsPeak)) {
+          cur.hsPeak = ev.hsMax;
+          if (sevRank[ev.severity] >= sevRank[cur.maxSeverity]) cur.peakDate = ev.date;
+        }
+        if (ev.tpMean !== null && (cur.tpPeak === null || ev.tpMean > cur.tpPeak)) cur.tpPeak = ev.tpMean;
+        if (ev.windMax !== null && (cur.windPeak === null || ev.windMax > cur.windPeak)) cur.windPeak = ev.windMax;
+        if (ev.gustMax !== null && (cur.gustPeak === null || ev.gustMax > cur.gustPeak)) cur.gustPeak = ev.gustMax;
+        cur.rainTotal += (ev.rainMm || 0);
+        if (ev.tideMax !== null && (cur.tidePeak === null || ev.tideMax > cur.tidePeak)) cur.tidePeak = ev.tideMax;
+        for (var k2 = 0; k2 < ev.hazards.length; k2++) cur.hazardsMap[ev.hazards[k2]] = true;
+      }
+    }
+    for (var epIdx = 0; epIdx < episodes.length; epIdx++) {
+      var ep = episodes[epIdx];
+      ep.hazards = EXTREME_TYPES.map(function (t) { return t.id; }).filter(function (id) { return ep.hazardsMap[id]; });
+      delete ep.hazardsMap;
+    }
+
+    // Sort episodes by severity desc, then duration desc, then most recent
+    var episodesSorted = episodes.slice().sort(function (a, b) {
+      if (sevRank[b.maxSeverity] !== sevRank[a.maxSeverity]) return sevRank[b.maxSeverity] - sevRank[a.maxSeverity];
+      if (b.durationDays !== a.durationDays) return b.durationDays - a.durationDays;
+      return b.startDate < a.startDate ? -1 : 1;
+    });
+
+    // Upcoming 6-day alerts from refDate
+    var upcomingAlerts = [];
+    if (refDate) {
+      for (var u = 0; u < days.length; u++) {
+        var diff = dateDiffDays(refDate, days[u].date);
+        if (diff >= 0 && diff <= 6) {
+          upcomingAlerts.push(days[u]);
+        }
+      }
+    }
+
+    // Sort days for table: severity desc, then date desc
+    var daysRanked = days.slice().sort(function (a, b) {
+      if (sevRank[b.severity] !== sevRank[a.severity]) return sevRank[b.severity] - sevRank[a.severity];
+      return b.date < a.date ? -1 : (b.date > a.date ? 1 : 0);
+    });
+
+    var byMonth = Object.keys(monthMap).sort().map(function (k) { return monthMap[k]; });
+    var criticoDays = 0;
+    var altoDays = 0;
+    var moderadoDays = 0;
+    var peakHs = null;
+    var peakWind = null;
+    var peakTide = null;
+    for (var s = 0; s < days.length; s++) {
+      if (days[s].severity === 'critico') criticoDays++;
+      else if (days[s].severity === 'alto') altoDays++;
+      else moderadoDays++;
+      if (days[s].hsMax !== null && (peakHs === null || days[s].hsMax > peakHs)) peakHs = days[s].hsMax;
+      if (days[s].windMax !== null && (peakWind === null || days[s].windMax > peakWind)) peakWind = days[s].windMax;
+      if (days[s].tideMax !== null && (peakTide === null || days[s].tideMax > peakTide)) peakTide = days[s].tideMax;
+    }
+    var maxEpisodeDuration = episodes.reduce(function (m, e) { return e.durationDays > m ? e.durationDays : m; }, 0);
+
+    return {
+      days: daysRanked,
+      episodes: episodesSorted,
+      byMonth: byMonth,
+      upcomingAlerts: upcomingAlerts,
+      summary: {
+        totalDays: days.length,
+        totalEpisodes: episodes.length,
+        criticoDays: criticoDays,
+        altoDays: altoDays,
+        moderadoDays: moderadoDays,
+        countsByType: countsByType,
+        peakHs: peakHs,
+        peakWind: peakWind,
+        peakTide: peakTide,
+        maxEpisodeDuration: maxEpisodeDuration
+      }
+    };
+  }
+
   return {
     COMPASS_16: COMPASS_16,
     WAVE_BINS: WAVE_BINS,
@@ -462,12 +696,15 @@
     HS_MATRIX_BINS: HS_MATRIX_BINS,
     TP_MATRIX_BINS: TP_MATRIX_BINS,
     OPERABILITY_PRESETS: OPERABILITY_PRESETS,
+    EXTREME_TYPES: EXTREME_TYPES,
+    DEFAULT_EXTREME_TIDE_BY_PORT: DEFAULT_EXTREME_TIDE_BY_PORT,
     calcStats: calcStats,
     filterPeriodDays: filterPeriodDays,
     computeSummaryStats: computeSummaryStats,
     computeRoseData: computeRoseData,
     computeHsTpMatrix: computeHsTpMatrix,
     detectExtremeEvents: detectExtremeEvents,
+    analyzeMultiHazardExtremes: analyzeMultiHazardExtremes,
     computeOperability: computeOperability,
     computePortsQuickComparison: computePortsQuickComparison
   };

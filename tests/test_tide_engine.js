@@ -346,4 +346,35 @@ test('Configuração PWA (manifest.webmanifest, sw.js, ícones PNG) e controles 
   assert.ok(html.includes('id="btnInstallPwa"'));
 });
 
+// 11. Motor multi-fenômeno de Eventos Extremos + exportação Excel 3 abas
+test('Eventos Extremos multi-fenômeno agrupa episódios, gera frequência mensal e XLSX 3 abas', () => {
+  const meteoPath = path.join(__dirname, '..', 'data', 'meteo_2026.json');
+  const meteoData = JSON.parse(fs.readFileSync(meteoPath, 'utf8'));
+  const meteoByPort = {};
+  for (const p of meteoData.ports) meteoByPort[p.id] = p;
+
+  const recs = AE.filterPeriodDays(portIndices.areia_branca, meteoByPort.areia_branca, {
+    startDate: '2026-01-01',
+    endDate: '2026-12-31',
+    sourceFilter: 'all'
+  });
+  const res = AE.analyzeMultiHazardExtremes(recs, {
+    hsMin: 2.0, tpMin: 12.0, windMin: 35, gustMin: 50, rainMin: 25, tideMin: 3.30,
+    refDate: '2026-12-05'
+  });
+  assert.ok(res.summary.totalDays > 0);
+  assert.ok(res.episodes.length > 0 && res.episodes.length <= res.summary.totalDays);
+  assert.ok(res.byMonth.length >= 11);
+  assert.ok(Array.isArray(res.upcomingAlerts));
+
+  const xlsxBytes = EM.buildExtremesXlsxBytes({
+    portName: 'Areia Branca (Termisa)',
+    periodLabel: '01/01/2026 a 10/12/2026',
+    result: res
+  });
+  assert.ok(xlsxBytes instanceof Uint8Array && xlsxBytes.length > 2500);
+  assert.strictEqual(xlsxBytes[0], 0x50);
+  assert.strictEqual(xlsxBytes[1], 0x4b);
+});
+
 console.log(`\nTodos os ${passed} blocos de testes passaram com sucesso!`);

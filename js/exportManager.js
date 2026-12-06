@@ -1022,6 +1022,198 @@
     URL.revokeObjectURL(url);
   }
 
+  /* =====================================================================
+     EXTREME EVENTS DEDICATED EXCEL EXPORT (3 SHEETS: EPISODIOS, DIAS, MENSAL)
+     ===================================================================== */
+  var HAZARD_LABELS = {
+    ressaca: 'Ressaca',
+    swell: 'Swell',
+    vento: 'Vento/Rajada',
+    chuva: 'Chuva Intensa',
+    mare: 'Maré Extrema'
+  };
+
+  function formatHazardsList(list) {
+    return (list || []).map(function (id) { return HAZARD_LABELS[id] || id; }).join(' + ');
+  }
+
+  function buildExtremesEpisodesSheetXml(opts) {
+    var rowsXml = [];
+    var merges = [];
+    var row = 1;
+    var headers = ['Episódio', 'Início', 'Fim', 'Duração (dias)', 'Dia Pico', 'Severidade', 'Fenômenos', 'Hs Pico (m)', 'Tp Pico (s)', 'Vento Pico (km/h)', 'Rajada Pico (km/h)', 'Chuva Acum. (mm)', 'Maré Pico (m)'];
+
+    var tCells = strCell(row, 1, 'Episódios de Eventos Extremos — ' + opts.portName + ' (' + opts.periodLabel + ')', 1);
+    for (var c = 2; c <= headers.length; c++) tCells += strCell(row, c, '', 1);
+    rowsXml.push('<row r="' + row + '" ht="26" customHeight="1">' + tCells + '</row>');
+    merges.push('A1:' + colLetter(headers.length) + '1');
+    row++;
+
+    var hCells = headers.map(function (h, i) { return strCell(row, i + 1, h, 3); });
+    rowsXml.push('<row r="' + row + '" ht="22" customHeight="1">' + hCells.join('') + '</row>');
+    row++;
+
+    var eps = opts.result.episodes || [];
+    for (var i = 0; i < eps.length; i++) {
+      var ep = eps[i];
+      var cells = [
+        numCell(row, 1, i + 1, 4),
+        strCell(row, 2, ep.startDate, 4),
+        strCell(row, 3, ep.endDate, 4),
+        numCell(row, 4, ep.durationDays, 4),
+        strCell(row, 5, ep.peakDate, 4),
+        strCell(row, 6, ep.maxSeverity.toUpperCase(), 4),
+        strCell(row, 7, formatHazardsList(ep.hazards), 4),
+        ep.hsPeak != null ? numCell(row, 8, Number(ep.hsPeak.toFixed(2)), 4) : strCell(row, 8, '-', 4),
+        ep.tpPeak != null ? numCell(row, 9, Number(ep.tpPeak.toFixed(1)), 4) : strCell(row, 9, '-', 4),
+        ep.windPeak != null ? numCell(row, 10, Number(ep.windPeak.toFixed(1)), 4) : strCell(row, 10, '-', 4),
+        ep.gustPeak != null ? numCell(row, 11, Number(ep.gustPeak.toFixed(1)), 4) : strCell(row, 11, '-', 4),
+        numCell(row, 12, Number((ep.rainTotal || 0).toFixed(1)), 4),
+        ep.tidePeak != null ? numCell(row, 13, Number(ep.tidePeak.toFixed(2)), 4) : strCell(row, 13, '-', 4)
+      ];
+      rowsXml.push('<row r="' + row + '" ht="19" customHeight="1">' + cells.join('') + '</row>');
+      row++;
+    }
+    return buildWorksheetXml([11, 13, 13, 14, 13, 13, 28, 12, 12, 16, 16, 16, 14], rowsXml, merges, 2);
+  }
+
+  function buildExtremesDaysSheetXml(opts) {
+    var rowsXml = [];
+    var merges = [];
+    var row = 1;
+    var headers = ['Data', 'Dia', 'Severidade', 'Fenômenos', 'Hs Máx (m)', 'Tp Méd (s)', 'Dir. Onda', 'Vento Máx (km/h)', 'Rajada (km/h)', 'Chuva (mm)', 'Maré Máx (m)', 'Regime'];
+
+    var tCells = strCell(row, 1, 'Dias com Eventos Extremos — ' + opts.portName + ' (' + opts.periodLabel + ')', 1);
+    for (var c = 2; c <= headers.length; c++) tCells += strCell(row, c, '', 1);
+    rowsXml.push('<row r="' + row + '" ht="26" customHeight="1">' + tCells + '</row>');
+    merges.push('A1:' + colLetter(headers.length) + '1');
+    row++;
+
+    var hCells = headers.map(function (h, i) { return strCell(row, i + 1, h, 3); });
+    rowsXml.push('<row r="' + row + '" ht="22" customHeight="1">' + hCells.join('') + '</row>');
+    row++;
+
+    var days = opts.result.days || [];
+    for (var i = 0; i < days.length; i++) {
+      var d = days[i];
+      var cells = [
+        strCell(row, 1, d.date, 4),
+        strCell(row, 2, d.weekday || '-', 4),
+        strCell(row, 3, d.severity.toUpperCase(), 4),
+        strCell(row, 4, formatHazardsList(d.hazards), 4),
+        d.hsMax != null ? numCell(row, 5, Number(d.hsMax.toFixed(2)), 4) : strCell(row, 5, '-', 4),
+        d.tpMean != null ? numCell(row, 6, Number(d.tpMean.toFixed(1)), 4) : strCell(row, 6, '-', 4),
+        strCell(row, 7, d.waveDirDom || '-', 4),
+        d.windMax != null ? numCell(row, 8, Number(d.windMax.toFixed(1)), 4) : strCell(row, 8, '-', 4),
+        d.gustMax != null ? numCell(row, 9, Number(d.gustMax.toFixed(1)), 4) : strCell(row, 9, '-', 4),
+        d.rainMm != null ? numCell(row, 10, Number(d.rainMm.toFixed(1)), 4) : strCell(row, 10, '-', 4),
+        d.tideMax != null ? numCell(row, 11, Number(d.tideMax.toFixed(2)), 4) : strCell(row, 11, '-', 4),
+        strCell(row, 12, d.regime || '-', 4)
+      ];
+      rowsXml.push('<row r="' + row + '" ht="19" customHeight="1">' + cells.join('') + '</row>');
+      row++;
+    }
+    return buildWorksheetXml([13, 8, 12, 28, 12, 12, 11, 16, 14, 12, 13, 14], rowsXml, merges, 2);
+  }
+
+  function buildExtremesMonthlySheetXml(opts) {
+    var rowsXml = [];
+    var merges = [];
+    var row = 1;
+    var headers = ['Mês', 'Total Dias Extremos', 'Crítico', 'Alto', 'Moderado', 'Ressaca', 'Swell', 'Vento/Rajada', 'Chuva', 'Maré Extrema'];
+
+    var tCells = strCell(row, 1, 'Frequência Mensal de Eventos Extremos — ' + opts.portName, 1);
+    for (var c = 2; c <= headers.length; c++) tCells += strCell(row, c, '', 1);
+    rowsXml.push('<row r="' + row + '" ht="26" customHeight="1">' + tCells + '</row>');
+    merges.push('A1:' + colLetter(headers.length) + '1');
+    row++;
+
+    var hCells = headers.map(function (h, i) { return strCell(row, i + 1, h, 3); });
+    rowsXml.push('<row r="' + row + '" ht="22" customHeight="1">' + hCells.join('') + '</row>');
+    row++;
+
+    var byMonth = opts.result.byMonth || [];
+    for (var i = 0; i < byMonth.length; i++) {
+      var m = byMonth[i];
+      var cells = [
+        strCell(row, 1, m.monthKey, 4),
+        numCell(row, 2, m.totalDays, 4),
+        numCell(row, 3, m.critico, 4),
+        numCell(row, 4, m.alto, 4),
+        numCell(row, 5, m.moderado, 4),
+        numCell(row, 6, m.byType.ressaca, 4),
+        numCell(row, 7, m.byType.swell, 4),
+        numCell(row, 8, m.byType.vento, 4),
+        numCell(row, 9, m.byType.chuva, 4),
+        numCell(row, 10, m.byType.mare, 4)
+      ];
+      rowsXml.push('<row r="' + row + '" ht="19" customHeight="1">' + cells.join('') + '</row>');
+      row++;
+    }
+    return buildWorksheetXml([13, 18, 11, 11, 12, 12, 11, 14, 11, 14], rowsXml, merges, 2);
+  }
+
+  function buildExtremesXlsxBytes(opts) {
+    var contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+        '<Default Extension="xml" ContentType="application/xml"/>' +
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+        '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+        '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+        '<Override PartName="/xl/worksheets/sheet3.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+        '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+      '</Types>';
+
+    var rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+      '</Relationships>';
+
+    var workbookXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+        '<sheets>' +
+          '<sheet name="Episodios" sheetId="1" r:id="rId1"/>' +
+          '<sheet name="Dias_Extremos" sheetId="2" r:id="rId2"/>' +
+          '<sheet name="Resumo_Mensal" sheetId="3" r:id="rId3"/>' +
+        '</sheets>' +
+      '</workbook>';
+
+    var workbookRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>' +
+        '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet3.xml"/>' +
+        '<Relationship Id="rId4" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+      '</Relationships>';
+
+    return buildZipStore([
+      { name: '[Content_Types].xml', bytes: encodeUtf8(contentTypes) },
+      { name: '_rels/.rels', bytes: encodeUtf8(rootRels) },
+      { name: 'xl/workbook.xml', bytes: encodeUtf8(workbookXml) },
+      { name: 'xl/_rels/workbook.xml.rels', bytes: encodeUtf8(workbookRels) },
+      { name: 'xl/styles.xml', bytes: encodeUtf8(buildStylesXml()) },
+      { name: 'xl/worksheets/sheet1.xml', bytes: encodeUtf8(buildExtremesEpisodesSheetXml(opts)) },
+      { name: 'xl/worksheets/sheet2.xml', bytes: encodeUtf8(buildExtremesDaysSheetXml(opts)) },
+      { name: 'xl/worksheets/sheet3.xml', bytes: encodeUtf8(buildExtremesMonthlySheetXml(opts)) }
+    ]);
+  }
+
+  function downloadExtremesXlsx(opts, filename) {
+    var bytes = buildExtremesXlsxBytes(opts);
+    var blob = new Blob([bytes], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename || 'eventos_extremos_spac.xlsx';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
   return {
     buildZipStore: buildZipStore,
     buildCalendarXlsxBytes: buildCalendarXlsxBytes,
@@ -1029,6 +1221,8 @@
     buildCalendarPrintHtml: buildCalendarPrintHtml,
     printCalendarPdf: printCalendarPdf,
     buildAnalyticsXlsxBytes: buildAnalyticsXlsxBytes,
-    downloadAnalyticsXlsx: downloadAnalyticsXlsx
+    downloadAnalyticsXlsx: downloadAnalyticsXlsx,
+    buildExtremesXlsxBytes: buildExtremesXlsxBytes,
+    downloadExtremesXlsx: downloadExtremesXlsx
   };
 }));

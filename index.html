@@ -27,7 +27,7 @@
           </svg>
         </div>
         <div>
-          <div class="brand-title">SPAC <span class="brand-version" id="sidebarVersion">v1.15</span></div>
+          <div class="brand-title">SPAC <span class="brand-version" id="sidebarVersion">v1.16</span></div>
           <div class="brand-sub">Sistema de Planejamento de Atividades Costeiras</div>
         </div>
         <button type="button" class="sidebar-close-btn" id="btnCloseSidebar" aria-label="Fechar menu lateral" title="Fechar menu">✕</button>
@@ -58,6 +58,11 @@
         <button class="nav-item" data-view="analytics">
           <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg></span>
           <span>Análise de Dados</span>
+        </button>
+        <button class="nav-item" data-view="extremes">
+          <span class="nav-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg></span>
+          <span>Eventos Extremos</span>
+          <span class="nav-badge" id="navExtremesBadge" style="display:none">0</span>
         </button>
       </nav>
 
@@ -691,6 +696,104 @@
               <div id="anOpSummary" class="meteo-kpis"></div>
               <div id="anOpChartContainer"></div>
             </div>
+          </div>
+        </section>
+
+        <!-- VIEW 7: EVENTOS EXTREMOS (MONITORAMENTO MULTI-FENOMENO) -->
+        <section class="view-section" id="view-extremes">
+          <div id="extAlertBanner" class="ext-alert-banner safe"></div>
+
+          <div class="card">
+            <div class="card-header card-header-wrap">
+              <div>
+                <h2 class="card-title">Filtros &amp; Limiares de Eventos Extremos</h2>
+                <p class="card-desc" id="extPeriodSubtitle">Ressaca, Swell, Ventos/Rajadas, Chuva Intensa e Maré Extrema</p>
+              </div>
+              <div class="toolbar-actions">
+                <select id="extPeriodPreset" class="select-input select-sm">
+                  <option value="all_2026" selected>Ano 2026 Completo</option>
+                  <option value="last_90">Últimos 90 dias</option>
+                  <option value="last_30">Últimos 30 dias</option>
+                  <option value="next_6">Próximos 6 dias</option>
+                  <option value="custom">Período customizado</option>
+                </select>
+                <input type="date" id="extStartDate" class="date-input input-sm" min="2026-01-01" max="2027-12-31">
+                <input type="date" id="extEndDate" class="date-input input-sm" min="2026-01-01" max="2027-12-31">
+                <select id="extNatalSectorSelect" class="select-input select-sm" title="Escolher ponto WW3 para o setor/praia de Natal" style="display:none">
+                  <option value="natal">Natal: Redinha / Praia do Meio</option>
+                  <option value="natal_ponta_negra">Natal: Via Costeira / Ponta Negra</option>
+                </select>
+                <button type="button" class="btn btn-outline btn-sm" id="btnExtResetThresholds" title="Restaurar limiares padrão do porto">↺ Padrões</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnExportExtremesExcel">📊 Exportar Excel</button>
+              </div>
+            </div>
+            <div class="card-body">
+              <div class="ext-thresholds-bar">
+                <span class="inline-field"><label class="text-sm text-muted" for="extTypeFilter">Fenômeno:</label>
+                  <select id="extTypeFilter" class="select-input select-sm">
+                    <option value="all">Todos os 5 fenômenos</option>
+                    <option value="ressaca">Ressaca / Agitação</option>
+                    <option value="swell">Swell (Longo Período)</option>
+                    <option value="vento">Ventos Fortes / Rajadas</option>
+                    <option value="chuva">Chuva Intensa</option>
+                    <option value="mare">Maré Extrema (PM)</option>
+                  </select>
+                </span>
+                <span class="inline-field"><label class="text-sm text-muted" for="extSeverityFilter">Severidade:</label>
+                  <select id="extSeverityFilter" class="select-input select-sm">
+                    <option value="all">Todas</option>
+                    <option value="critico">Crítico</option>
+                    <option value="alto">Alto</option>
+                    <option value="moderado">Moderado</option>
+                  </select>
+                </span>
+                <span class="inline-field"><label class="text-sm text-muted" for="extThHs">Hs ≥ (m)</label><input type="number" id="extThHs" step="0.1" min="0.5" max="6" value="2.0" class="text-input input-xs"></span>
+                <span class="inline-field"><label class="text-sm text-muted" for="extThTp">Tp ≥ (s)</label><input type="number" id="extThTp" step="0.5" min="6" max="22" value="12.0" class="text-input input-xs"></span>
+                <span class="inline-field"><label class="text-sm text-muted" for="extThWind">Vento ≥ (km/h)</label><input type="number" id="extThWind" step="1" min="15" max="100" value="35" class="text-input input-xs"></span>
+                <span class="inline-field"><label class="text-sm text-muted" for="extThGust">Rajada ≥ (km/h)</label><input type="number" id="extThGust" step="1" min="20" max="130" value="50" class="text-input input-xs"></span>
+                <span class="inline-field"><label class="text-sm text-muted" for="extThRain">Chuva ≥ (mm)</label><input type="number" id="extThRain" step="1" min="5" max="200" value="25" class="text-input input-xs"></span>
+                <span class="inline-field"><label class="text-sm text-muted" for="extThTide">PM ≥ (m)</label><input type="number" id="extThTide" step="0.05" min="1.5" max="4.5" value="3.30" class="text-input input-xs"></span>
+              </div>
+            </div>
+          </div>
+
+          <div class="kpi-grid" id="extKpis"></div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Episódios Agrupados (Ressacas &amp; Tempestades)</h2>
+                <p class="card-desc">Dias consecutivos consolidados em episódios com duração, fenômenos simultâneos e picos</p>
+              </div>
+            </div>
+            <div class="card-body table-responsive" id="extEpisodesContainer"></div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Frequência Mensal de Eventos Extremos</h2>
+                <p class="card-desc">Distribuição de dias extremos por mês e severidade ao longo do período filtrado</p>
+              </div>
+            </div>
+            <div class="card-body">
+              <div id="extMonthlyChartContainer"></div>
+              <div class="chart-legend">
+                <span><i class="dot" style="background:#dc2626"></i> Crítico</span>
+                <span><i class="dot" style="background:#f59e0b"></i> Alto</span>
+                <span><i class="dot" style="background:#0284c7"></i> Moderado</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="card">
+            <div class="card-header">
+              <div>
+                <h2 class="card-title">Registro Detalhado por Dia</h2>
+                <p class="card-desc">Ranking de dias que ultrapassaram os limiares configurados</p>
+              </div>
+            </div>
+            <div class="card-body table-responsive" id="extDaysContainer"></div>
           </div>
         </section>
       </main>

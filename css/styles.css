@@ -2338,6 +2338,87 @@ textarea:focus {
   }
 }
 
+/* =====================================================================
+   EVENTOS EXTREMOS VIEW (MULTI-HAZARD)
+   ===================================================================== */
+.ext-alert-banner {
+  border-radius: 18px;
+  padding: 16px 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  border: 1px solid var(--border);
+  box-shadow: var(--md-elevation-1);
+}
+
+.ext-alert-banner.safe {
+  background: #ecfdf5;
+  border-color: #a7f3d0;
+  color: #065f46;
+}
+
+.ext-alert-banner.moderado {
+  background: #eff6ff;
+  border-color: #bfdbfe;
+  color: #1e40af;
+}
+
+.ext-alert-banner.alto {
+  background: #fffbeb;
+  border-color: #fde68a;
+  color: #92400e;
+}
+
+.ext-alert-banner.critico {
+  background: #fef2f2;
+  border-color: #fecaca;
+  color: #991b1b;
+}
+
+.ext-alert-title {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 3px;
+}
+
+.ext-alert-sub {
+  font-size: 12.5px;
+  opacity: 0.92;
+}
+
+.ext-alert-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  align-items: center;
+}
+
+.ext-thresholds-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 14px;
+}
+
+.hazard-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  margin-right: 4px;
+}
+
+.hazard-pill.ressaca { background: #fee2e2; color: #b91c1c; }
+.hazard-pill.swell { background: #f3e8ff; color: #6d28d9; }
+.hazard-pill.vento { background: #fef3c7; color: #b45309; }
+.hazard-pill.chuva { background: #e0f2fe; color: #0369a1; }
+.hazard-pill.mare { background: #ccfbf1; color: #0f766e; }
+
 /* Print / Ordem de Servico */
 @page {
   size: A4 landscape;

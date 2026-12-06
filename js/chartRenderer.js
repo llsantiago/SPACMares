@@ -843,11 +843,84 @@
     containerEl.appendChild(svg);
   }
 
+  function renderExtremesMonthlyChart(containerEl, byMonth) {
+    if (!containerEl) return;
+    containerEl.innerHTML = '';
+    if (!byMonth || !byMonth.length) {
+      containerEl.innerHTML = '<div class="empty-state">Sem dados mensais no período selecionado.</div>';
+      return;
+    }
+
+    var W = 860;
+    var H = 225;
+    var margin = { top: 22, right: 20, bottom: 38, left: 46 };
+    var plotW = W - margin.left - margin.right;
+    var plotH = H - margin.top - margin.bottom;
+
+    var maxDays = 1;
+    for (var i = 0; i < byMonth.length; i++) {
+      if (byMonth[i].totalDays > maxDays) maxDays = byMonth[i].totalDays;
+    }
+    var yMax = Math.max(4, Math.ceil(maxDays / 2) * 2);
+
+    var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'tide-svg' });
+
+    for (var g = 0; g <= 4; g++) {
+      var val = Math.round((yMax * g) / 4);
+      var gy = margin.top + plotH - (val / yMax) * plotH;
+      svg.appendChild(el('line', { x1: margin.left, y1: gy, x2: margin.left + plotW, y2: gy, class: 'chart-grid' }));
+      svg.appendChild(el('text', { x: margin.left - 8, y: gy + 4, 'text-anchor': 'end', class: 'chart-axis-text' }, String(val)));
+    }
+
+    var slotW = plotW / byMonth.length;
+    var barW = Math.min(44, slotW * 0.62);
+
+    for (var mIdx = 0; mIdx < byMonth.length; mIdx++) {
+      var m = byMonth[mIdx];
+      var bx = margin.left + mIdx * slotW + (slotW - barW) / 2;
+      var curY = margin.top + plotH;
+
+      var segs = [
+        { key: 'critico', val: m.critico || 0, color: '#dc2626', label: 'Crítico' },
+        { key: 'alto', val: m.alto || 0, color: '#f59e0b', label: 'Alto' },
+        { key: 'moderado', val: m.moderado || 0, color: '#0284c7', label: 'Moderado' }
+      ];
+
+      for (var s = 0; s < segs.length; s++) {
+        if (segs[s].val <= 0) continue;
+        var sh = (segs[s].val / yMax) * plotH;
+        curY -= sh;
+        var rect = el('rect', {
+          x: bx, y: curY, width: barW, height: Math.max(2, sh),
+          rx: s === segs.length - 1 ? 3 : 0,
+          fill: segs[s].color, opacity: '0.9'
+        });
+        rect.appendChild(el('title', {}, m.monthKey + ' • ' + segs[s].label + ': ' + segs[s].val + ' dia(s) (Total: ' + m.totalDays + ')'));
+        svg.appendChild(rect);
+      }
+
+      if (m.totalDays > 0) {
+        svg.appendChild(el('text', {
+          x: bx + barW / 2, y: Math.max(margin.top + 10, curY - 5),
+          'text-anchor': 'middle', class: 'chart-act-text', style: 'fill:#0f172a'
+        }, String(m.totalDays)));
+      }
+
+      svg.appendChild(el('text', {
+        x: bx + barW / 2, y: margin.top + plotH + 18,
+        'text-anchor': 'middle', class: 'chart-axis-text'
+      }, m.monthKey.slice(5) + '/' + m.monthKey.slice(2, 4)));
+    }
+
+    containerEl.appendChild(svg);
+  }
+
   return {
     renderDayTideChart: renderDayTideChart,
     renderComparisonChart: renderComparisonChart,
     renderTimeSeriesChart: renderTimeSeriesChart,
     renderPolarRoseChart: renderPolarRoseChart,
-    renderOperabilityChart: renderOperabilityChart
+    renderOperabilityChart: renderOperabilityChart,
+    renderExtremesMonthlyChart: renderExtremesMonthlyChart
   };
 }));
