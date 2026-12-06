@@ -93,19 +93,21 @@
         </div>
 
         <div class="topbar-controls">
-          <div class="control-group">
+          <div class="control-group topbar-port-group">
             <label for="globalPortSelect">Porto:</label>
             <select id="globalPortSelect" class="select-input"></select>
           </div>
 
-          <div class="control-group date-nav">
-            <button class="btn btn-outline btn-sm" id="btnPrevDay" title="Dia anterior">◀</button>
-            <input type="date" id="globalDateInput" class="date-input" min="2026-01-01" max="2027-12-31">
-            <button class="btn btn-outline btn-sm" id="btnToday" title="Ir para data atual">Hoje</button>
-            <button class="btn btn-outline btn-sm" id="btnNextDay" title="Próximo dia">▶</button>
-          </div>
+          <div class="topbar-date-action-row">
+            <div class="control-group date-nav">
+              <button type="button" class="btn btn-outline btn-sm" id="btnPrevDay" title="Dia anterior">◀</button>
+              <input type="date" id="globalDateInput" class="date-input" min="2026-01-01" max="2027-12-31">
+              <button type="button" class="btn btn-outline btn-sm" id="btnToday" title="Ir para data atual">Hoje</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btnNextDay" title="Próximo dia">▶</button>
+            </div>
 
-          <button class="btn btn-primary btn-sm" id="btnNewActivityTop">+ Nova Atividade</button>
+            <button type="button" class="btn btn-primary btn-sm" id="btnNewActivityTop">+ Nova<span class="hide-xs"> Atividade</span></button>
+          </div>
         </div>
       </header>
 

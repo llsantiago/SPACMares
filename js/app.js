@@ -2043,7 +2043,53 @@
 
     // Print & Backup
     document.getElementById('btnPrintReport').addEventListener('click', function () {
-      window.print();
+      closeMobileSidebar();
+      var ua = (window.navigator && window.navigator.userAgent) ? window.navigator.userAgent.toLowerCase() : '';
+      var isIos = /iphone|ipad|ipod/.test(ua);
+      if (isIos && isStandalonePwa()) {
+        // No iOS PWA standalone, window.print() e ignorado pelo WebKit.
+        // Gera relatorio HTML imprimivel e abre a folha nativa de Compartilhar/Imprimir do iOS.
+        try {
+          var pIdx = PORT_INDICES[state.portId];
+          var port = pIdx ? pIdx.port : null;
+          var dayInfo = pIdx ? pIdx.daysMap[state.date] : null;
+          var evRows = (dayInfo && dayInfo.events ? dayInfo.events : []).map(function (ev) {
+            return '<tr><td>' + (ev.type === 'PM' ? 'Preamar (PM)' : 'Baixamar (BM)') + '</td><td>' + ev.time + '</td><td>' + ev.height.toFixed(2) + ' m</td></tr>';
+          }).join('');
+          var actRows = state.activities.filter(function (a) {
+            return a.portId === state.portId && a.date === state.date;
+          }).map(function (a) {
+            return '<tr><td>' + escapeHtml(a.title) + '</td><td>' + escapeHtml(a.startTime + '–' + a.endTime) + '</td><td>' + escapeHtml(a.status) + '</td></tr>';
+          }).join('') || '<tr><td colspan="3">Nenhuma atividade cadastrada nesta data.</td></tr>';
+          var reportHtml =
+            '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>Relatório SPAC — ' + escapeHtml(port ? port.shortName : state.portId) + ' (' + TE.formatDateBr(state.date) + ')</title>' +
+            '<style>body{font-family:-apple-system,sans-serif;padding:20px;color:#0f172a}h1{font-size:18px;margin:0 0 4px}p{margin:0 0 14px;color:#475569;font-size:13px}h2{font-size:14px;margin:16px 0 6px}table{width:100%;border-collapse:collapse;font-size:13px}th,td{border:1px solid #cbd5e1;padding:6px 8px;text-align:left}th{background:#f1f5f9}</style></head><body>' +
+            '<h1>SPAC — Relatório Operacional</h1>' +
+            '<p>' + escapeHtml(port ? port.name : state.portId) + ' • ' + TE.formatDateBr(state.date) + (dayInfo ? ' • ' + escapeHtml(dayInfo.regime) : '') + '</p>' +
+            '<h2>Extremos de Maré (DHN)</h2><table><thead><tr><th>Tipo</th><th>Horário (UTC-03)</th><th>Altura</th></tr></thead><tbody>' + evRows + '</tbody></table>' +
+            '<h2>Atividades Programadas</h2><table><thead><tr><th>Atividade</th><th>Horário</th><th>Status</th></tr></thead><tbody>' + actRows + '</tbody></table>' +
+            '</body></html>';
+          var fileName = 'relatorio_spac_' + state.portId + '_' + state.date + '.html';
+          var file = new File([reportHtml], fileName, { type: 'text/html' });
+          if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+            navigator.share({
+              title: 'Relatório SPAC — ' + TE.formatDateBr(state.date),
+              files: [file]
+            }).catch(function () {});
+            return;
+          }
+          var blobUrl = URL.createObjectURL(file);
+          window.open(blobUrl, '_blank');
+          showToast('Relatório aberto! Toque em Compartilhar (↑) → Imprimir.');
+          return;
+        } catch (err) {
+          showToast('No PWA do iPhone, abra o SPAC no Safari para imprimir diretamente.');
+          return;
+        }
+      }
+      setTimeout(function () {
+        window.print();
+      }, 220);
     });
 
     document.getElementById('btnExportJson').addEventListener('click', function () {

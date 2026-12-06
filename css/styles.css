@@ -345,6 +345,10 @@ html, body {
   gap: 4px;
 }
 
+.topbar-date-action-row {
+  display: contents;
+}
+
 .content-area {
   padding: 20px 22px 36px;
   display: flex;
@@ -1231,9 +1235,42 @@ textarea.text-input {
     width: 100%;
     gap: 8px;
   }
+  .topbar-port-group {
+    width: 100%;
+  }
+  .topbar-port-group .select-input {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+  .topbar-date-action-row {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+    flex-wrap: nowrap;
+  }
+  .topbar-date-action-row .date-nav {
+    flex: 1 1 auto;
+    min-width: 0;
+    flex-wrap: nowrap;
+    gap: 3px;
+  }
+  .topbar-date-action-row .date-input {
+    flex: 1 1 0;
+    min-width: 0;
+    width: 100%;
+    padding: 6px 5px;
+  }
+  .topbar-date-action-row .btn-sm {
+    padding: 6px 8px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  #btnNewActivityTop {
+    padding: 7px 10px;
+  }
   .control-group {
     max-width: 100%;
-    flex-wrap: wrap;
   }
   .select-input,
   .date-input,
@@ -1307,6 +1344,12 @@ textarea.text-input {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .cal-head {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .hide-xs {
     display: none;
   }
 }

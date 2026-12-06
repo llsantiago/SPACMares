@@ -1,5 +1,5 @@
 /* SPAC Service Worker — Offline-ready PWA with fresh daily CPTEC data */
-var CACHE_NAME = 'spac-mares-v7';
+var CACHE_NAME = 'spac-mares-v8';
 
 var CORE_ASSETS = [
   './',
