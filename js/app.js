@@ -312,6 +312,7 @@
 
     if (window.innerWidth <= 820) {
       var willOpen = !sidebar.classList.contains('open');
+      if (willOpen) sidebar.scrollTop = 0;
       sidebar.classList.toggle('open', willOpen);
       if (backdrop) backdrop.classList.toggle('open', willOpen);
       document.body.style.overflow = willOpen ? 'hidden' : '';

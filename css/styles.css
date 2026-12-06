@@ -1249,8 +1249,31 @@ textarea.text-input {
     position: fixed;
     left: -276px;
     top: 0;
+    bottom: 0;
+    height: auto;
+    max-height: none;
+    padding-top: 0;
     z-index: 40;
     box-shadow: 0 12px 32px rgba(2, 6, 23, 0.45);
+  }
+  .sidebar .brand {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--navy-900);
+    padding-top: calc(14px + env(safe-area-inset-top));
+    padding-bottom: 12px;
+    margin-bottom: 4px;
+  }
+  .sidebar .nav-item {
+    padding: 8px 10px;
+  }
+  .sidebar .sidebar-section {
+    margin-top: 12px;
+    padding-top: 10px;
+  }
+  .sidebar .sidebar-port-pill {
+    padding: 6px 9px;
   }
   .sidebar.open {
     left: 0;
