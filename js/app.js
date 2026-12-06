@@ -2958,19 +2958,20 @@
 
   function applyExtremesDefaultThresholds(portId) {
     var pid = portId || state.portId;
-    var defaultTide = (AE && AE.DEFAULT_EXTREME_TIDE_BY_PORT && AE.DEFAULT_EXTREME_TIDE_BY_PORT[pid]) || 2.40;
+    var cfg = (AE && AE.DEFAULT_EXTREME_THRESHOLDS_BY_PORT && AE.DEFAULT_EXTREME_THRESHOLDS_BY_PORT[pid]) ||
+      { hsMin: 2.15, tpMin: 13.5, windMin: 35, gustMin: 60, rainMin: 25, tideMin: 2.55 };
     var hsEl = document.getElementById('extThHs');
     var tpEl = document.getElementById('extThTp');
     var wEl = document.getElementById('extThWind');
     var gEl = document.getElementById('extThGust');
     var rEl = document.getElementById('extThRain');
     var tEl = document.getElementById('extThTide');
-    if (hsEl) hsEl.value = '2.0';
-    if (tpEl) tpEl.value = '12.0';
-    if (wEl) wEl.value = '35';
-    if (gEl) gEl.value = '50';
-    if (rEl) rEl.value = '25';
-    if (tEl) tEl.value = defaultTide.toFixed(2);
+    if (hsEl) hsEl.value = cfg.hsMin.toFixed(2);
+    if (tpEl) tpEl.value = cfg.tpMin.toFixed(1);
+    if (wEl) wEl.value = String(cfg.windMin);
+    if (gEl) gEl.value = String(cfg.gustMin);
+    if (rEl) rEl.value = String(cfg.rainMin);
+    if (tEl) tEl.value = cfg.tideMin.toFixed(2);
     lastExtPortId = pid;
   }
 
@@ -3025,10 +3026,11 @@
     var refD = getDefaultDate();
     var endD = TE.addDays(refD, 6, MIN_DATE, MAX_DATE);
     var recs = AE.filterPeriodDays(pIdx, mPort, { startDate: refD, endDate: endD, sourceFilter: 'all' });
-    var defaultTide = (AE.DEFAULT_EXTREME_TIDE_BY_PORT && AE.DEFAULT_EXTREME_TIDE_BY_PORT[state.portId]) || 2.40;
+    var cfg = (AE.DEFAULT_EXTREME_THRESHOLDS_BY_PORT && AE.DEFAULT_EXTREME_THRESHOLDS_BY_PORT[state.portId]) ||
+      { hsMin: 2.15, tpMin: 13.5, windMin: 35, gustMin: 60, rainMin: 25, tideMin: 2.55 };
     var res = AE.analyzeMultiHazardExtremes(recs, {
-      hsMin: 2.0, tpMin: 12.0, windMin: 35, gustMin: 50, rainMin: 25, tideMin: defaultTide,
-      refDate: refD
+      hsMin: cfg.hsMin, tpMin: cfg.tpMin, windMin: cfg.windMin, gustMin: cfg.gustMin,
+      rainMin: cfg.rainMin, tideMin: cfg.tideMin, refDate: refD
     });
     var cnt = res.upcomingAlerts.length;
     if (cnt > 0) {
@@ -3043,10 +3045,7 @@
     if (!AE) return;
     syncNatalSectorUI();
     if (lastExtPortId !== state.portId) {
-      var tEl = document.getElementById('extThTide');
-      var defT = (AE.DEFAULT_EXTREME_TIDE_BY_PORT && AE.DEFAULT_EXTREME_TIDE_BY_PORT[state.portId]) || 2.40;
-      if (tEl) tEl.value = defT.toFixed(2);
-      lastExtPortId = state.portId;
+      applyExtremesDefaultThresholds(state.portId);
     }
 
     var pIdx = PORT_INDICES[state.portId];

@@ -27,7 +27,7 @@
           </svg>
         </div>
         <div>
-          <div class="brand-title">SPAC <span class="brand-version" id="sidebarVersion">v1.17</span></div>
+          <div class="brand-title">SPAC <span class="brand-version" id="sidebarVersion">v1.18</span></div>
           <div class="brand-sub">Sistema de Planejamento de Atividades Costeiras</div>
         </div>
         <button type="button" class="sidebar-close-btn" id="btnCloseSidebar" aria-label="Fechar menu lateral" title="Fechar menu">✕</button>
@@ -747,13 +747,18 @@
                     <option value="moderado">Moderado</option>
                   </select>
                 </span>
-                <span class="inline-field"><label class="text-sm text-muted" for="extThHs">Hs ≥ (m)</label><input type="number" id="extThHs" step="0.1" min="0.5" max="6" value="2.0" class="text-input input-xs"></span>
-                <span class="inline-field"><label class="text-sm text-muted" for="extThTp">Tp ≥ (s)</label><input type="number" id="extThTp" step="0.5" min="6" max="22" value="12.0" class="text-input input-xs"></span>
-                <span class="inline-field"><label class="text-sm text-muted" for="extThWind">Vento ≥ (km/h)</label><input type="number" id="extThWind" step="1" min="15" max="100" value="35" class="text-input input-xs"></span>
-                <span class="inline-field"><label class="text-sm text-muted" for="extThGust">Rajada ≥ (km/h)</label><input type="number" id="extThGust" step="1" min="20" max="130" value="50" class="text-input input-xs"></span>
-                <span class="inline-field"><label class="text-sm text-muted" for="extThRain">Chuva ≥ (mm)</label><input type="number" id="extThRain" step="1" min="5" max="200" value="25" class="text-input input-xs"></span>
-                <span class="inline-field"><label class="text-sm text-muted" for="extThTide">PM ≥ (m)</label><input type="number" id="extThTide" step="0.05" min="1.5" max="4.5" value="3.30" class="text-input input-xs"></span>
               </div>
+              <details class="ext-thresholds-details">
+                <summary>Ajustar limiares calibrados do porto (P95/P98)</summary>
+                <div class="ext-thresholds-bar" style="margin-top:10px">
+                  <span class="inline-field"><label class="text-sm text-muted" for="extThHs">Hs ≥ (m)</label><input type="number" id="extThHs" step="0.05" min="0.5" max="6" value="2.15" class="text-input input-xs"></span>
+                  <span class="inline-field"><label class="text-sm text-muted" for="extThTp">Tp ≥ (s)</label><input type="number" id="extThTp" step="0.5" min="6" max="22" value="13.5" class="text-input input-xs"></span>
+                  <span class="inline-field"><label class="text-sm text-muted" for="extThWind">Vento ≥ (km/h)</label><input type="number" id="extThWind" step="1" min="15" max="100" value="46" class="text-input input-xs"></span>
+                  <span class="inline-field"><label class="text-sm text-muted" for="extThGust">Rajada ≥ (km/h)</label><input type="number" id="extThGust" step="1" min="20" max="130" value="61" class="text-input input-xs"></span>
+                  <span class="inline-field"><label class="text-sm text-muted" for="extThRain">Chuva ≥ (mm)</label><input type="number" id="extThRain" step="1" min="5" max="200" value="25" class="text-input input-xs"></span>
+                  <span class="inline-field"><label class="text-sm text-muted" for="extThTide">PM ≥ (m)</label><input type="number" id="extThTide" step="0.05" min="1.5" max="4.5" value="3.60" class="text-input input-xs"></span>
+                </div>
+              </details>
             </div>
           </div>
 

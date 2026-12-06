@@ -2402,6 +2402,20 @@ textarea:focus {
   gap: 10px 14px;
 }
 
+.ext-thresholds-details {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+}
+
+.ext-thresholds-details summary {
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--md-primary);
+  user-select: none;
+}
+
 .hazard-pill {
   display: inline-flex;
   align-items: center;

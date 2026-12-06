@@ -464,9 +464,15 @@
   ];
 
   var DEFAULT_EXTREME_TIDE_BY_PORT = {
-    areia_branca: 3.30,
-    natal: 2.40,
-    recife: 2.40
+    areia_branca: 3.60,
+    natal: 2.55,
+    recife: 2.53
+  };
+
+  var DEFAULT_EXTREME_THRESHOLDS_BY_PORT = {
+    areia_branca: { hsMin: 2.15, tpMin: 13.5, windMin: 46, gustMin: 61, rainMin: 25, tideMin: 3.60 },
+    natal: { hsMin: 2.15, tpMin: 13.5, windMin: 30, gustMin: 62, rainMin: 30, tideMin: 2.55 },
+    recife: { hsMin: 2.40, tpMin: 14.5, windMin: 23, gustMin: 54, rainMin: 30, tideMin: 2.53 }
   };
 
   function dateDiffDays(d1, d2) {
@@ -529,20 +535,16 @@
 
       var severity = 'moderado';
       if (
-        (hazards.indexOf('ressaca') !== -1 && (isSizigia || hsMax >= hsMin + 0.5)) ||
+        (hazards.indexOf('ressaca') !== -1 && (hsMax >= hsMin + 0.35 || hazards.indexOf('mare') !== -1)) ||
         hazards.length >= 3 ||
-        (gustMax !== null && gustMax >= gustMin + 15) ||
-        (rainMm !== null && rainMm >= rainMin * 2) ||
-        (tideMax !== null && tideMax >= tideMin + 0.25)
+        (rainMm !== null && rainMm >= 60)
       ) {
         severity = 'critico';
       } else if (
         hazards.length >= 2 ||
-        (hsMax !== null && hsMax >= hsMin + 0.25) ||
-        (tpMean !== null && tpMean >= tpMin + 2.0) ||
-        (windMax !== null && windMax >= windMin + 10) ||
-        (rainMm !== null && rainMm >= rainMin * 1.4) ||
-        (tideMax !== null && tideMax >= tideMin + 0.12)
+        (hazards.indexOf('ressaca') !== -1 && isSizigia) ||
+        (rainMm !== null && rainMm >= 40) ||
+        (gustMax !== null && gustMax >= gustMin + 5)
       ) {
         severity = 'alto';
       }
@@ -698,6 +700,7 @@
     OPERABILITY_PRESETS: OPERABILITY_PRESETS,
     EXTREME_TYPES: EXTREME_TYPES,
     DEFAULT_EXTREME_TIDE_BY_PORT: DEFAULT_EXTREME_TIDE_BY_PORT,
+    DEFAULT_EXTREME_THRESHOLDS_BY_PORT: DEFAULT_EXTREME_THRESHOLDS_BY_PORT,
     calcStats: calcStats,
     filterPeriodDays: filterPeriodDays,
     computeSummaryStats: computeSummaryStats,
