@@ -1,5 +1,5 @@
 /* SPAC Service Worker — Offline-ready PWA with fresh daily CPTEC data */
-var CACHE_NAME = 'spac-mares-v21';
+var CACHE_NAME = 'spac-mares-v22';
 
 var CORE_ASSETS = [
   './',
@@ -61,6 +61,24 @@ self.addEventListener('fetch', function (event) {
   if (req.method !== 'GET') return;
 
   var url = new URL(req.url);
+
+  // Cache Google Fonts stylesheets and woff2 files for 100% offline PWA typography
+  if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
+    event.respondWith(
+      caches.match(req).then(function (cached) {
+        if (cached && url.hostname === 'fonts.gstatic.com') return cached;
+        var net = fetch(req).then(function (netRes) {
+          if (netRes && (netRes.ok || netRes.type === 'opaque')) {
+            var clone = netRes.clone();
+            caches.open(CACHE_NAME).then(function (cache) { cache.put(req, clone); });
+          }
+          return netRes;
+        }).catch(function () { return cached; });
+        return cached || net;
+      })
+    );
+    return;
+  }
 
   // External APIs (BrasilAPI CPTEC, map tiles): let network handle directly
   if (url.origin !== self.location.origin) {
