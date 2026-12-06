@@ -3358,7 +3358,7 @@
     var opts = {
       body: body,
       icon: './icons/icon-192.png',
-      badge: './icons/icon-192.png',
+      badge: './icons/badge-96.png',
       tag: tag || 'spac-extreme-alert',
       renotify: true,
       data: { url: './#extremes' }

@@ -1,5 +1,5 @@
 /* SPAC Service Worker — Offline-ready PWA with fresh daily CPTEC data */
-var CACHE_NAME = 'spac-mares-v24';
+var CACHE_NAME = 'spac-mares-v25';
 
 var CORE_ASSETS = [
   './',
@@ -7,6 +7,7 @@ var CORE_ASSETS = [
   './manifest.webmanifest',
   './favicon.svg',
   './icons/apple-touch-icon.png',
+  './icons/badge-96.png',
   './icons/icon-192.png',
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',

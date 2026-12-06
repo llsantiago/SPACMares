@@ -3085,10 +3085,31 @@ textarea {
     transition: transform 0.28s var(--md-sys-motion-emphasized-decel), visibility 0.28s;
     will-change: transform;
   }
+  .sidebar:not(.open) {
+    box-shadow: none;
+  }
   .sidebar.open {
     transform: translateX(0);
     visibility: visible;
     pointer-events: auto;
+    box-shadow: 0 12px 32px rgba(2, 6, 23, 0.28);
+  }
+  .sidebar-backdrop {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 35;
+    background: rgba(11, 31, 58, 0.42);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity 0.24s ease, visibility 0.24s ease;
+  }
+  .sidebar-backdrop.open {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+    backdrop-filter: none;
   }
   .sidebar .brand {
     background: var(--md-sys-color-surface-container-low);
@@ -3168,6 +3189,64 @@ textarea {
   background: var(--md-sys-color-surface-container-low);
   font-size: 12.5px;
   color: var(--md-sys-color-on-surface-variant);
+}
+
+.ext-notify-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ext-notify-span-2 {
+  grid-column: span 2;
+}
+
+.ext-notify-grid .field {
+  min-width: 0;
+  max-width: 100%;
+}
+
+.ext-notify-grid .select-input {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.ext-notify-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.ext-notify-footer-sec {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+@media (max-width: 600px) {
+  .ext-notify-grid {
+    grid-template-columns: 1fr;
+  }
+  .ext-notify-span-2 {
+    grid-column: span 1;
+  }
+  .ext-notify-footer {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ext-notify-footer-sec {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .ext-notify-footer-sec .btn,
+  #btnExtNotifySave {
+    width: 100%;
+    justify-content: center;
+  }
 }
 
 .btn-notify-active {
