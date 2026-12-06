@@ -2154,21 +2154,30 @@ textarea.text-input {
   border-color: #9fb3c8;
 }
 
-.sidebar-footer .btn-ghost {
-  border-radius: 12px;
+.sidebar-footer {
+  gap: 6px;
 }
 
-.sidebar-actions-row {
+.sidebar-footer .btn-ghost {
+  border-radius: 12px;
+  padding: 7px 10px;
+  font-size: 12px;
   gap: 5px;
 }
 
+.sidebar-actions-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
 .sidebar-actions-row .btn-xs {
-  flex: 1 1 0;
+  width: 100%;
   min-width: 0;
   justify-content: center;
-  padding: 6px 4px;
-  font-size: 11px;
-  gap: 3px;
+  padding: 7px 6px;
+  font-size: 12px;
+  gap: 5px;
   white-space: nowrap;
 }
 
@@ -2313,6 +2322,15 @@ textarea:focus {
     flex: 1 1 auto;
     width: auto;
     max-width: none;
+  }
+}
+
+@media (display-mode: standalone) {
+  .topbar {
+    padding-top: calc(22px + env(safe-area-inset-top));
+  }
+  .sidebar .brand {
+    padding-top: calc(24px + env(safe-area-inset-top));
   }
 }
 
