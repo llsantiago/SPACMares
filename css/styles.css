@@ -3076,11 +3076,32 @@ textarea {
 
 @media (max-width: 820px) {
   .sidebar {
+    left: 0 !important;
+    transform: translateX(-105%);
+    visibility: hidden;
+    pointer-events: none;
     background: var(--md-sys-color-surface-container-low);
     border-radius: 0 28px 28px 0;
+    transition: transform 0.28s var(--md-sys-motion-emphasized-decel), visibility 0.28s;
+    will-change: transform;
+  }
+  .sidebar.open {
+    transform: translateX(0);
+    visibility: visible;
+    pointer-events: auto;
   }
   .sidebar .brand {
     background: var(--md-sys-color-surface-container-low);
+    gap: 8px;
+  }
+  .sidebar .brand-sub {
+    font-size: 10.5px;
+    line-height: 1.25;
+  }
+  .sidebar .m3-theme-toggle,
+  .sidebar .sidebar-close-btn {
+    width: 32px;
+    height: 32px;
   }
   .topbar {
     padding: 14px 14px 10px;
