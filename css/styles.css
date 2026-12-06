@@ -2086,8 +2086,7 @@ textarea.text-input {
 
 /* M3 Circular Icon Button & Top App Bar */
 .topbar {
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(10px);
+  background: var(--surface);
   border-bottom: 1px solid var(--border);
   box-shadow: 0 1px 2px rgba(11, 31, 58, 0.04);
 }
@@ -2336,15 +2335,6 @@ textarea:focus {
     flex: 1 1 auto;
     width: auto;
     max-width: none;
-  }
-}
-
-@media (display-mode: standalone) {
-  .topbar {
-    padding-top: calc(22px + env(safe-area-inset-top));
-  }
-  .sidebar .brand {
-    padding-top: calc(24px + env(safe-area-inset-top));
   }
 }
 
