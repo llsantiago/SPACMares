@@ -2718,47 +2718,47 @@
 2026-12-06;12:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.19;6.0;ENE;Fraco;8.1;30.6;ESE;0.00;28.1
 2026-12-06;15:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.54;5.7;ENE;Moderado;9.4;44.3;E;0.00;28.0
 2026-12-06;18:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.89;6.2;ENE;Moderado;10.5;59.4;E;0.00;28.0
-2026-12-06;21:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.91;6.2;E;Moderado;11.0;55.1;E;0.00;28.1
-2026-12-07;00:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.70;6.2;E;Moderado;10.3;52.6;E;0.00;27.8
-2026-12-07;03:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.51;6.0;E;Moderado;9.4;41.8;E;0.00;27.3
-2026-12-07;06:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.33;5.9;ENE;Fraco;8.3;39.6;ESE;0.00;27.0
-2026-12-07;09:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.21;5.9;ENE;Fraco;8.0;36.7;ESE;0.00;27.9
-2026-12-07;12:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.14;12.3;ENE;Fraco;5.9;32.4;E;0.00;28.0
-2026-12-07;15:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.20;12.3;NE;Fraco;7.3;41.4;E;0.00;28.3
-2026-12-07;18:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.36;5.1;ENE;Fraco;9.6;49.3;E;0.00;28.2
-2026-12-07;21:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.53;5.3;ENE;Moderado;9.8;50.8;E;0.00;28.3
-2026-12-08;00:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.52;5.6;ENE;Moderado;9.6;47.2;E;0.00;28.0
-2026-12-08;03:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.48;5.7;ENE;Fraco;9.3;36.4;E;0.00;27.5
-2026-12-08;06:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.44;5.7;ENE;Fraco;8.3;33.8;ESE;0.10;26.8
-2026-12-08;09:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.37;13.4;ENE;Fraco;8.3;34.6;ESE;0.20;27.9
-2026-12-08;12:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.35;13.4;ENE;Fraco;8.1;32.4;ESE;0.00;28.0
-2026-12-08;15:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.45;13.4;NE;Fraco;7.9;36.0;ENE;0.00;28.3
-2026-12-08;18:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.63;5.4;ENE;Moderado;9.6;55.8;ENE;0.00;28.3
-2026-12-08;21:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.69;5.6;ENE;Moderado;10.1;56.5;E;0.00;28.7
-2026-12-09;00:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.68;5.6;ENE;Moderado;10.1;54.4;E;0.00;27.8
-2026-12-09;03:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.61;5.7;ENE;Moderado;9.4;44.3;ESE;0.00;27.2
-2026-12-09;06:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.55;5.7;ENE;Moderado;8.8;35.6;ESE;0.00;27.1
-2026-12-09;09:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.45;5.7;ENE;Fraco;8.0;36.0;ESE;0.00;27.7
-2026-12-09;12:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.36;12.8;NE;Fraco;7.4;32.8;ESE;0.00;27.7
-2026-12-09;15:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.40;12.9;NE;Fraco;7.8;32.0;ENE;0.00;28.1
-2026-12-09;18:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.58;5.4;NE;Moderado;9.4;37.1;ENE;0.00;28.2
-2026-12-09;21:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.62;5.6;ENE;Moderado;9.4;51.8;E;0.00;28.3
-2026-12-10;00:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.54;5.6;ENE;Moderado;8.6;52.9;E;0.00;27.7
-2026-12-10;03:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.47;5.3;ENE;Fraco;8.5;45.7;ESE;0.10;27.4
-2026-12-10;06:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.38;5.3;ENE;Fraco;8.3;36.7;ESE;0.00;26.8
-2026-12-10;09:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.29;12.2;ENE;Fraco;7.3;33.5;ESE;0.00;27.6
-2026-12-10;12:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.23;13.3;NE;Fraco;7.0;33.5;ESE;0.00;27.9
-2026-12-10;15:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.24;13.4;NE;Fraco;6.1;36.7;E;0.00;28.2
-2026-12-10;18:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.40;13.4;NE;Fraco;8.1;42.5;ENE;0.00;28.3
-2026-12-10;21:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.53;13.2;ENE;Moderado;9.1;47.9;E;0.00;28.3
-2026-12-11;00:00;Areia Branca (Termisa);CPTEC/INPE Ondas;;;-;-;;;-;;
-2026-12-11;03:00;Areia Branca (Termisa);CPTEC/INPE Ondas;;;-;-;;;-;;
-2026-12-11;06:00;Areia Branca (Termisa);CPTEC/INPE Ondas;;;-;-;;;-;;
-2026-12-11;09:00;Areia Branca (Termisa);CPTEC/INPE Ondas;;;-;-;;;-;;
-2026-12-11;12:00;Areia Branca (Termisa);CPTEC/INPE Ondas;;;-;-;;;-;;
-2026-12-11;15:00;Areia Branca (Termisa);CPTEC/INPE Ondas;;;-;-;;;-;;
-2026-12-11;18:00;Areia Branca (Termisa);CPTEC/INPE Ondas;;;-;-;;;-;;
-2026-12-11;21:00;Areia Branca (Termisa);CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-06;21:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.91;6.2;E;Moderado;11.4;55.1;E;0.00;28.1
+2026-12-07;00:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.56;6.1;E;Moderado;9.9;52.6;E;0.00;27.8
+2026-12-07;03:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.38;6.0;ENE;Fraco;8.4;41.8;ESE;0.00;27.3
+2026-12-07;06:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.27;5.9;ENE;Fraco;7.5;39.6;ESE;0.00;27.0
+2026-12-07;09:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.17;5.9;ENE;Fraco;7.2;36.7;ESE;0.00;27.9
+2026-12-07;12:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.10;12.3;NE;Fraco;6.2;32.4;ESE;0.00;28.0
+2026-12-07;15:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.20;12.3;NE;Fraco;7.4;41.4;E;0.00;28.3
+2026-12-07;18:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.45;5.3;ENE;Fraco;8.9;49.3;E;0.00;28.2
+2026-12-07;21:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.63;5.7;ENE;Moderado;10.2;50.8;E;0.00;28.3
+2026-12-08;00:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.63;5.8;E;Moderado;10.2;47.2;E;0.00;28.0
+2026-12-08;03:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.54;5.8;E;Moderado;9.4;36.4;ESE;0.00;27.5
+2026-12-08;06:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.43;5.8;ENE;Fraco;8.4;33.8;ESE;0.10;26.8
+2026-12-08;09:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.32;13.4;ENE;Fraco;8.1;34.6;SE;0.20;27.9
+2026-12-08;12:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.23;13.4;NE;Fraco;6.7;32.4;ESE;0.00;28.0
+2026-12-08;15:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.34;13.4;NE;Fraco;7.0;36.0;ENE;0.00;28.3
+2026-12-08;18:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.67;5.6;ENE;Moderado;8.7;55.8;E;0.00;28.3
+2026-12-08;21:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.82;6.0;ENE;Moderado;11.2;56.5;E;0.00;28.7
+2026-12-09;00:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.76;6.0;ENE;Moderado;10.4;54.4;E;0.00;27.8
+2026-12-09;03:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.65;5.9;ENE;Moderado;9.6;44.3;ESE;0.00;27.2
+2026-12-09;06:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.56;5.8;ENE;Moderado;9.3;35.6;ESE;0.00;27.1
+2026-12-09;09:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.48;5.9;ENE;Fraco;8.1;36.0;ESE;0.00;27.7
+2026-12-09;12:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.42;5.8;ENE;Fraco;7.5;32.8;ESE;0.00;27.7
+2026-12-09;15:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.45;5.7;NE;Fraco;8.0;32.0;E;0.00;28.1
+2026-12-09;18:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.61;5.5;ENE;Moderado;9.5;37.1;ENE;0.00;28.2
+2026-12-09;21:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.69;5.7;ENE;Moderado;9.9;51.8;E;0.00;28.3
+2026-12-10;00:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.56;5.6;ENE;Moderado;9.0;52.9;E;0.00;27.7
+2026-12-10;03:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.45;5.3;ENE;Fraco;9.0;45.7;E;0.10;27.4
+2026-12-10;06:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.39;5.2;ENE;Fraco;8.3;36.7;ESE;0.00;26.8
+2026-12-10;09:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.30;12.2;ENE;Fraco;7.6;33.5;ESE;0.00;27.6
+2026-12-10;12:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.24;13.3;NE;Fraco;6.5;33.5;E;0.00;27.9
+2026-12-10;15:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.31;13.4;NE;Fraco;7.5;36.7;ENE;0.00;28.2
+2026-12-10;18:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.50;13.4;NE;Fraco;8.6;42.5;ENE;0.00;28.3
+2026-12-10;21:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.54;13.2;NE;Moderado;8.9;47.9;ENE;0.00;28.3
+2026-12-11;00:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.53;12.4;NE;Moderado;8.7;;E;;
+2026-12-11;03:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.46;12.3;NE;Fraco;8.1;;E;;
+2026-12-11;06:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.37;12.3;NE;Fraco;7.5;;E;;
+2026-12-11;09:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.30;12.3;NE;Fraco;7.8;;ESE;;
+2026-12-11;12:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.24;12.1;NNE;Fraco;6.8;;ESE;;
+2026-12-11;15:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.27;11.4;NNE;Fraco;5.8;;ENE;;
+2026-12-11;18:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.36;11.3;NNE;Fraco;7.6;;NE;;
+2026-12-11;21:00;Areia Branca (Termisa);CPTEC/INPE WW3;1.41;11.3;NNE;Fraco;8.6;;ENE;;
 2026-12-12;00:00;Areia Branca (Termisa);CPTEC/INPE Ondas;;;-;-;;;-;;
 2026-12-12;03:00;Areia Branca (Termisa);CPTEC/INPE Ondas;;;-;-;;;-;;
 2026-12-12;06:00;Areia Branca (Termisa);CPTEC/INPE Ondas;;;-;-;;;-;;
@@ -2767,6 +2767,14 @@
 2026-12-12;15:00;Areia Branca (Termisa);CPTEC/INPE Ondas;;;-;-;;;-;;
 2026-12-12;18:00;Areia Branca (Termisa);CPTEC/INPE Ondas;;;-;-;;;-;;
 2026-12-12;21:00;Areia Branca (Termisa);CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;00:00;Areia Branca (Termisa);CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;03:00;Areia Branca (Termisa);CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;06:00;Areia Branca (Termisa);CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;09:00;Areia Branca (Termisa);CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;12:00;Areia Branca (Termisa);CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;15:00;Areia Branca (Termisa);CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;18:00;Areia Branca (Termisa);CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;21:00;Areia Branca (Termisa);CPTEC/INPE Ondas;;;-;-;;;-;;
 2026-01-01;00:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.12;14.7;NE;Fraco;9.8;21.6;E;0.00;25.8
 2026-01-01;03:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.09;14.2;NE;Fraco;11.2;16.2;ENE;0.00;25.1
 2026-01-01;06:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.07;13.9;NE;Fraco;12.6;22.3;E;0.00;26.1
@@ -5486,47 +5494,47 @@
 2026-12-06;12:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.46;6.2;ESE;Fraco;9.1;53.3;SE;0.00;30.3
 2026-12-06;15:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.45;6.3;ESE;Fraco;8.4;52.6;SE;0.00;29.3
 2026-12-06;18:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.42;6.3;ESE;Fraco;8.6;49.0;SE;0.00;27.6
-2026-12-06;21:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.39;6.3;ESE;Fraco;8.7;39.6;SE;0.00;27.2
-2026-12-07;00:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.35;6.3;ESE;Fraco;8.2;32.0;SE;0.20;26.6
-2026-12-07;03:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.32;6.3;ESE;Fraco;7.5;27.4;ESE;0.20;25.8
-2026-12-07;06:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.28;6.3;E;Fraco;8.1;24.8;ESE;0.40;25.8
-2026-12-07;09:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.26;6.3;E;Fraco;7.8;45.4;ESE;0.20;29.4
-2026-12-07;12:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.32;6.2;E;Fraco;7.9;52.9;ESE;0.40;29.2
-2026-12-07;15:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.37;6.4;E;Fraco;7.6;52.2;SE;0.10;29.1
-2026-12-07;18:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.38;6.5;ESE;Fraco;8.2;42.5;SE;0.00;27.6
-2026-12-07;21:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.38;6.6;ESE;Fraco;8.1;38.5;SE;0.00;27.6
-2026-12-08;00:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.41;6.7;ESE;Fraco;8.8;31.7;SE;0.20;26.3
-2026-12-08;03:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.43;6.7;ESE;Fraco;8.8;31.0;ESE;0.30;25.4
-2026-12-08;06:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.47;6.7;ESE;Fraco;8.6;30.6;ESE;0.10;27.0
-2026-12-08;09:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.43;6.6;ESE;Fraco;7.3;44.3;ESE;0.40;29.4
-2026-12-08;12:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.35;6.7;E;Fraco;6.4;51.8;ESE;0.30;29.9
-2026-12-08;15:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.33;6.8;E;Fraco;6.7;52.9;ESE;0.00;29.6
-2026-12-08;18:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.32;6.8;E;Fraco;7.4;48.6;ESE;0.10;27.5
-2026-12-08;21:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.35;6.9;E;Fraco;8.0;37.8;ESE;0.00;27.5
-2026-12-09;00:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.42;6.9;E;Fraco;8.3;36.4;ESE;0.00;26.8
-2026-12-09;03:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.48;7.0;E;Fraco;8.3;32.0;ESE;0.00;26.6
-2026-12-09;06:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.48;7.2;E;Fraco;7.8;37.4;ESE;0.00;27.4
-2026-12-09;09:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.45;7.3;E;Fraco;7.2;43.6;ESE;0.00;29.9
-2026-12-09;12:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.40;7.4;E;Fraco;6.8;46.8;ESE;0.00;30.6
-2026-12-09;15:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.34;7.5;E;Fraco;5.7;46.4;ESE;0.00;29.6
-2026-12-09;18:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.28;7.5;E;Fraco;5.8;42.8;ESE;0.00;27.6
-2026-12-09;21:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.28;7.6;E;Fraco;7.0;36.0;ESE;0.00;27.0
-2026-12-10;00:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.32;7.5;E;Fraco;7.9;30.2;ESE;0.10;25.5
-2026-12-10;03:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.38;7.5;E;Fraco;7.9;25.9;ESE;0.30;24.7
-2026-12-10;06:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.39;7.5;E;Fraco;7.7;20.9;ESE;0.10;25.3
-2026-12-10;09:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.37;7.5;E;Fraco;7.0;38.5;ESE;0.00;30.3
-2026-12-10;12:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.31;7.5;E;Fraco;5.8;42.5;ESE;0.00;30.5
-2026-12-10;15:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.26;7.4;E;Fraco;6.0;44.6;ESE;0.00;29.7
-2026-12-10;18:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.27;7.5;E;Fraco;7.3;44.6;ESE;0.00;28.8
-2026-12-10;21:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.28;7.5;E;Fraco;7.2;42.5;ESE;0.00;27.8
-2026-12-11;00:00;Natal (Redinha / Praia do Meio);CPTEC/INPE Ondas;;;-;-;;;-;;
-2026-12-11;03:00;Natal (Redinha / Praia do Meio);CPTEC/INPE Ondas;;;-;-;;;-;;
-2026-12-11;06:00;Natal (Redinha / Praia do Meio);CPTEC/INPE Ondas;;;-;-;;;-;;
-2026-12-11;09:00;Natal (Redinha / Praia do Meio);CPTEC/INPE Ondas;;;-;-;;;-;;
-2026-12-11;12:00;Natal (Redinha / Praia do Meio);CPTEC/INPE Ondas;;;-;-;;;-;;
-2026-12-11;15:00;Natal (Redinha / Praia do Meio);CPTEC/INPE Ondas;;;-;-;;;-;;
-2026-12-11;18:00;Natal (Redinha / Praia do Meio);CPTEC/INPE Ondas;;;-;-;;;-;;
-2026-12-11;21:00;Natal (Redinha / Praia do Meio);CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-06;21:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.39;6.3;ESE;Fraco;8.1;39.6;SE;0.00;27.2
+2026-12-07;00:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.30;6.3;ESE;Fraco;7.2;32.0;SE;0.20;26.6
+2026-12-07;03:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.25;6.4;E;Fraco;7.4;27.4;ESE;0.20;25.8
+2026-12-07;06:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.24;6.4;E;Fraco;7.5;24.8;ESE;0.40;25.8
+2026-12-07;09:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.28;6.3;E;Fraco;8.0;45.4;ESE;0.20;29.4
+2026-12-07;12:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.29;6.2;E;Fraco;7.5;52.9;ESE;0.40;29.2
+2026-12-07;15:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.30;6.3;E;Fraco;7.4;52.2;ESE;0.10;29.1
+2026-12-07;18:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.31;6.5;E;Fraco;7.9;42.5;SE;0.00;27.6
+2026-12-07;21:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.36;6.6;ESE;Fraco;8.6;38.5;ESE;0.00;27.6
+2026-12-08;00:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.34;6.6;ESE;Fraco;8.2;31.7;SE;0.20;26.3
+2026-12-08;03:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.35;6.7;ESE;Fraco;8.8;31.0;ESE;0.30;25.4
+2026-12-08;06:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.36;6.6;ESE;Fraco;8.3;30.6;ESE;0.10;27.0
+2026-12-08;09:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.31;6.6;ESE;Fraco;7.4;44.3;ESE;0.40;29.4
+2026-12-08;12:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.27;6.6;E;Fraco;7.1;51.8;ESE;0.30;29.9
+2026-12-08;15:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.29;6.6;E;Fraco;7.7;52.9;SE;0.00;29.6
+2026-12-08;18:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.37;6.6;E;Fraco;8.8;48.6;SE;0.10;27.5
+2026-12-08;21:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.48;6.6;ESE;Fraco;9.1;37.8;SE;0.00;27.5
+2026-12-09;00:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.53;6.7;ESE;Moderado;8.4;36.4;ESE;0.00;26.8
+2026-12-09;03:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.53;7.0;E;Moderado;8.0;32.0;ESE;0.00;26.6
+2026-12-09;06:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.55;7.1;E;Moderado;9.2;37.4;ESE;0.00;27.4
+2026-12-09;09:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.50;7.1;E;Fraco;6.3;43.6;ESE;0.00;29.9
+2026-12-09;12:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.40;7.2;E;Fraco;6.1;46.8;SE;0.00;30.6
+2026-12-09;15:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.34;7.3;E;Fraco;6.6;46.4;SE;0.00;29.6
+2026-12-09;18:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.29;7.4;E;Fraco;6.2;42.8;ESE;0.00;27.6
+2026-12-09;21:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.27;7.4;E;Fraco;6.8;36.0;ESE;0.00;27.0
+2026-12-10;00:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.28;7.4;E;Fraco;7.2;30.2;ESE;0.10;25.5
+2026-12-10;03:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.32;7.5;E;Fraco;7.9;25.9;ESE;0.30;24.7
+2026-12-10;06:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.37;7.5;E;Fraco;7.5;20.9;ESE;0.10;25.3
+2026-12-10;09:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.35;7.5;E;Fraco;6.3;38.5;ESE;0.00;30.3
+2026-12-10;12:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.29;7.4;E;Fraco;6.2;42.5;ESE;0.00;30.5
+2026-12-10;15:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.25;7.4;E;Fraco;6.6;44.6;ESE;0.00;29.7
+2026-12-10;18:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.25;7.4;E;Fraco;7.1;44.6;ESE;0.00;28.8
+2026-12-10;21:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.24;13.3;E;Fraco;7.0;42.5;ESE;0.00;27.8
+2026-12-11;00:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.21;7.3;E;Fraco;6.6;;ESE;;
+2026-12-11;03:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.18;12.3;ENE;Fraco;6.1;;ESE;;
+2026-12-11;06:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.18;12.3;ENE;Fraco;6.1;;ESE;;
+2026-12-11;09:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.15;12.3;ENE;Fraco;5.2;;ESE;;
+2026-12-11;12:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.12;12.3;ENE;Fraco;4.7;;ESE;;
+2026-12-11;15:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.09;12.5;ENE;Fraco;4.8;;ESE;;
+2026-12-11;18:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.11;13.2;NE;Fraco;5.7;;E;;
+2026-12-11;21:00;Natal (Redinha / Praia do Meio);CPTEC/INPE WW3;1.16;11.2;NE;Fraco;6.7;;ENE;;
 2026-12-12;00:00;Natal (Redinha / Praia do Meio);CPTEC/INPE Ondas;;;-;-;;;-;;
 2026-12-12;03:00;Natal (Redinha / Praia do Meio);CPTEC/INPE Ondas;;;-;-;;;-;;
 2026-12-12;06:00;Natal (Redinha / Praia do Meio);CPTEC/INPE Ondas;;;-;-;;;-;;
@@ -5535,6 +5543,14 @@
 2026-12-12;15:00;Natal (Redinha / Praia do Meio);CPTEC/INPE Ondas;;;-;-;;;-;;
 2026-12-12;18:00;Natal (Redinha / Praia do Meio);CPTEC/INPE Ondas;;;-;-;;;-;;
 2026-12-12;21:00;Natal (Redinha / Praia do Meio);CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;00:00;Natal (Redinha / Praia do Meio);CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;03:00;Natal (Redinha / Praia do Meio);CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;06:00;Natal (Redinha / Praia do Meio);CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;09:00;Natal (Redinha / Praia do Meio);CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;12:00;Natal (Redinha / Praia do Meio);CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;15:00;Natal (Redinha / Praia do Meio);CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;18:00;Natal (Redinha / Praia do Meio);CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;21:00;Natal (Redinha / Praia do Meio);CPTEC/INPE Ondas;;;-;-;;;-;;
 2026-01-01;00:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;0.97;15.1;ENE;Fraco;10.1;22.0;E;0.00;26.0
 2026-01-01;03:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;0.95;14.7;NE;Fraco;11.9;15.8;ENE;0.00;25.6
 2026-01-01;06:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;0.92;14.4;NE;Fraco;10.1;16.9;E;0.40;25.8
@@ -8254,47 +8270,47 @@
 2026-12-06;12:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.35;6.3;ESE;Fraco;9.1;54.4;SE;0.10;30.6
 2026-12-06;15:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.31;6.3;ESE;Fraco;8.4;53.3;SE;0.00;29.7
 2026-12-06;18:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.27;6.3;ESE;Fraco;8.6;48.6;SE;0.00;27.5
-2026-12-06;21:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.25;6.3;ESE;Fraco;8.7;38.5;SE;0.00;27.2
-2026-12-07;00:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.23;6.3;ESE;Fraco;8.2;32.0;SE;0.20;26.4
-2026-12-07;03:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.19;6.3;E;Fraco;7.5;27.4;ESE;0.20;25.6
-2026-12-07;06:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.18;6.3;E;Fraco;8.1;24.1;ESE;0.60;25.5
-2026-12-07;09:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.24;6.2;E;Fraco;7.8;43.2;ESE;0.30;29.0
-2026-12-07;12:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.36;6.3;ESE;Fraco;7.9;52.2;ESE;0.40;29.5
-2026-12-07;15:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.37;6.4;ESE;Fraco;7.6;51.8;SE;0.20;29.1
-2026-12-07;18:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.35;6.5;ESE;Fraco;8.2;43.2;SE;0.00;27.8
-2026-12-07;21:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.34;6.7;ESE;Fraco;8.1;37.4;SE;0.00;27.6
-2026-12-08;00:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.34;6.8;ESE;Fraco;8.8;31.7;SE;0.20;25.9
-2026-12-08;03:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.36;6.7;ESE;Fraco;8.8;30.6;ESE;0.80;25.3
-2026-12-08;06:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.37;6.7;ESE;Fraco;8.6;30.2;ESE;0.10;26.9
-2026-12-08;09:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.33;6.6;E;Fraco;7.3;43.6;ESE;0.20;29.1
-2026-12-08;12:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.27;6.6;E;Fraco;6.4;52.2;ESE;0.20;30.1
-2026-12-08;15:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.24;6.7;E;Fraco;6.7;52.2;ESE;0.00;29.6
-2026-12-08;18:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.25;6.8;E;Fraco;7.4;46.4;ESE;0.00;27.7
-2026-12-08;21:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.29;6.9;E;Fraco;8.0;37.4;ESE;0.00;27.1
-2026-12-09;00:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.35;7.0;E;Fraco;8.3;37.4;ESE;0.10;26.6
-2026-12-09;03:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.37;7.1;E;Fraco;8.3;31.0;ESE;0.00;26.5
-2026-12-09;06:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.38;7.2;E;Fraco;7.8;33.1;ESE;0.00;27.4
-2026-12-09;09:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.37;7.3;E;Fraco;7.2;41.8;ESE;0.00;30.0
-2026-12-09;12:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.34;7.4;E;Fraco;6.8;45.4;ESE;0.00;30.8
-2026-12-09;15:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.29;7.5;E;Fraco;5.7;45.4;ESE;0.00;29.9
-2026-12-09;18:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.26;7.5;E;Fraco;5.8;43.2;ESE;0.00;27.5
-2026-12-09;21:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.26;7.5;E;Fraco;7.0;35.3;ESE;0.00;27.2
-2026-12-10;00:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.30;7.5;E;Fraco;7.9;30.2;ESE;0.10;25.7
-2026-12-10;03:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.33;7.5;E;Fraco;7.9;25.2;ESE;0.40;24.8
-2026-12-10;06:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.33;7.5;E;Fraco;7.7;19.8;ESE;0.10;25.4
-2026-12-10;09:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.29;7.5;E;Fraco;7.0;36.7;ESE;0.10;30.3
-2026-12-10;12:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.24;7.5;E;Fraco;5.8;41.4;ESE;0.00;30.5
-2026-12-10;15:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.20;7.5;E;Fraco;6.0;44.3;ESE;0.00;29.8
-2026-12-10;18:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.20;7.5;E;Fraco;7.3;44.3;ESE;0.00;28.9
-2026-12-10;21:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.22;7.4;E;Fraco;7.2;42.1;ESE;0.00;27.9
-2026-12-11;00:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE Ondas;;;-;-;;;-;;
-2026-12-11;03:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE Ondas;;;-;-;;;-;;
-2026-12-11;06:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE Ondas;;;-;-;;;-;;
-2026-12-11;09:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE Ondas;;;-;-;;;-;;
-2026-12-11;12:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE Ondas;;;-;-;;;-;;
-2026-12-11;15:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE Ondas;;;-;-;;;-;;
-2026-12-11;18:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE Ondas;;;-;-;;;-;;
-2026-12-11;21:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-06;21:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.25;6.3;ESE;Fraco;8.1;38.5;SE;0.00;27.2
+2026-12-07;00:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.19;6.3;E;Fraco;7.2;32.0;SE;0.20;26.4
+2026-12-07;03:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.14;6.3;E;Fraco;7.4;27.4;ESE;0.20;25.6
+2026-12-07;06:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.11;6.3;E;Fraco;7.5;24.1;ESE;0.60;25.5
+2026-12-07;09:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.21;6.2;E;Fraco;8.0;43.2;ESE;0.30;29.0
+2026-12-07;12:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.28;6.3;E;Fraco;7.5;52.2;ESE;0.40;29.5
+2026-12-07;15:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.31;6.4;ESE;Fraco;7.4;51.8;ESE;0.20;29.1
+2026-12-07;18:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.31;6.5;ESE;Fraco;7.9;43.2;SE;0.00;27.8
+2026-12-07;21:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.30;6.6;ESE;Fraco;8.6;37.4;ESE;0.00;27.6
+2026-12-08;00:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.29;6.7;ESE;Fraco;8.2;31.7;SE;0.20;25.9
+2026-12-08;03:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.28;6.7;ESE;Fraco;8.8;30.6;ESE;0.80;25.3
+2026-12-08;06:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.25;6.6;ESE;Fraco;8.3;30.2;ESE;0.10;26.9
+2026-12-08;09:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.20;6.6;E;Fraco;7.4;43.6;ESE;0.20;29.1
+2026-12-08;12:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.18;6.5;E;Fraco;7.1;52.2;ESE;0.20;30.1
+2026-12-08;15:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.22;6.5;E;Fraco;7.7;52.2;SE;0.00;29.6
+2026-12-08;18:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.32;6.7;E;Fraco;8.8;46.4;SE;0.00;27.7
+2026-12-08;21:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.41;6.8;ESE;Fraco;9.1;37.4;SE;0.00;27.1
+2026-12-09;00:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.42;7.0;ESE;Fraco;8.4;37.4;ESE;0.10;26.6
+2026-12-09;03:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.39;7.1;E;Fraco;8.0;31.0;ESE;0.00;26.5
+2026-12-09;06:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.43;7.1;E;Fraco;9.2;33.1;ESE;0.00;27.4
+2026-12-09;09:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.39;7.1;E;Fraco;6.3;41.8;ESE;0.00;30.0
+2026-12-09;12:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.33;7.2;E;Fraco;6.1;45.4;SE;0.00;30.8
+2026-12-09;15:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.28;7.3;E;Fraco;6.6;45.4;SE;0.00;29.9
+2026-12-09;18:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.25;7.4;E;Fraco;6.2;43.2;ESE;0.00;27.5
+2026-12-09;21:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.26;7.4;E;Fraco;6.8;35.3;ESE;0.00;27.2
+2026-12-10;00:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.29;7.4;E;Fraco;7.2;30.2;ESE;0.10;25.7
+2026-12-10;03:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.32;7.5;E;Fraco;7.9;25.2;ESE;0.40;24.8
+2026-12-10;06:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.33;7.5;E;Fraco;7.5;19.8;ESE;0.10;25.4
+2026-12-10;09:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.29;7.4;E;Fraco;6.3;36.7;ESE;0.10;30.3
+2026-12-10;12:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.23;7.4;E;Fraco;6.2;41.4;ESE;0.00;30.5
+2026-12-10;15:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.21;7.3;E;Fraco;6.6;44.3;ESE;0.00;29.8
+2026-12-10;18:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.20;7.3;E;Fraco;7.1;44.3;ESE;0.00;28.9
+2026-12-10;21:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.19;7.3;E;Fraco;7.0;42.1;ESE;0.00;27.9
+2026-12-11;00:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.15;7.3;E;Fraco;6.6;;ESE;;
+2026-12-11;03:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.10;7.2;E;Fraco;6.1;;ESE;;
+2026-12-11;06:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.08;12.2;E;Fraco;6.1;;ESE;;
+2026-12-11;09:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.05;12.2;ENE;Fraco;5.2;;ESE;;
+2026-12-11;12:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.03;12.3;ENE;Fraco;4.7;;ESE;;
+2026-12-11;15:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.02;12.3;ENE;Fraco;4.8;;ESE;;
+2026-12-11;18:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.02;13.0;ENE;Fraco;5.7;;E;;
+2026-12-11;21:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE WW3;1.05;11.2;ENE;Fraco;6.7;;ENE;;
 2026-12-12;00:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE Ondas;;;-;-;;;-;;
 2026-12-12;03:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE Ondas;;;-;-;;;-;;
 2026-12-12;06:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE Ondas;;;-;-;;;-;;
@@ -8303,6 +8319,14 @@
 2026-12-12;15:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE Ondas;;;-;-;;;-;;
 2026-12-12;18:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE Ondas;;;-;-;;;-;;
 2026-12-12;21:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;00:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;03:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;06:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;09:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;12:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;15:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;18:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;21:00;Natal (Via Costeira / Ponta Negra);CPTEC/INPE Ondas;;;-;-;;;-;;
 2026-01-01;00:00;Recife;CPTEC/INPE WW3;0.97;10.9;ENE;Fraco;8.5;20.2;NE;0.00;25.3
 2026-01-01;03:00;Recife;CPTEC/INPE WW3;0.93;10.8;ENE;Fraco;2.4;13.3;NNE;0.00;24.3
 2026-01-01;06:00;Recife;CPTEC/INPE WW3;0.89;10.3;ENE;Fraco;4.3;15.5;NNE;0.00;25.3
@@ -11022,47 +11046,47 @@
 2026-12-06;12:00;Recife;CPTEC/INPE WW3;1.35;6.2;ESE;Fraco;6.8;42.8;ESE;0.00;29.7
 2026-12-06;15:00;Recife;CPTEC/INPE WW3;1.28;6.3;ESE;Fraco;7.0;42.8;SE;0.00;29.0
 2026-12-06;18:00;Recife;CPTEC/INPE WW3;1.25;6.3;ESE;Fraco;6.3;36.0;SE;0.00;27.4
-2026-12-06;21:00;Recife;CPTEC/INPE WW3;1.26;13.7;ESE;Fraco;7.1;26.6;ESE;0.00;27.0
-2026-12-07;00:00;Recife;CPTEC/INPE WW3;1.28;13.3;ESE;Fraco;6.5;25.6;ESE;0.10;26.7
-2026-12-07;03:00;Recife;CPTEC/INPE WW3;1.36;15.9;SE;Fraco;7.4;23.0;SE;0.40;26.2
-2026-12-07;06:00;Recife;CPTEC/INPE WW3;1.53;15.9;SE;Moderado;8.1;20.9;ESE;0.60;25.1
-2026-12-07;09:00;Recife;CPTEC/INPE WW3;1.68;15.6;SE;Moderado;7.6;32.4;ESE;0.40;27.0
-2026-12-07;12:00;Recife;CPTEC/INPE WW3;1.75;15.0;SE;Moderado;7.4;37.1;ESE;0.00;29.3
-2026-12-07;15:00;Recife;CPTEC/INPE WW3;1.75;14.9;SE;Moderado;6.6;41.0;ESE;0.00;28.8
-2026-12-07;18:00;Recife;CPTEC/INPE WW3;1.73;14.5;SE;Moderado;6.5;28.1;SE;0.00;27.5
-2026-12-07;21:00;Recife;CPTEC/INPE WW3;1.70;13.9;SE;Moderado;6.3;29.9;ESE;0.00;27.0
-2026-12-08;00:00;Recife;CPTEC/INPE WW3;1.71;13.7;SE;Moderado;6.8;27.7;ESE;0.00;26.7
-2026-12-08;03:00;Recife;CPTEC/INPE WW3;1.78;16.5;SE;Moderado;8.0;20.9;E;0.00;26.2
-2026-12-08;06:00;Recife;CPTEC/INPE WW3;1.80;16.3;SE;Moderado;7.5;27.7;E;0.00;27.5
-2026-12-08;09:00;Recife;CPTEC/INPE WW3;1.78;16.1;SE;Moderado;6.6;41.8;E;0.10;29.0
-2026-12-08;12:00;Recife;CPTEC/INPE WW3;1.80;15.8;SE;Moderado;7.3;42.8;ESE;0.00;30.3
-2026-12-08;15:00;Recife;CPTEC/INPE WW3;1.79;14.9;SE;Moderado;6.2;38.9;ESE;0.00;28.6
-2026-12-08;18:00;Recife;CPTEC/INPE WW3;1.78;14.7;SE;Moderado;7.6;38.2;ESE;0.20;26.4
-2026-12-08;21:00;Recife;CPTEC/INPE WW3;1.84;14.5;SE;Moderado;8.2;35.3;ESE;0.30;27.1
-2026-12-09;00:00;Recife;CPTEC/INPE WW3;1.85;14.5;SE;Moderado;7.3;34.9;E;0.00;26.7
-2026-12-09;03:00;Recife;CPTEC/INPE WW3;1.81;14.5;SE;Moderado;6.8;24.8;ESE;0.00;26.2
-2026-12-09;06:00;Recife;CPTEC/INPE WW3;1.76;14.2;ESE;Moderado;6.9;22.3;ESE;0.00;27.2
-2026-12-09;09:00;Recife;CPTEC/INPE WW3;1.74;13.8;ESE;Moderado;7.3;39.2;ESE;0.10;29.2
-2026-12-09;12:00;Recife;CPTEC/INPE WW3;1.72;13.6;ESE;Moderado;6.6;40.0;SE;0.00;30.3
-2026-12-09;15:00;Recife;CPTEC/INPE WW3;1.68;13.4;ESE;Moderado;6.1;36.4;ESE;0.00;29.3
-2026-12-09;18:00;Recife;CPTEC/INPE WW3;1.64;13.3;ESE;Moderado;6.3;33.1;ESE;0.00;27.7
-2026-12-09;21:00;Recife;CPTEC/INPE WW3;1.62;13.2;ESE;Moderado;6.9;31.0;SE;0.00;27.2
-2026-12-10;00:00;Recife;CPTEC/INPE WW3;1.62;13.1;ESE;Moderado;7.4;27.7;SE;0.00;26.8
-2026-12-10;03:00;Recife;CPTEC/INPE WW3;1.68;12.5;ESE;Moderado;7.9;22.7;ESE;0.10;25.6
-2026-12-10;06:00;Recife;CPTEC/INPE WW3;1.71;12.3;ESE;Moderado;7.9;18.4;SE;0.20;26.0
-2026-12-10;09:00;Recife;CPTEC/INPE WW3;1.65;12.3;ESE;Moderado;6.7;33.5;ESE;0.10;29.3
-2026-12-10;12:00;Recife;CPTEC/INPE WW3;1.57;12.2;ESE;Moderado;6.5;38.2;SE;0.00;29.8
-2026-12-10;15:00;Recife;CPTEC/INPE WW3;1.51;12.2;ESE;Moderado;6.2;41.0;SE;0.00;29.6
-2026-12-10;18:00;Recife;CPTEC/INPE WW3;1.45;7.3;ESE;Fraco;6.4;42.1;SE;0.10;28.6
-2026-12-10;21:00;Recife;CPTEC/INPE WW3;1.41;7.3;ESE;Fraco;6.7;40.3;ESE;0.10;27.5
-2026-12-11;00:00;Recife;CPTEC/INPE Ondas;;;-;-;;;-;;
-2026-12-11;03:00;Recife;CPTEC/INPE Ondas;;;-;-;;;-;;
-2026-12-11;06:00;Recife;CPTEC/INPE Ondas;;;-;-;;;-;;
-2026-12-11;09:00;Recife;CPTEC/INPE Ondas;;;-;-;;;-;;
-2026-12-11;12:00;Recife;CPTEC/INPE Ondas;;;-;-;;;-;;
-2026-12-11;15:00;Recife;CPTEC/INPE Ondas;;;-;-;;;-;;
-2026-12-11;18:00;Recife;CPTEC/INPE Ondas;;;-;-;;;-;;
-2026-12-11;21:00;Recife;CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-06;21:00;Recife;CPTEC/INPE WW3;1.26;13.7;ESE;Fraco;6.0;26.6;SE;0.00;27.0
+2026-12-07;00:00;Recife;CPTEC/INPE WW3;1.25;13.3;ESE;Fraco;4.7;25.6;ESE;0.10;26.7
+2026-12-07;03:00;Recife;CPTEC/INPE WW3;1.37;15.9;ESE;Fraco;7.1;23.0;ESE;0.40;26.2
+2026-12-07;06:00;Recife;CPTEC/INPE WW3;1.62;15.9;ESE;Moderado;9.0;20.9;ESE;0.60;25.1
+2026-12-07;09:00;Recife;CPTEC/INPE WW3;1.74;15.6;SE;Moderado;8.1;32.4;ESE;0.40;27.0
+2026-12-07;12:00;Recife;CPTEC/INPE WW3;1.78;15.0;SE;Moderado;7.8;37.1;ESE;0.00;29.3
+2026-12-07;15:00;Recife;CPTEC/INPE WW3;1.75;14.9;SE;Moderado;6.7;41.0;ESE;0.00;28.8
+2026-12-07;18:00;Recife;CPTEC/INPE WW3;1.70;14.5;SE;Moderado;6.0;28.1;ESE;0.00;27.5
+2026-12-07;21:00;Recife;CPTEC/INPE WW3;1.66;13.9;SE;Moderado;6.4;29.9;ESE;0.00;27.0
+2026-12-08;00:00;Recife;CPTEC/INPE WW3;1.64;13.7;SSE;Moderado;5.5;27.7;ESE;0.00;26.7
+2026-12-08;03:00;Recife;CPTEC/INPE WW3;1.65;16.5;SSE;Moderado;7.1;20.9;ESE;0.00;26.2
+2026-12-08;06:00;Recife;CPTEC/INPE WW3;1.71;16.3;SE;Moderado;8.0;27.7;ESE;0.00;27.5
+2026-12-08;09:00;Recife;CPTEC/INPE WW3;1.80;16.1;SE;Moderado;8.2;41.8;ESE;0.10;29.0
+2026-12-08;12:00;Recife;CPTEC/INPE WW3;1.85;15.8;SE;Moderado;7.2;42.8;ESE;0.00;30.3
+2026-12-08;15:00;Recife;CPTEC/INPE WW3;1.81;14.9;SE;Moderado;6.0;38.9;ESE;0.00;28.6
+2026-12-08;18:00;Recife;CPTEC/INPE WW3;1.75;14.7;SE;Moderado;6.4;38.2;ESE;0.20;26.4
+2026-12-08;21:00;Recife;CPTEC/INPE WW3;1.72;14.5;SE;Moderado;7.0;35.3;ESE;0.30;27.1
+2026-12-09;00:00;Recife;CPTEC/INPE WW3;1.73;14.5;SE;Moderado;7.6;34.9;ESE;0.00;26.7
+2026-12-09;03:00;Recife;CPTEC/INPE WW3;1.74;14.5;SE;Moderado;6.6;24.8;ESE;0.00;26.2
+2026-12-09;06:00;Recife;CPTEC/INPE WW3;1.77;14.2;ESE;Moderado;7.9;22.3;ESE;0.00;27.2
+2026-12-09;09:00;Recife;CPTEC/INPE WW3;1.74;13.8;ESE;Moderado;6.8;39.2;ESE;0.10;29.2
+2026-12-09;12:00;Recife;CPTEC/INPE WW3;1.69;13.6;ESE;Moderado;5.7;40.0;ESE;0.00;30.3
+2026-12-09;15:00;Recife;CPTEC/INPE WW3;1.64;13.4;ESE;Moderado;6.4;36.4;SE;0.00;29.3
+2026-12-09;18:00;Recife;CPTEC/INPE WW3;1.66;13.3;ESE;Moderado;7.4;33.1;ESE;0.00;27.7
+2026-12-09;21:00;Recife;CPTEC/INPE WW3;1.68;13.2;ESE;Moderado;7.0;31.0;SE;0.00;27.2
+2026-12-10;00:00;Recife;CPTEC/INPE WW3;1.66;13.0;ESE;Moderado;7.6;27.7;SE;0.00;26.8
+2026-12-10;03:00;Recife;CPTEC/INPE WW3;1.58;12.5;ESE;Moderado;6.8;22.7;SE;0.10;25.6
+2026-12-10;06:00;Recife;CPTEC/INPE WW3;1.50;12.3;ESE;Moderado;6.9;18.4;SE;0.20;26.0
+2026-12-10;09:00;Recife;CPTEC/INPE WW3;1.48;12.2;ESE;Fraco;6.9;33.5;ESE;0.10;29.3
+2026-12-10;12:00;Recife;CPTEC/INPE WW3;1.46;12.2;ESE;Fraco;5.7;38.2;ESE;0.00;29.8
+2026-12-10;15:00;Recife;CPTEC/INPE WW3;1.41;12.2;ESE;Fraco;5.4;41.0;ESE;0.00;29.6
+2026-12-10;18:00;Recife;CPTEC/INPE WW3;1.34;12.1;ESE;Fraco;5.3;42.1;ESE;0.10;28.6
+2026-12-10;21:00;Recife;CPTEC/INPE WW3;1.29;7.2;ESE;Fraco;6.3;40.3;ESE;0.10;27.5
+2026-12-11;00:00;Recife;CPTEC/INPE WW3;1.25;11.2;ESE;Fraco;5.6;;ESE;;
+2026-12-11;03:00;Recife;CPTEC/INPE WW3;1.21;11.1;ESE;Fraco;4.4;;ESE;;
+2026-12-11;06:00;Recife;CPTEC/INPE WW3;1.18;11.1;ESE;Fraco;5.5;;E;;
+2026-12-11;09:00;Recife;CPTEC/INPE WW3;1.18;11.1;ESE;Fraco;5.2;;E;;
+2026-12-11;12:00;Recife;CPTEC/INPE WW3;1.18;11.3;E;Fraco;5.0;;E;;
+2026-12-11;15:00;Recife;CPTEC/INPE WW3;1.19;11.8;E;Fraco;4.8;;E;;
+2026-12-11;18:00;Recife;CPTEC/INPE WW3;1.20;7.7;E;Fraco;4.0;;ENE;;
+2026-12-11;21:00;Recife;CPTEC/INPE WW3;1.22;7.8;E;Fraco;5.1;;ENE;;
 2026-12-12;00:00;Recife;CPTEC/INPE Ondas;;;-;-;;;-;;
 2026-12-12;03:00;Recife;CPTEC/INPE Ondas;;;-;-;;;-;;
 2026-12-12;06:00;Recife;CPTEC/INPE Ondas;;;-;-;;;-;;
@@ -11071,3 +11095,11 @@
 2026-12-12;15:00;Recife;CPTEC/INPE Ondas;;;-;-;;;-;;
 2026-12-12;18:00;Recife;CPTEC/INPE Ondas;;;-;-;;;-;;
 2026-12-12;21:00;Recife;CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;00:00;Recife;CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;03:00;Recife;CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;06:00;Recife;CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;09:00;Recife;CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;12:00;Recife;CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;15:00;Recife;CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;18:00;Recife;CPTEC/INPE Ondas;;;-;-;;;-;;
+2026-12-13;21:00;Recife;CPTEC/INPE Ondas;;;-;-;;;-;;
