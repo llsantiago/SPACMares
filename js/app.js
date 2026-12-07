@@ -947,7 +947,7 @@
       var pct = ck.length ? Math.round((done / ck.length) * 100) : 0;
       return (
         '<tr>' +
-          '<td>' + formatViabilityBadge(a._eval) + '<div class="text-sm text-muted" style="margin-top:3px">' + escapeHtml(a._eval.summary) + '</div></td>' +
+          '<td title="' + escapeHtml(a._eval.summary) + '">' + formatViabilityBadge(a._eval) + '</td>' +
           '<td class="mono" style="white-space:nowrap"><strong>' + TE.formatDateBr(a.date) + '</strong><br>' + a.startTime + '–' + a.endTime + '</td>' +
           '<td>' + escapeHtml(getPortName(a.portId)) + '</td>' +
           '<td><strong>' + escapeHtml(a.title) + '</strong><div class="text-sm text-muted">' + escapeHtml(a.category) + (a.team ? ' • ' + escapeHtml(a.team) : '') + '</div></td>' +
