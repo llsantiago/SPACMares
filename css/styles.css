@@ -3051,6 +3051,10 @@ textarea {
   animation: m3DialogSpring 0.34s var(--md-sys-motion-spring-spatial) both;
 }
 
+.modal-footer {
+  padding: 14px 20px 18px;
+}
+
 @keyframes m3ScrimIn {
   from { opacity: 0; }
   to { opacity: 1; }

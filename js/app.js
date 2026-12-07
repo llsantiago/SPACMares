@@ -2643,7 +2643,7 @@
         '<div class="obs-map-info-card">' +
           '<div class="obs-map-info-label">🌊 Ponto de Grade WW3 (0,25°)</div>' +
           '<div class="obs-map-info-value">' + pts.ww3Lat.toFixed(3) + '°, ' + pts.ww3Lon.toFixed(3) + '°</div>' +
-          '<div class="obs-map-info-sub">CPTEC/INPE WaveWatch III (ao largo)</div>' +
+          '<div class="obs-map-info-sub">CPTEC/INPE WaveWatch III</div>' +
         '</div>' +
         '<div class="obs-map-info-card">' +
           '<div class="obs-map-info-label">📏 Distância &amp; Rumo</div>' +
