@@ -473,17 +473,21 @@
       dayInfo.events.length + ' eventos oficiais • Fuso ' + port.timezone;
 
     var evBody = document.querySelector('#dayEventsTable tbody');
+    var extTh = (AE && AE.DEFAULT_EXTREME_THRESHOLDS_BY_PORT && AE.DEFAULT_EXTREME_THRESHOLDS_BY_PORT[state.portId]) || { tideMin: 2.55 };
     evBody.innerHTML = dayInfo.events.map(function (ev) {
       var rel = ev.height - port.meanLevel;
       var sign = rel >= 0 ? '+' : '';
       var badge = ev.type === 'PM'
         ? '<span class="badge badge-pm">▲ PM</span>'
         : '<span class="badge badge-bm">▼ BM</span>';
+      var tideFlag = (ev.type === 'PM' && ev.height >= extTh.tideMin)
+        ? renderExtParamFlag('Evento Extremo (Maré Extrema): PM ≥ ' + extTh.tideMin.toFixed(2) + ' m')
+        : '';
       return (
         '<tr>' +
           '<td>' + badge + '</td>' +
           '<td class="mono">' + ev.time + '</td>' +
-          '<td class="mono"><strong>' + ev.height.toFixed(2) + ' m</strong></td>' +
+          '<td class="mono"><strong>' + ev.height.toFixed(2) + ' m</strong>' + tideFlag + '</td>' +
           '<td class="mono text-muted">' + sign + rel.toFixed(2) + ' m</td>' +
         '</tr>'
       );
@@ -643,6 +647,12 @@
     return { port: basePort, day: baseDay, isLive: false };
   }
 
+  function renderExtParamFlag(tooltipText, alignRight) {
+    return ' <span class="agitation-tip-trigger ext-param-flag' + (alignRight ? ' tip-right' : '') + '" tabindex="0" data-tooltip="' +
+      escapeHtml(tooltipText) + '" aria-label="' + escapeHtml(tooltipText) +
+      '"><span class="ext-tip-icon">!</span></span>';
+  }
+
   function renderDayMeteoPanel() {
     var badgeEl = document.getElementById('meteoSourceBadge');
     var subEl = document.getElementById('meteoCardSubtitle');
@@ -709,18 +719,37 @@
         '<div class="meteo-kpi-sub mono">' + tempStr + '</div>' +
       '</div>';
 
+    var extTh = (AE && AE.DEFAULT_EXTREME_THRESHOLDS_BY_PORT && AE.DEFAULT_EXTREME_THRESHOLDS_BY_PORT[state.portId]) ||
+      { hsMin: 2.15, tpMin: 13.5, windMin: 35, gustMin: 60, rainMin: 25, tideMin: 2.55 };
+    var dayRainExtreme = day.rainMm != null && day.rainMm >= extTh.rainMin;
+
     var rowsHtml = (day.slots || []).map(function (s) {
+      var hsFlag = (s.hs != null && s.hs >= extTh.hsMin)
+        ? renderExtParamFlag('Evento Extremo (Ressaca): Hs ≥ ' + extTh.hsMin.toFixed(2) + ' m')
+        : '';
+      var tpFlag = (s.tp != null && s.tp >= extTh.tpMin)
+        ? renderExtParamFlag('Evento Extremo (Swell): Tp ≥ ' + extTh.tpMin.toFixed(1) + ' s')
+        : '';
+      var windFlag = (s.wind != null && s.wind >= extTh.windMin)
+        ? renderExtParamFlag('Evento Extremo (Vento Forte): Vento ≥ ' + extTh.windMin + ' km/h')
+        : '';
+      var gustFlag = (s.gust != null && s.gust >= extTh.gustMin)
+        ? renderExtParamFlag('Evento Extremo (Rajada Forte): Rajada ≥ ' + extTh.gustMin + ' km/h', true)
+        : '';
+      var rainFlag = (dayRainExtreme && s.rain != null && s.rain > 0)
+        ? renderExtParamFlag('Evento Extremo (Chuva Intensa): Acumulado diário ' + day.rainMm.toFixed(1) + ' mm (≥ ' + extTh.rainMin + ' mm)', true)
+        : '';
       return (
         '<tr>' +
           '<td class="mono"><strong>' + escapeHtml(s.time) + '</strong></td>' +
-          '<td class="mono">' + (s.hs != null ? s.hs.toFixed(2) + ' m' : '—') + '</td>' +
-          '<td class="mono">' + (s.tp != null ? s.tp.toFixed(1) + ' s' : '—') + '</td>' +
+          '<td class="mono">' + (s.hs != null ? s.hs.toFixed(2) + ' m' + hsFlag : '—') + '</td>' +
+          '<td class="mono">' + (s.tp != null ? s.tp.toFixed(1) + ' s' + tpFlag : '—') + '</td>' +
           '<td class="mono">' + escapeHtml(s.waveDir || '—') + '</td>' +
           '<td>' + formatAgitationBadge(s.agitation) + '</td>' +
-          '<td class="mono">' + (s.wind != null ? s.wind.toFixed(1) + ' km/h' : '—') + '</td>' +
-          '<td class="mono">' + (s.gust != null ? s.gust.toFixed(1) + ' km/h' : '—') + '</td>' +
+          '<td class="mono">' + (s.wind != null ? s.wind.toFixed(1) + ' km/h' + windFlag : '—') + '</td>' +
+          '<td class="mono">' + (s.gust != null ? s.gust.toFixed(1) + ' km/h' + gustFlag : '—') + '</td>' +
           '<td class="mono">' + escapeHtml(s.windDir || '—') + '</td>' +
-          '<td class="mono">' + (s.rain != null ? s.rain.toFixed(1) + ' mm' : '—') + '</td>' +
+          '<td class="mono">' + (s.rain != null ? s.rain.toFixed(1) + ' mm' + rainFlag : '—') + '</td>' +
         '</tr>'
       );
     }).join('');
