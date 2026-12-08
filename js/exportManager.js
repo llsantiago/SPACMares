@@ -1281,6 +1281,137 @@
     return false;
   }
 
+  /* =====================================================================
+     COASTAL MONITORING (BEACH PERIODIZATION) EXCEL EXPORT (2 SHEETS)
+     ===================================================================== */
+  function buildMonitoringPlansSheetXml(opts) {
+    var rowsXml = [];
+    var merges = [];
+    var row = 1;
+    var headers = ['Praia / Trecho', 'Contrato / Cliente', 'Porto DHN', 'Atividade', 'Periodicidade', 'Regime Pref.', 'Última Execução', 'Próx. Vencimento', 'Status', 'Janela Sugerida', 'Campanhas Realizadas'];
+
+    var tCells = strCell(row, 1, 'Monitoramento Costeiro — Planos de Periodização por Praia (' + (opts.refDate || '') + ')', 1);
+    for (var c = 2; c <= headers.length; c++) tCells += strCell(row, c, '', 1);
+    rowsXml.push('<row r="' + row + '" ht="26" customHeight="1">' + tCells + '</row>');
+    merges.push('A1:' + colLetter(headers.length) + '1');
+    row++;
+
+    var hCells = headers.map(function (h, i) { return strCell(row, i + 1, h, 3); });
+    rowsXml.push('<row r="' + row + '" ht="22" customHeight="1">' + hCells.join('') + '</row>');
+    row++;
+
+    var list = opts.schedule || [];
+    for (var i = 0; i < list.length; i++) {
+      var item = list[i];
+      var sw = item.suggestedWindow;
+      var winTxt = sw ? (sw.date + ' ' + sw.startTime + '-' + sw.endTime + ' (' + sw.regime + ')') : '-';
+      var cells = [
+        strCell(row, 1, item.beach.name, 4),
+        strCell(row, 2, item.beach.client || '-', 4),
+        strCell(row, 3, item.portName || item.beach.portId, 4),
+        strCell(row, 4, item.plan.title, 4),
+        strCell(row, 5, item.periodicityLabel || (item.intervalDays + 'd'), 4),
+        strCell(row, 6, item.plan.regimePreference || 'any', 4),
+        strCell(row, 7, item.plan.lastExecutionDate || 'Nunca', 4),
+        strCell(row, 8, item.nextDueDate, 4),
+        strCell(row, 9, item.statusLabel, 4),
+        strCell(row, 10, winTxt, 4),
+        numCell(row, 11, item.execCount || 0, 4)
+      ];
+      rowsXml.push('<row r="' + row + '" ht="19" customHeight="1">' + cells.join('') + '</row>');
+      row++;
+    }
+    return buildWorksheetXml([24, 20, 18, 26, 18, 13, 14, 15, 16, 28, 16], rowsXml, merges, 2);
+  }
+
+  function buildMonitoringHistorySheetXml(opts) {
+    var rowsXml = [];
+    var merges = [];
+    var row = 1;
+    var headers = ['Data Execução', 'Praia / Trecho', 'Atividade', 'Observações'];
+
+    var tCells = strCell(row, 1, 'Monitoramento Costeiro — Histórico de Campanhas Executadas', 1);
+    for (var c = 2; c <= headers.length; c++) tCells += strCell(row, c, '', 1);
+    rowsXml.push('<row r="' + row + '" ht="26" customHeight="1">' + tCells + '</row>');
+    merges.push('A1:' + colLetter(headers.length) + '1');
+    row++;
+
+    var hCells = headers.map(function (h, i) { return strCell(row, i + 1, h, 3); });
+    rowsXml.push('<row r="' + row + '" ht="22" customHeight="1">' + hCells.join('') + '</row>');
+    row++;
+
+    var hist = opts.history || [];
+    for (var i = 0; i < hist.length; i++) {
+      var h = hist[i];
+      var cells = [
+        strCell(row, 1, h.date, 4),
+        strCell(row, 2, h.beachName || '-', 4),
+        strCell(row, 3, h.planTitle || '-', 4),
+        strCell(row, 4, h.notes || '-', 4)
+      ];
+      rowsXml.push('<row r="' + row + '" ht="19" customHeight="1">' + cells.join('') + '</row>');
+      row++;
+    }
+    return buildWorksheetXml([15, 24, 28, 42], rowsXml, merges, 2);
+  }
+
+  function buildMonitoringXlsxBytes(opts) {
+    var contentTypes = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+      '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">' +
+        '<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>' +
+        '<Default Extension="xml" ContentType="application/xml"/>' +
+        '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>' +
+        '<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+        '<Override PartName="/xl/worksheets/sheet2.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>' +
+        '<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>' +
+      '</Types>';
+
+    var rootRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>' +
+      '</Relationships>';
+
+    var workbookXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+      '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">' +
+        '<sheets>' +
+          '<sheet name="Planos_por_Praia" sheetId="1" r:id="rId1"/>' +
+          '<sheet name="Historico_Campanhas" sheetId="2" r:id="rId2"/>' +
+        '</sheets>' +
+      '</workbook>';
+
+    var workbookRels = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n' +
+      '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' +
+        '<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>' +
+        '<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet2.xml"/>' +
+        '<Relationship Id="rId3" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' +
+      '</Relationships>';
+
+    return buildZipStore([
+      { name: '[Content_Types].xml', bytes: encodeUtf8(contentTypes) },
+      { name: '_rels/.rels', bytes: encodeUtf8(rootRels) },
+      { name: 'xl/workbook.xml', bytes: encodeUtf8(workbookXml) },
+      { name: 'xl/_rels/workbook.xml.rels', bytes: encodeUtf8(workbookRels) },
+      { name: 'xl/styles.xml', bytes: encodeUtf8(buildStylesXml()) },
+      { name: 'xl/worksheets/sheet1.xml', bytes: encodeUtf8(buildMonitoringPlansSheetXml(opts)) },
+      { name: 'xl/worksheets/sheet2.xml', bytes: encodeUtf8(buildMonitoringHistorySheetXml(opts)) }
+    ]);
+  }
+
+  function downloadMonitoringXlsx(opts, filename) {
+    var bytes = buildMonitoringXlsxBytes(opts);
+    var blob = new Blob([bytes], {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = filename || 'monitoramento_costeiro_praias_spac.xlsx';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }
+
   return {
     buildZipStore: buildZipStore,
     buildCalendarXlsxBytes: buildCalendarXlsxBytes,
@@ -1291,6 +1422,8 @@
     downloadAnalyticsXlsx: downloadAnalyticsXlsx,
     buildExtremesXlsxBytes: buildExtremesXlsxBytes,
     downloadExtremesXlsx: downloadExtremesXlsx,
+    buildMonitoringXlsxBytes: buildMonitoringXlsxBytes,
+    downloadMonitoringXlsx: downloadMonitoringXlsx,
     printExecutiveReportPdf: printExecutiveReportPdf
   };
 }));

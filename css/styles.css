@@ -3318,6 +3318,67 @@ textarea {
   font-weight: 700;
 }
 
+/* Monitoramento Costeiro por Praia */
+.mon-beaches-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.mon-beach-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+  margin-top: 4px;
+}
+
+.mon-plan-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mon-plan-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background: var(--md-sys-color-surface-container-low);
+}
+
+.mon-plan-info {
+  min-width: 0;
+  flex: 1 1 260px;
+}
+
+.mon-plan-title {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--md-sys-color-on-surface);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.mon-plan-sub {
+  font-size: 12px;
+  color: var(--md-sys-color-on-surface-variant);
+  margin-top: 3px;
+}
+
+.mon-plan-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
 /* Print / Ordem de Servico */
 @page {
   size: A4 landscape;

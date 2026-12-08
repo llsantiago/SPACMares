@@ -2,6 +2,7 @@
   'use strict';
 
   var TE = window.TideEngine;
+  var ME = window.MonitoringEngine;
   var AE = window.AnalyticsEngine;
   var CR = window.ChartRenderer;
   var EM = window.ExportManager;
@@ -288,7 +289,8 @@
     calendar: ['Calendário & Comparativo de Portos', 'Visão mensal de sizígia/quadratura e curvas simultâneas'],
     tables: ['Tábua Oficial de Marés DHN', 'Consulta integral dos registros oficiais extraídos dos PDFs (2026–2027)'],
     analytics: ['Análise de Dados — Monitoramento Costeiro', 'Clima de ondas e ventos, matriz Hs × Tp, eventos de ressaca e operabilidade'],
-    extremes: ['Eventos Extremos — Monitoramento Multi-Fenômeno', 'Alertas 6 dias, episódios de ressaca/tempestade, swell, ventos, chuva intensa e maré extrema']
+    extremes: ['Eventos Extremos — Monitoramento Multi-Fenômeno', 'Alertas 6 dias, episódios de ressaca/tempestade, swell, ventos, chuva intensa e maré extrema'],
+    monitoring: ['Monitoramento Costeiro — Periodização por Praia', 'Cadastro de praias/contratos, campanhas recorrentes e agendamento integrado em Atividades & OS']
   };
 
   function syncSidebarAria() {
@@ -1858,6 +1860,7 @@
     else if (state.view === 'tables') renderOfficialTable();
     else if (state.view === 'analytics') renderAnalyticsView();
     else if (state.view === 'extremes') renderExtremesView();
+    else if (state.view === 'monitoring') renderMonitoringView();
   }
 
   function renderAll() {
@@ -1865,6 +1868,7 @@
     evaluateAllActivities();
     renderSidebarPorts();
     updateExtremesSidebarBadge();
+    updateMonitoringSidebarBadge();
     renderCurrentView();
   }
 
@@ -3819,6 +3823,479 @@
     });
   }
 
+  /* =====================================================================
+     VIEW 8: MONITORAMENTO COSTEIRO (PERIODIZACAO POR PRAIA)
+     ===================================================================== */
+  var MONITORING_STORAGE_KEY = 'spac_monitoring_v1';
+  var monitoringData = (function () {
+    try {
+      var raw = localStorage.getItem(MONITORING_STORAGE_KEY);
+      if (raw) {
+        var parsed = JSON.parse(raw);
+        return {
+          beaches: Array.isArray(parsed.beaches) ? parsed.beaches : [],
+          plans: Array.isArray(parsed.plans) ? parsed.plans : [],
+          history: Array.isArray(parsed.history) ? parsed.history : []
+        };
+      }
+    } catch (e) {}
+    return { beaches: [], plans: [], history: [] };
+  }());
+  var lastMonitoringSummary = null;
+
+  function saveMonitoringData() {
+    try {
+      localStorage.setItem(MONITORING_STORAGE_KEY, JSON.stringify(monitoringData));
+    } catch (e) {}
+  }
+
+  function updateMonitoringSidebarBadge() {
+    var badge = document.getElementById('navMonitoringBadge');
+    if (!badge || !ME) return;
+    if (!monitoringData.plans.length) {
+      badge.style.display = 'none';
+      return;
+    }
+    var summary = ME.buildMonitoringSummary(
+      monitoringData.beaches, monitoringData.plans, monitoringData.history,
+      PORT_INDICES, getDefaultDate(), MIN_DATE, MAX_DATE
+    );
+    if (summary.overdueOrSoonCount > 0) {
+      badge.textContent = String(summary.overdueOrSoonCount);
+      badge.style.display = '';
+    } else {
+      badge.style.display = 'none';
+    }
+  }
+
+  function recordPlanExecution(planId, execDate, notes) {
+    var pl = monitoringData.plans.find(function (p) { return p.id === planId; });
+    if (!pl) return;
+    var b = monitoringData.beaches.find(function (x) { return x.id === pl.beachId; });
+    var dStr = execDate || getDefaultDate();
+    if (!pl.lastExecutionDate || dStr >= pl.lastExecutionDate) {
+      pl.lastExecutionDate = dStr;
+    }
+    monitoringData.history.push({
+      id: 'hist_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      planId: pl.id,
+      beachId: pl.beachId,
+      beachName: b ? b.name : '',
+      planTitle: pl.title,
+      date: dStr,
+      notes: notes || 'Campanha registrada'
+    });
+    saveMonitoringData();
+    updateMonitoringSidebarBadge();
+  }
+
+  function schedulePlanToOs(planId) {
+    if (!lastMonitoringSummary) return;
+    var item = lastMonitoringSummary.schedule.find(function (s) { return s.plan.id === planId; });
+    if (!item) return;
+    var preset = TE.getPresetById(item.plan.presetId || 'topografia_praia');
+    var sw = item.suggestedWindow;
+    var targetDate = sw ? sw.date : item.nextDueDate;
+    var startTime = sw ? sw.startTime : '08:00';
+    var endTime = sw ? sw.endTime : '10:30';
+
+    var newAct = {
+      id: 'act_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+      title: item.plan.title + ' — ' + item.beach.name,
+      category: preset ? preset.category : 'Monitoramento',
+      portId: item.beach.portId,
+      date: targetDate,
+      startTime: startTime,
+      endTime: endTime,
+      team: item.beach.client || '',
+      status: 'planejada',
+      monitoringPlanId: item.plan.id,
+      beachId: item.beach.id,
+      criteria: clone(preset ? preset.defaultCriteria : { condition: 'any', daylightOnly: true, safetyMargin: 0.1 }),
+      checklist: (preset && preset.defaultChecklist ? preset.defaultChecklist : []).map(function (t) { return { text: t, done: false }; }),
+      notes: 'Campanha periódica (' + ME.getPeriodicityLabel(item.plan.periodicity, item.plan.customDays) + ') • Praia: ' + item.beach.name
+    };
+    state.activities.push(newAct);
+    saveActivities(state.activities);
+    renderAll();
+    showToast('OS agendada para ' + TE.formatDateBr(targetDate) + ' (' + startTime + '–' + endTime + ') em Atividades & OS!');
+  }
+
+  function renderMonitoringView() {
+    if (!ME) return;
+    var refD = getDefaultDate();
+    var summary = ME.buildMonitoringSummary(
+      monitoringData.beaches, monitoringData.plans, monitoringData.history,
+      PORT_INDICES, refD, MIN_DATE, MAX_DATE
+    );
+    lastMonitoringSummary = summary;
+    var k = summary.kpis;
+
+    // 1. KPIs
+    document.getElementById('monKpis').innerHTML =
+      '<div class="kpi-card"><div class="kpi-label">Praias Monitoradas</div><div class="kpi-value mono">' + k.totalBeaches + '</div><div class="kpi-sub">' + k.totalPlans + ' plano(s) periódico(s) ativo(s)</div></div>' +
+      '<div class="kpi-card"><div class="kpi-label">Campanhas em Dia</div><div class="kpi-value mono" style="color:var(--viable)">' + k.emDia + '</div><div class="kpi-sub">' + k.totalCampaignsDone + ' campanha(s) concluída(s) no histórico</div></div>' +
+      '<div class="kpi-card"><div class="kpi-label">Vencendo em Breve (≤7d)</div><div class="kpi-value mono" style="color:var(--warning)">' + k.venceEmBreve + '</div><div class="kpi-sub">Prontas para agendamento em OS</div></div>' +
+      '<div class="kpi-card"><div class="kpi-label">Atrasadas</div><div class="kpi-value mono" style="color:var(--conflict)">' + k.atrasado + '</div><div class="kpi-sub">Prioridade imediata de campo</div></div>';
+
+    // 2. Beach Cards
+    var beachesEl = document.getElementById('monBeachesList');
+    if (!summary.byBeach.length) {
+      beachesEl.innerHTML =
+        '<div class="card"><div class="card-body"><div class="empty-state">' +
+          'Nenhuma praia cadastrada ainda. Clique em <strong>+ Nova Praia</strong> acima para cadastrar as praias dos seus contratos e configurar a periodização das atividades.' +
+        '</div></div></div>';
+    } else {
+      beachesEl.innerHTML = summary.byBeach.map(function (entry) {
+        var b = entry.beach;
+        var portName = getPortName(b.portId);
+        var sectorTxt = b.portId === 'natal' ? (' • ' + (b.natalSector === 'natal_ponta_negra' ? 'WW3 Sul (Ponta Negra)' : 'WW3 Norte (Redinha/Meio)')) : '';
+        var plansHtml = !entry.plans.length
+          ? '<div class="empty-state" style="padding:14px">Nenhum plano periódico cadastrado nesta praia. Clique em <strong>+ Novo Plano</strong>.</div>'
+          : '<div class="mon-plan-list">' + entry.plans.map(function (item) {
+              var stCls = item.status === 'atrasado' ? 'badge-conflict' : (item.status === 'vence_em_breve' ? 'badge-warning' : 'badge-viable');
+              var sw = item.suggestedWindow;
+              var winHtml = sw
+                ? ' • Janela sugerida: <strong>' + TE.formatDateBr(sw.date) + ' ' + sw.startTime + '–' + sw.endTime + '</strong> (' + escapeHtml(sw.regime) + ')'
+                : '';
+              return (
+                '<div class="mon-plan-item">' +
+                  '<div class="mon-plan-info">' +
+                    '<div class="mon-plan-title">' + escapeHtml(item.plan.title) + ' <span class="badge ' + stCls + '">' + escapeHtml(item.statusLabel) + '</span></div>' +
+                    '<div class="mon-plan-sub">' +
+                      escapeHtml(ME.getPeriodicityLabel(item.plan.periodicity, item.plan.customDays)) +
+                      ' • Próx.: <strong>' + TE.formatDateBr(item.nextDueDate) + '</strong>' +
+                      (item.plan.lastExecutionDate ? ' • Última: ' + TE.formatDateBr(item.plan.lastExecutionDate) : '') +
+                      winHtml +
+                    '</div>' +
+                  '</div>' +
+                  '<div class="mon-plan-actions">' +
+                    '<button type="button" class="btn btn-primary btn-xs" data-mon-sched="' + escapeHtml(item.plan.id) + '" title="Criar OS em Atividades & OS na melhor janela de maré">📅 Agendar</button>' +
+                    '<button type="button" class="btn btn-outline btn-xs" data-mon-done="' + escapeHtml(item.plan.id) + '" title="Registrar campanha executada hoje e avançar ciclo">✓ Registrar</button>' +
+                    '<button type="button" class="btn btn-outline btn-xs" data-mon-edit-plan="' + escapeHtml(item.plan.id) + '" title="Editar plano">✎</button>' +
+                    '<button type="button" class="btn btn-outline btn-xs" data-mon-del-plan="' + escapeHtml(item.plan.id) + '" title="Excluir plano">🗑</button>' +
+                  '</div>' +
+                '</div>'
+              );
+            }).join('') + '</div>';
+
+        return (
+          '<div class="card">' +
+            '<div class="card-header card-header-wrap">' +
+              '<div>' +
+                '<h3 class="card-title">' + escapeHtml(b.name) + '</h3>' +
+                '<div class="mon-beach-meta">' +
+                  (b.client ? '<span>Contrato: <strong>' + escapeHtml(b.client) + '</strong></span>' : '') +
+                  '<span>Porto DHN: <strong>' + escapeHtml(portName) + '</strong>' + escapeHtml(sectorTxt) + '</span>' +
+                  '<span>Campanhas realizadas: <strong>' + entry.history.length + '</strong></span>' +
+                '</div>' +
+                (b.notes ? '<p class="card-desc" style="margin-top:4px">' + escapeHtml(b.notes) + '</p>' : '') +
+              '</div>' +
+              '<div class="toolbar-actions">' +
+                '<button type="button" class="btn btn-primary btn-xs" data-mon-add-plan="' + escapeHtml(b.id) + '">+ Novo Plano</button>' +
+                '<button type="button" class="btn btn-outline btn-xs" data-mon-edit-beach="' + escapeHtml(b.id) + '">Editar</button>' +
+                '<button type="button" class="btn btn-outline btn-xs" data-mon-del-beach="' + escapeHtml(b.id) + '">Excluir</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="card-body">' + plansHtml + '</div>' +
+          '</div>'
+        );
+      }).join('');
+
+      beachesEl.querySelectorAll('[data-mon-add-plan]').forEach(function (b) {
+        b.addEventListener('click', function () { openPlanModal(this.getAttribute('data-mon-add-plan'), null); });
+      });
+      beachesEl.querySelectorAll('[data-mon-edit-beach]').forEach(function (b) {
+        b.addEventListener('click', function () { openBeachModal(this.getAttribute('data-mon-edit-beach')); });
+      });
+      beachesEl.querySelectorAll('[data-mon-del-beach]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var bid = this.getAttribute('data-mon-del-beach');
+          if (!confirm('Remover esta praia e seus planos periódicos?')) return;
+          monitoringData.beaches = monitoringData.beaches.filter(function (x) { return x.id !== bid; });
+          monitoringData.plans = monitoringData.plans.filter(function (x) { return x.beachId !== bid; });
+          saveMonitoringData();
+          updateMonitoringSidebarBadge();
+          renderMonitoringView();
+          showToast('Praia removida.');
+        });
+      });
+      beachesEl.querySelectorAll('[data-mon-sched]').forEach(function (b) {
+        b.addEventListener('click', function () { schedulePlanToOs(this.getAttribute('data-mon-sched')); });
+      });
+      beachesEl.querySelectorAll('[data-mon-done]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          recordPlanExecution(this.getAttribute('data-mon-done'), getDefaultDate(), 'Registrado manualmente');
+          renderMonitoringView();
+          showToast('Campanha registrada e próximo ciclo atualizado!');
+        });
+      });
+      beachesEl.querySelectorAll('[data-mon-edit-plan]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var pid = this.getAttribute('data-mon-edit-plan');
+          var pl = monitoringData.plans.find(function (x) { return x.id === pid; });
+          if (pl) openPlanModal(pl.beachId, pl.id);
+        });
+      });
+      beachesEl.querySelectorAll('[data-mon-del-plan]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          var pid = this.getAttribute('data-mon-del-plan');
+          if (!confirm('Excluir este plano periódico?')) return;
+          monitoringData.plans = monitoringData.plans.filter(function (x) { return x.id !== pid; });
+          saveMonitoringData();
+          updateMonitoringSidebarBadge();
+          renderMonitoringView();
+          showToast('Plano excluído.');
+        });
+      });
+    }
+
+    // 3. Consolidated Schedule Table
+    var schEl = document.getElementById('monScheduleContainer');
+    if (!summary.schedule.length) {
+      schEl.innerHTML = '<div class="empty-state">Sem planos periódicos cadastrados para montar o cronograma.</div>';
+    } else {
+      var rows = summary.schedule.map(function (item) {
+        var stCls = item.status === 'atrasado' ? 'badge-conflict' : (item.status === 'vence_em_breve' ? 'badge-warning' : 'badge-viable');
+        var sw = item.suggestedWindow;
+        var winStr = sw ? (TE.formatDateBr(sw.date) + ' ' + sw.startTime + '–' + sw.endTime) : '—';
+        return (
+          '<tr>' +
+            '<td><strong>' + escapeHtml(item.beach.name) + '</strong></td>' +
+            '<td>' + escapeHtml(item.plan.title) + '</td>' +
+            '<td>' + escapeHtml(ME.getPeriodicityLabel(item.plan.periodicity, item.plan.customDays)) + '</td>' +
+            '<td class="mono">' + TE.formatDateBr(item.nextDueDate) + '</td>' +
+            '<td><span class="badge ' + stCls + '">' + escapeHtml(item.statusLabel) + '</span></td>' +
+            '<td class="mono">' + winStr + '</td>' +
+            '<td><button type="button" class="btn btn-outline btn-xs" data-mon-sched-row="' + escapeHtml(item.plan.id) + '">Agendar OS</button></td>' +
+          '</tr>'
+        );
+      }).join('');
+      schEl.innerHTML =
+        '<table class="data-table"><thead><tr>' +
+          '<th>Praia</th><th>Atividade</th><th>Periodicidade</th><th>Próx. Vencimento</th><th>Status</th><th>Melhor Janela</th><th>Ação</th>' +
+        '</tr></thead><tbody>' + rows + '</tbody></table>';
+      schEl.querySelectorAll('[data-mon-sched-row]').forEach(function (b) {
+        b.addEventListener('click', function () { schedulePlanToOs(this.getAttribute('data-mon-sched-row')); });
+      });
+    }
+  }
+
+  function openBeachModal(beachId) {
+    var modal = document.getElementById('beachModal');
+    var portSel = document.getElementById('beachPort');
+    if (!modal || !portSel) return;
+    if (!portSel.options.length) {
+      portSel.innerHTML = PORTS.map(function (p) {
+        return '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(p.shortName) + ' (' + escapeHtml(p.state) + ')</option>';
+      }).join('');
+    }
+    var existing = beachId ? monitoringData.beaches.find(function (b) { return b.id === beachId; }) : null;
+    document.getElementById('beachModalTitle').textContent = existing ? 'Editar Praia / Trecho' : 'Nova Praia / Trecho Monitorado';
+    document.getElementById('beachId').value = existing ? existing.id : '';
+    document.getElementById('beachName').value = existing ? existing.name : '';
+    document.getElementById('beachClient').value = existing ? (existing.client || '') : '';
+    portSel.value = existing ? existing.portId : state.portId;
+    document.getElementById('beachNatalSector').value = existing ? (existing.natalSector || 'natal') : (state.natalSector || 'natal');
+    document.getElementById('beachNotes').value = existing ? (existing.notes || '') : '';
+    document.getElementById('beachSectorWrap').style.display = portSel.value === 'natal' ? '' : 'none';
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeBeachModal() {
+    var modal = document.getElementById('beachModal');
+    if (!modal) return;
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+
+  function openPlanModal(beachId, planId) {
+    var modal = document.getElementById('planModal');
+    var prSel = document.getElementById('planPreset');
+    var perSel = document.getElementById('planPeriodicity');
+    if (!modal || !prSel || !perSel || !ME) return;
+    if (!prSel.options.length) {
+      prSel.innerHTML = TE.ACTIVITY_PRESETS.map(function (pr) {
+        return '<option value="' + escapeHtml(pr.id) + '">' + escapeHtml(pr.name) + '</option>';
+      }).join('');
+    }
+    if (!perSel.options.length) {
+      perSel.innerHTML = ME.PERIODICITIES.map(function (p) {
+        return '<option value="' + escapeHtml(p.id) + '">' + escapeHtml(p.label) + '</option>';
+      }).join('');
+    }
+    var beach = monitoringData.beaches.find(function (b) { return b.id === beachId; });
+    var existing = planId ? monitoringData.plans.find(function (p) { return p.id === planId; }) : null;
+    document.getElementById('planModalTitle').textContent = existing ? 'Editar Plano Periódico' : 'Novo Plano Periódico';
+    document.getElementById('planModalSubtitle').textContent = beach ? ('Praia: ' + beach.name) : 'Configure a recorrência e o critério de maré';
+    document.getElementById('planId').value = existing ? existing.id : '';
+    document.getElementById('planBeachId').value = beachId;
+    prSel.value = existing ? existing.presetId : 'topografia_praia';
+    var prObj = TE.getPresetById(prSel.value);
+    document.getElementById('planTitle').value = existing ? existing.title : (prObj ? prObj.name : '');
+    perSel.value = existing ? existing.periodicity : 'mensal';
+    document.getElementById('planCustomDays').value = existing && existing.customDays ? existing.customDays : 30;
+    document.getElementById('planCustomDaysWrap').style.display = perSel.value === 'custom' ? '' : 'none';
+    document.getElementById('planRegime').value = existing ? (existing.regimePreference || 'any') : 'any';
+    document.getElementById('planDuration').value = existing ? (existing.durationMin || 150) : (prObj ? prObj.defaultDurationMin : 150);
+    document.getElementById('planStartDate').value = existing ? (existing.startDate || getDefaultDate()) : getDefaultDate();
+    document.getElementById('planLastDate').value = existing ? (existing.lastExecutionDate || '') : '';
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+  }
+
+  function closePlanModal() {
+    var modal = document.getElementById('planModal');
+    if (!modal) return;
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+
+  function bindMonitoringEvents() {
+    var btnNewB = document.getElementById('btnNewBeach');
+    if (btnNewB) btnNewB.addEventListener('click', function () { openBeachModal(null); });
+
+    var bModal = document.getElementById('beachModal');
+    var btnCloseB = document.getElementById('btnCloseBeachModal');
+    var btnCancelB = document.getElementById('btnCancelBeachModal');
+    if (btnCloseB) btnCloseB.addEventListener('click', closeBeachModal);
+    if (btnCancelB) btnCancelB.addEventListener('click', closeBeachModal);
+    if (bModal) bModal.addEventListener('click', function (e) { if (e.target === bModal) closeBeachModal(); });
+
+    var bPort = document.getElementById('beachPort');
+    if (bPort) {
+      bPort.addEventListener('change', function () {
+        document.getElementById('beachSectorWrap').style.display = this.value === 'natal' ? '' : 'none';
+      });
+    }
+
+    var bForm = document.getElementById('beachForm');
+    if (bForm) {
+      bForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var id = document.getElementById('beachId').value;
+        var obj = {
+          id: id || ('beach_' + Date.now()),
+          name: document.getElementById('beachName').value.trim(),
+          client: document.getElementById('beachClient').value.trim(),
+          portId: document.getElementById('beachPort').value,
+          natalSector: document.getElementById('beachNatalSector').value,
+          notes: document.getElementById('beachNotes').value.trim()
+        };
+        if (!obj.name) return;
+        if (id) {
+          var idx = monitoringData.beaches.findIndex(function (x) { return x.id === id; });
+          if (idx !== -1) monitoringData.beaches[idx] = obj;
+        } else {
+          monitoringData.beaches.push(obj);
+        }
+        saveMonitoringData();
+        closeBeachModal();
+        renderMonitoringView();
+        showToast('Praia salva com sucesso!');
+      });
+    }
+
+    var pModal = document.getElementById('planModal');
+    var btnCloseP = document.getElementById('btnClosePlanModal');
+    var btnCancelP = document.getElementById('btnCancelPlanModal');
+    if (btnCloseP) btnCloseP.addEventListener('click', closePlanModal);
+    if (btnCancelP) btnCancelP.addEventListener('click', closePlanModal);
+    if (pModal) pModal.addEventListener('click', function (e) { if (e.target === pModal) closePlanModal(); });
+
+    var perSel = document.getElementById('planPeriodicity');
+    if (perSel) {
+      perSel.addEventListener('change', function () {
+        document.getElementById('planCustomDaysWrap').style.display = this.value === 'custom' ? '' : 'none';
+      });
+    }
+    var prSel = document.getElementById('planPreset');
+    if (prSel) {
+      prSel.addEventListener('change', function () {
+        var pr = TE.getPresetById(this.value);
+        if (pr && !document.getElementById('planId').value) {
+          document.getElementById('planTitle').value = pr.name;
+          document.getElementById('planDuration').value = pr.defaultDurationMin;
+        }
+      });
+    }
+
+    var pForm = document.getElementById('planForm');
+    if (pForm) {
+      pForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var id = document.getElementById('planId').value;
+        var obj = {
+          id: id || ('plan_' + Date.now()),
+          beachId: document.getElementById('planBeachId').value,
+          presetId: document.getElementById('planPreset').value,
+          title: document.getElementById('planTitle').value.trim(),
+          periodicity: document.getElementById('planPeriodicity').value,
+          customDays: parseInt(document.getElementById('planCustomDays').value, 10) || 30,
+          regimePreference: document.getElementById('planRegime').value,
+          durationMin: parseInt(document.getElementById('planDuration').value, 10) || 120,
+          startDate: document.getElementById('planStartDate').value || getDefaultDate(),
+          lastExecutionDate: document.getElementById('planLastDate').value || ''
+        };
+        if (!obj.title) return;
+        if (id) {
+          var idx = monitoringData.plans.findIndex(function (x) { return x.id === id; });
+          if (idx !== -1) monitoringData.plans[idx] = obj;
+        } else {
+          monitoringData.plans.push(obj);
+        }
+        saveMonitoringData();
+        closePlanModal();
+        updateMonitoringSidebarBadge();
+        renderMonitoringView();
+        showToast('Plano periódico salvo!');
+      });
+    }
+
+    var btnXlsx = document.getElementById('btnExportMonitoringExcel');
+    if (btnXlsx) {
+      btnXlsx.addEventListener('click', function () {
+        if (!EM || !lastMonitoringSummary) return;
+        var enriched = lastMonitoringSummary.schedule.map(function (s) {
+          return Object.assign({}, s, {
+            portName: getPortName(s.beach.portId),
+            periodicityLabel: ME.getPeriodicityLabel(s.plan.periodicity, s.plan.customDays)
+          });
+        });
+        EM.downloadMonitoringXlsx({
+          refDate: getDefaultDate(),
+          schedule: enriched,
+          history: monitoringData.history
+        }, 'monitoramento_costeiro_praias_' + getDefaultDate() + '.xlsx');
+        showToast('Cronograma de Monitoramento exportado em Excel (.xlsx)!');
+      });
+    }
+
+    var btnPdf = document.getElementById('btnExportMonitoringPdf');
+    if (btnPdf) {
+      btnPdf.addEventListener('click', function () {
+        if (!EM || !lastMonitoringSummary) return;
+        var k = lastMonitoringSummary.kpis;
+        var schHtml = document.getElementById('monScheduleContainer') ? document.getElementById('monScheduleContainer').innerHTML : '';
+        EM.printExecutiveReportPdf({
+          title: 'Relatório Executivo — Monitoramento Costeiro por Praia',
+          subtitle: 'Referência: ' + TE.formatDateBr(getDefaultDate()) + ' • ' + k.totalBeaches + ' praia(s) • ' + k.totalPlans + ' plano(s)',
+          filename: 'monitoramento_costeiro_' + getDefaultDate(),
+          kpis: [
+            { label: 'Praias Monitoradas', value: String(k.totalBeaches), sub: k.totalPlans + ' planos ativos' },
+            { label: 'Em Dia', value: String(k.emDia), sub: k.totalCampaignsDone + ' campanhas concluídas' },
+            { label: 'Vencendo (≤7d)', value: String(k.venceEmBreve), sub: 'Próximas da execução' },
+            { label: 'Atrasadas', value: String(k.atrasado), sub: 'Atenção imediata' }
+          ],
+          sections: [
+            { title: 'Cronograma Consolidado dos Próximos Ciclos', html: schHtml }
+          ]
+        });
+      });
+    }
+  }
+
   function init() {
     restoreNavState();
     populateStaticSelectors();
@@ -3843,6 +4320,7 @@
     bindEvents();
     bindObsMapEvents();
     bindExtremesEvents();
+    bindMonitoringEvents();
     setupM3Interactions();
     window.addEventListener('hashchange', function () {
       var hv = (window.location && window.location.hash) ? window.location.hash.replace(/^#/, '') : '';
@@ -3855,6 +4333,7 @@
     evaluateAllActivities();
     renderSidebarPorts();
     updateExtremesSidebarBadge();
+    updateMonitoringSidebarBadge();
     setView(state.view);
     runWindowSearch();
     checkAndDispatchExtremeNotifications(false);

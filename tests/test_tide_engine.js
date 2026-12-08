@@ -402,4 +402,25 @@ test('TideEngine calcula nascer/pôr do sol, fase da lua e semáforo combinado c
   assert.strictEqual(evConflict.meteoCheck.ok, false);
 });
 
+// 13. Módulo de Monitoramento Costeiro (Periodização por Praia + Excel 2 abas)
+test('MonitoringEngine calcula vencimentos, janela sugerida de maré e gera XLSX 2 abas', () => {
+  const ME = require('../js/monitoringEngine');
+  const beaches = [{ id: 'b1', name: 'Ponta Negra', client: 'Contrato 2026', portId: 'natal', natalSector: 'natal_ponta_negra' }];
+  const plans = [
+    { id: 'p1', beachId: 'b1', presetId: 'topografia_praia', title: 'Topografia Mensal', periodicity: 'mensal', regimePreference: 'sizigia', durationMin: 120, startDate: '2026-11-01', lastExecutionDate: '2026-11-10' }
+  ];
+  const history = [{ id: 'h1', planId: 'p1', beachId: 'b1', beachName: 'Ponta Negra', planTitle: 'Topografia Mensal', date: '2026-11-10', notes: 'OK' }];
+  const summary = ME.buildMonitoringSummary(beaches, plans, history, portIndices, '2026-12-08', '2026-01-01', '2027-12-31');
+  assert.strictEqual(summary.kpis.totalBeaches, 1);
+  assert.strictEqual(summary.kpis.totalPlans, 1);
+  assert.strictEqual(summary.schedule[0].nextDueDate, '2026-12-10');
+  assert.strictEqual(summary.schedule[0].status, 'vence_em_breve');
+  assert.ok(summary.schedule[0].suggestedWindow && summary.schedule[0].suggestedWindow.date);
+
+  const bytes = EM.buildMonitoringXlsxBytes({ refDate: '2026-12-08', schedule: summary.schedule, history });
+  assert.ok(bytes instanceof Uint8Array && bytes.length > 2000);
+  assert.strictEqual(bytes[0], 0x50);
+  assert.strictEqual(bytes[1], 0x4b);
+});
+
 console.log(`\nTodos os ${passed} blocos de testes passaram com sucesso!`);
