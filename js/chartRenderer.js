@@ -112,8 +112,9 @@
       fill: '#ffffff', stroke: '#cbd5e1', 'stroke-width': '1'
     }));
 
-    var xDawn = xScale(TE.DAYLIGHT_START_MIN);
-    var xDusk = xScale(TE.DAYLIGHT_END_MIN);
+    var sunTimes = TE.computeSunTimes ? TE.computeSunTimes(dateStr, port.id) : { sunriseMin: TE.DAYLIGHT_START_MIN, sunsetMin: TE.DAYLIGHT_END_MIN };
+    var xDawn = xScale(sunTimes.sunriseMin);
+    var xDusk = xScale(sunTimes.sunsetMin);
     svg.appendChild(el('rect', {
       x: margin.left, y: margin.top, width: xDawn - margin.left, height: plotH,
       fill: '#0f172a', opacity: '0.045'

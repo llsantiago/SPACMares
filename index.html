@@ -30,7 +30,7 @@
           </svg>
         </div>
         <div>
-          <div class="brand-title">SPAC <span class="brand-version" id="sidebarVersion">v2.8</span></div>
+          <div class="brand-title">SPAC <span class="brand-version" id="sidebarVersion">v2.9</span></div>
           <div class="brand-sub">Sistema de Planejamento de Atividades Costeiras</div>
         </div>
         <button type="button" class="m3-theme-toggle" id="btnToggleTheme" aria-label="Alternar tema claro e escuro" title="Alternar tema Claro / Escuro (Material 3)">
@@ -347,10 +347,18 @@
                     <label for="wfMargin">Margem de Segurança (m)</label>
                     <input type="number" min="0" max="1" step="0.05" id="wfMargin" class="text-input" value="0.15">
                   </div>
+                  <div class="field">
+                    <label for="wfMaxHs">Hs Máx Opcional (m)</label>
+                    <input type="number" min="0.2" max="5" step="0.1" id="wfMaxHs" class="text-input" placeholder="Ex: 1.5">
+                  </div>
+                  <div class="field">
+                    <label for="wfMaxWind">Vento Máx Opcional (km/h)</label>
+                    <input type="number" min="5" max="80" step="1" id="wfMaxWind" class="text-input" placeholder="Ex: 30">
+                  </div>
                   <div class="field field-checkbox">
                     <label class="checkbox-label">
                       <input type="checkbox" id="wfDaylightOnly" checked>
-                      <span>Somente período diurno (05:30–17:30)</span>
+                      <span>Somente período diurno (Sol real do porto)</span>
                     </label>
                   </div>
                 </div>
@@ -549,6 +557,7 @@
                   <option value="cptec_only">Somente CPTEC/INPE WW3</option>
                 </select>
                 <button type="button" class="btn btn-outline btn-sm" id="btnOpenObsMapAnalytics" title="Visualizar no mapa as estações de referência (Porto/Marégrafo e Ponto de Grade WW3)"><svg class="m3-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg> Mapa de Estações</button>
+                <button type="button" class="btn btn-outline btn-sm" id="btnExportAnalyticsPdf" title="Gerar relatório executivo A4 em PDF">📄 Relatório PDF</button>
                 <button class="btn btn-primary btn-sm" id="btnExportAnalyticsExcel">📊 Exportar Análise Excel</button>
               </div>
             </div>
@@ -732,6 +741,7 @@
                 </select>
                 <button type="button" class="btn btn-outline btn-sm" id="btnExtNotifyConfig" title="Configurar notificações e lembretes para eventos extremos futuros"><svg class="m3-ico-sm" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg> <span id="extNotifyBtnLabel">Notificações</span></button>
                 <button type="button" class="btn btn-outline btn-sm" id="btnExtResetThresholds" title="Restaurar limiares padrão do porto">↺ Padrões</button>
+                <button type="button" class="btn btn-outline btn-sm" id="btnExportExtremesPdf" title="Gerar relatório executivo A4 de Eventos Extremos em PDF">📄 Relatório PDF</button>
                 <button type="button" class="btn btn-primary btn-sm" id="btnExportExtremesExcel">📊 Exportar Excel</button>
               </div>
             </div>
@@ -918,10 +928,18 @@
               <label for="actSafetyMargin">Margem Segurança (m)</label>
               <input type="number" min="0" max="1" step="0.05" id="actSafetyMargin" class="text-input" value="0.15">
             </div>
+            <div class="field">
+              <label for="actMaxHs">Limite Onda Hs Máx (m, opcional)</label>
+              <input type="number" step="0.1" min="0.2" max="5" id="actMaxHs" class="text-input" placeholder="Ex: 1.5">
+            </div>
+            <div class="field">
+              <label for="actMaxWind">Limite Vento Máx (km/h, opcional)</label>
+              <input type="number" step="1" min="5" max="80" id="actMaxWind" class="text-input" placeholder="Ex: 30">
+            </div>
             <div class="field field-checkbox field-span-2">
               <label class="checkbox-label">
                 <input type="checkbox" id="actDaylightOnly">
-                <span>Exigir luz natural (05:30 às 17:30)</span>
+                <span>Exigir luz natural (nascer ao pôr do sol do porto)</span>
               </label>
             </div>
           </div>
@@ -1057,6 +1075,7 @@
             <div class="obs-map-layer-group" role="group" aria-label="Camada do mapa">
               <button type="button" class="btn btn-outline btn-sm active" id="btnObsMapLayerOsm">Mapa</button>
               <button type="button" class="btn btn-outline btn-sm" id="btnObsMapLayerSat">Satélite</button>
+              <button type="button" class="btn btn-outline btn-sm" id="btnObsMapAllWw3" title="Visualizar todos os pontos WW3 com Hs e direção de onda (GeoJSON)">🌊 Todos WW3</button>
             </div>
           </div>
           <div class="obs-map-toolbar-right">
@@ -1075,8 +1094,12 @@
 
         <div class="obs-map-info-grid" id="obsMapInfoGrid"></div>
       </div>
-      <div class="modal-footer">
-        <a class="btn btn-outline btn-sm" id="btnObsMapGoogleLink" href="#" target="_blank" rel="noopener noreferrer">↗ Abrir no Google Maps</a>
+      <div class="modal-footer" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button type="button" class="btn btn-outline btn-sm" id="btnObsMapExportGeoJson" title="Baixar camada GeoJSON (.geojson) para QGIS / geojson.io">⬇ .geojson</button>
+          <a class="btn btn-outline btn-sm" id="btnObsMapOpenGeoJsonIo" href="https://geojson.io/" target="_blank" rel="noopener noreferrer" title="Abrir camada WW3 diretamente no geojson.io">↗ geojson.io</a>
+          <a class="btn btn-outline btn-sm" id="btnObsMapGoogleLink" href="#" target="_blank" rel="noopener noreferrer">↗ Google Maps</a>
+        </div>
         <button type="button" class="btn btn-primary btn-sm" id="btnDoneObsMapModal">Fechar</button>
       </div>
     </div>
@@ -1153,6 +1176,12 @@
   <button type="button" class="m3-fab" id="btnFabNewActivity" aria-label="Nova Atividade / OS" title="Nova Atividade / OS">
     <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
   </button>
+
+  <!-- PWA Update Available Banner (M3 Snackbar) -->
+  <div id="pwaUpdateBanner" class="pwa-update-banner" role="status" aria-live="polite" style="display:none">
+    <span>Nova versão do SPAC disponível</span>
+    <button type="button" class="btn btn-sm pwa-update-btn" id="btnPwaReloadNow">Atualizar</button>
+  </div>
 
   <!-- Toast Container -->
   <div id="toastContainer" class="toast-container" aria-live="polite"></div>

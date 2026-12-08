@@ -377,4 +377,29 @@ test('Eventos Extremos multi-fenômeno agrupa episódios, gera frequência mensa
   assert.strictEqual(xlsxBytes[1], 0x4b);
 });
 
+// 12. Astronomia (Sol + Lua) e Semáforo Combinado (Maré + Onda + Vento)
+test('TideEngine calcula nascer/pôr do sol, fase da lua e semáforo combinado com fallback 2027', () => {
+  const sun = TE.computeSunTimes('2026-12-08', 'natal');
+  assert.ok(sun.sunriseMin >= 290 && sun.sunriseMin <= 340);
+  assert.ok(sun.sunsetMin >= 1020 && sun.sunsetMin <= 1080);
+
+  const moon = TE.computeMoonPhase('2026-12-08');
+  assert.ok(moon.illuminationPct >= 0 && moon.illuminationPct <= 100);
+  assert.ok(typeof moon.icon === 'string' && moon.icon.length > 0);
+
+  const act2027 = {
+    id: 't1', portId: 'natal', date: '2027-03-10', startTime: '08:00', endTime: '10:00',
+    criteria: { condition: 'any', maxHs: 1.5, maxWind: 30 }
+  };
+  const evNoMeteo = TE.evaluateActivityWithMeteo(act2027, portIndices.natal, null);
+  assert.strictEqual(evNoMeteo.status, 'viable');
+  assert.strictEqual(evNoMeteo.meteoCheck.available, false);
+
+  const evConflict = TE.evaluateActivityWithMeteo(act2027, portIndices.natal, {
+    hsMax: 2.2, windMax: 20, slots: [{ time: '09:00', hs: 2.2, wind: 20 }]
+  });
+  assert.strictEqual(evConflict.status, 'conflict');
+  assert.strictEqual(evConflict.meteoCheck.ok, false);
+});
+
 console.log(`\nTodos os ${passed} blocos de testes passaram com sucesso!`);

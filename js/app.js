@@ -150,7 +150,11 @@
     for (var i = 0; i < state.activities.length; i++) {
       var act = state.activities[i];
       var pIdx = PORT_INDICES[act.portId] || PORT_INDICES[PORTS[0].id];
-      act._eval = TE.evaluateActivity(act, pIdx);
+      var mId = act.portId === 'natal' ? getActiveMeteoPortId('natal') : act.portId;
+      var mInfo = getMergedDayMeteo(mId, act.date);
+      act._eval = TE.evaluateActivityWithMeteo
+        ? TE.evaluateActivityWithMeteo(act, pIdx, mInfo ? mInfo.day : null)
+        : TE.evaluateActivity(act, pIdx);
       if (act._eval.status === 'conflict' && act.status !== 'cancelada' && act.status !== 'concluida') {
         conflicts++;
       }
@@ -179,6 +183,8 @@
     if (c.trend === 'rising') parts.push('Enchente');
     if (c.trend === 'falling') parts.push('Vazante');
     if (c.daylightOnly) parts.push('Diurno');
+    if (raw && raw.maxHs != null && raw.maxHs !== '') parts.push('Hs ≤ ' + Number(raw.maxHs).toFixed(1) + ' m');
+    if (raw && raw.maxWind != null && raw.maxWind !== '') parts.push('Vento ≤ ' + Number(raw.maxWind).toFixed(0) + ' km/h');
     return parts.join(' • ');
   }
 
@@ -409,13 +415,15 @@
       return a.portId === state.portId && a.date === state.date;
     });
 
-    // Meta Strip
+    // Meta Strip (with real astronomical Sun & Moon)
+    var sunInfo = TE.computeSunTimes ? TE.computeSunTimes(state.date, port.id) : null;
+    var moonInfo = TE.computeMoonPhase ? TE.computeMoonPhase(state.date) : null;
     document.getElementById('portMetaStrip').innerHTML =
       '<div class="port-meta-item"><strong>' + escapeHtml(port.name) + '</strong></div>' +
       '<div class="port-meta-item">Lat: <strong>' + escapeHtml(port.latitude) + '</strong> | Lon: <strong>' + escapeHtml(port.longitude) + '</strong></div>' +
-      '<div class="port-meta-item">Carta: <strong>' + escapeHtml(port.chart) + '</strong></div>' +
-      '<div class="port-meta-item">Nível Médio: <strong>' + port.meanLevel.toFixed(2) + ' m</strong></div>' +
-      '<div class="port-meta-item">Fonte: <strong>' + escapeHtml(port.source) + ' (' + port.components + ' comp.)</strong></div>';
+      '<div class="port-meta-item">Carta: <strong>' + escapeHtml(port.chart) + '</strong> • NM: <strong>' + port.meanLevel.toFixed(2) + ' m</strong></div>' +
+      (sunInfo ? '<div class="port-meta-item">☀ Sol: <strong>' + sunInfo.sunriseStr + '–' + sunInfo.sunsetStr + '</strong></div>' : '') +
+      (moonInfo ? '<div class="port-meta-item">' + moonInfo.icon + ' <strong>' + escapeHtml(moonInfo.name) + '</strong> (' + moonInfo.illuminationPct + '%)</div>' : '');
 
     // KPIs
     var pms = dayInfo.events.filter(function (e) { return e.type === 'PM'; });
@@ -1444,7 +1452,9 @@
         slackWindowMin: parseInt(document.getElementById('actSlackMin').value, 10) || 45,
         trend: document.getElementById('actTrend').value,
         daylightOnly: document.getElementById('actDaylightOnly').checked,
-        safetyMargin: parseFloat(document.getElementById('actSafetyMargin').value) || 0
+        safetyMargin: parseFloat(document.getElementById('actSafetyMargin').value) || 0,
+        maxHs: document.getElementById('actMaxHs').value !== '' ? parseFloat(document.getElementById('actMaxHs').value) : null,
+        maxWind: document.getElementById('actMaxWind').value !== '' ? parseFloat(document.getElementById('actMaxWind').value) : null
       },
       checklist: clone(state.modalChecklist),
       notes: document.getElementById('actNotes').value.trim()
@@ -1515,6 +1525,8 @@
       document.getElementById('actTrend').value = c.trend;
       document.getElementById('actDaylightOnly').checked = c.daylightOnly;
       document.getElementById('actSafetyMargin').value = c.safetyMargin;
+      document.getElementById('actMaxHs').value = (existing.criteria && existing.criteria.maxHs != null) ? existing.criteria.maxHs : '';
+      document.getElementById('actMaxWind').value = (existing.criteria && existing.criteria.maxWind != null) ? existing.criteria.maxWind : '';
       state.modalChecklist = clone(existing.checklist || []);
     } else {
       document.getElementById('modalTitle').textContent = 'Nova Atividade / Ordem de Serviço';
@@ -2084,7 +2096,7 @@
       applyPresetToModal(this.value, true);
     });
 
-    ['actPort', 'actDate', 'actStartTime', 'actEndTime', 'actCondition', 'actMinHeight', 'actMaxHeight', 'actSlackMin', 'actTrend', 'actSafetyMargin', 'actDaylightOnly'].forEach(function (id) {
+    ['actPort', 'actDate', 'actStartTime', 'actEndTime', 'actCondition', 'actMinHeight', 'actMaxHeight', 'actSlackMin', 'actTrend', 'actSafetyMargin', 'actDaylightOnly', 'actMaxHs', 'actMaxWind'].forEach(function (id) {
       var node = document.getElementById(id);
       node.addEventListener('change', function () {
         if (id === 'actCondition') syncModalCriteriaVisibility();
@@ -2241,6 +2253,10 @@
         renderAnalyticsView();
       });
       document.getElementById('btnExportAnalyticsExcel').addEventListener('click', exportAnalyticsExcel);
+      var btnAnPdf = document.getElementById('btnExportAnalyticsPdf');
+      if (btnAnPdf) btnAnPdf.addEventListener('click', exportAnalyticsPdf);
+      var btnExtPdf = document.getElementById('btnExportExtremesPdf');
+      if (btnExtPdf) btnExtPdf.addEventListener('click', exportExtremesPdf);
     }
   }
 
@@ -2483,6 +2499,59 @@
     showToast('Análise de monitoramento exportada em Excel (.xlsx)!');
   }
 
+  function exportAnalyticsPdf() {
+    if (!EM || !lastAnalyticsBundle) {
+      showToast('Sem dados analíticos para gerar PDF.');
+      return;
+    }
+    var st = lastAnalyticsBundle.stats;
+    var op = lastAnalyticsBundle.operability;
+    var tsSvg = document.getElementById('anTimeSeriesContainer') ? document.getElementById('anTimeSeriesContainer').innerHTML : '';
+    var opSvg = document.getElementById('anOpChartContainer') ? document.getElementById('anOpChartContainer').innerHTML : '';
+    var tblHtml = document.getElementById('anMonthlyStatsTable') ? document.getElementById('anMonthlyStatsTable').outerHTML : '';
+    EM.printExecutiveReportPdf({
+      title: 'Relatório Executivo — Monitoramento Costeiro',
+      subtitle: lastAnalyticsBundle.portName + ' • ' + lastAnalyticsBundle.periodLabel,
+      filename: 'relatorio_analise_' + state.portId + '_2026',
+      kpis: [
+        { label: 'Hs Média / P90', value: (st.hs.mean != null ? st.hs.mean.toFixed(2) : '—') + ' / ' + (st.hs.p90 != null ? st.hs.p90.toFixed(2) : '—') + ' m', sub: 'Máx: ' + (st.hs.max != null ? st.hs.max.toFixed(2) + ' m' : '—') },
+        { label: 'Tp Médio', value: st.tp.mean != null ? st.tp.mean.toFixed(1) + ' s' : '—', sub: 'P90: ' + (st.tp.p90 != null ? st.tp.p90.toFixed(1) + ' s' : '—') },
+        { label: 'Vento Máx / P90', value: st.wind.max != null ? st.wind.max.toFixed(1) + ' km/h' : '—', sub: 'P90: ' + (st.wind.p90 != null ? st.wind.p90.toFixed(1) + ' km/h' : '—') },
+        { label: 'Operabilidade', value: op.operabilityPct.toFixed(1) + '%', sub: 'Inoperabilidade: ' + op.downtimePct.toFixed(1) + '%' }
+      ],
+      sections: [
+        { title: 'Série Temporal (Hs, Vento, Tp, Maré)', html: tsSvg },
+        { title: 'Curva de Operabilidade & Inoperabilidade', desc: lastAnalyticsBundle.operabilityLabel, html: opSvg },
+        { title: 'Estatísticas Mensais & Percentis', html: tblHtml }
+      ]
+    });
+  }
+
+  function exportExtremesPdf() {
+    if (!EM || !lastExtremesBundle) {
+      showToast('Sem dados de eventos extremos para gerar PDF.');
+      return;
+    }
+    var sm = lastExtremesBundle.result.summary;
+    var chartHtml = document.getElementById('extMonthlyChartContainer') ? document.getElementById('extMonthlyChartContainer').innerHTML : '';
+    var epHtml = document.getElementById('extEpisodesContainer') ? document.getElementById('extEpisodesContainer').innerHTML : '';
+    EM.printExecutiveReportPdf({
+      title: 'Relatório Executivo — Eventos Extremos Costeiros',
+      subtitle: lastExtremesBundle.portName + ' • ' + lastExtremesBundle.periodLabel,
+      filename: 'relatorio_extremos_' + state.portId + '_2026',
+      kpis: [
+        { label: 'Dias Extremos', value: String(sm.totalDays), sub: 'Críticos: ' + sm.criticoDays + ' • Altos: ' + sm.altoDays },
+        { label: 'Episódios Agrupados', value: String(sm.totalEpisodes), sub: 'Maior duração: ' + sm.maxEpisodeDuration + 'd' },
+        { label: 'Pico Hs / Vento', value: (sm.peakHs != null ? sm.peakHs.toFixed(2) + ' m' : '—'), sub: 'Vento: ' + (sm.peakWind != null ? sm.peakWind.toFixed(1) + ' km/h' : '—') },
+        { label: 'PM Máxima', value: sm.peakTide != null ? sm.peakTide.toFixed(2) + ' m' : '—', sub: 'Limiares calibrados P95/P98' }
+      ],
+      sections: [
+        { title: 'Frequência Mensal de Eventos Extremos', html: chartHtml },
+        { title: 'Episódios Agrupados (Ressacas & Tempestades)', html: epHtml }
+      ]
+    });
+  }
+
   /* =====================================================================
      MAPA INTERATIVO DO PONTO DE OBSERVACAO (PORTO x GRADE WW3)
      ===================================================================== */
@@ -2683,6 +2752,87 @@
     if (gLink) {
       gLink.href = 'https://www.google.com/maps/dir/' + pts.portLat + ',' + pts.portLon + '/' + pts.ww3Lat + ',' + pts.ww3Lon;
     }
+    updateGeoJsonIoLink();
+
+    // If "Todos WW3 (GeoJSON)" mode is active, render all 4 WW3 stations with Hs color & direction
+    if (obsMapState.allWw3Mode) {
+      var allHtml = '';
+      var ids = Object.keys(METEO_BY_PORT);
+      for (var mIdx = 0; mIdx < ids.length; mIdx++) {
+        var mp = METEO_BY_PORT[ids[mIdx]];
+        if (!mp || mp.ww3Lat == null || mp.ww3Lon == null) continue;
+        var mDay = getMergedDayMeteo(mp.id, state.date);
+        var dObj = mDay ? mDay.day : null;
+        var hsVal = dObj && dObj.hsMax != null ? dObj.hsMax : null;
+        var ag = dObj && dObj.agitation ? dObj.agitation.toLowerCase() : '';
+        var cls = ag.indexOf('forte') !== -1 ? 'ww3-forte' : (ag.indexOf('moderado') !== -1 ? 'ww3-moderado' : 'ww3-fraco');
+        var wp = latLonToWorldPx(mp.ww3Lat, mp.ww3Lon, z);
+        var wx = wp.x - topLeftX;
+        var wy = wp.y - topLeftY;
+        var lbl = (mp.shortName || mp.id).split(' ')[0] + (hsVal != null ? ' • ' + hsVal.toFixed(2) + 'm ' + (dObj.waveDirDom || '') : '');
+        allHtml +=
+          '<div class="obs-map-marker ww3" style="left:' + wx.toFixed(1) + 'px;top:' + wy.toFixed(1) + 'px">' +
+            '<div class="obs-map-pin ' + cls + '">🌊 ' + escapeHtml(lbl) + '</div>' +
+            '<div class="obs-map-stem"></div><div class="obs-map-dot"></div>' +
+          '</div>';
+      }
+      markersEl.innerHTML = allHtml;
+      svgEl.innerHTML = '';
+    }
+  }
+
+  function buildWw3GeoJson(dateStr) {
+    var features = [];
+    var ids = Object.keys(METEO_BY_PORT);
+    for (var i = 0; i < ids.length; i++) {
+      var mp = METEO_BY_PORT[ids[i]];
+      if (!mp) continue;
+      var mDay = getMergedDayMeteo(mp.id, dateStr);
+      var d = mDay ? mDay.day : null;
+      var hs = d && d.hsMax != null ? Number(d.hsMax.toFixed(2)) : null;
+      var ag = d && d.agitation ? d.agitation : '-';
+      var color = ag === 'Forte' ? '#dc2626' : (ag === 'Moderado' ? '#d97706' : '#059669');
+      // Port / Beach reference point
+      features.push({
+        type: 'Feature',
+        properties: { tipo: 'Porto / Praia', nome: mp.shortName, id: mp.id, 'marker-color': '#0b1f3a', 'marker-symbol': 'harbor' },
+        geometry: { type: 'Point', coordinates: [mp.lon, mp.lat] }
+      });
+      // WW3 Grid Point with daily wave/wind properties
+      if (mp.ww3Lat != null && mp.ww3Lon != null) {
+        var distKm = Number(haversineKm(mp.lat, mp.lon, mp.ww3Lat, mp.ww3Lon).toFixed(1));
+        features.push({
+          type: 'Feature',
+          properties: {
+            tipo: 'Ponto Grade WW3 (0.25°)',
+            estacao: mp.shortName,
+            data: dateStr,
+            hs_max_m: hs,
+            tp_med_s: d && d.tpMean != null ? Number(d.tpMean.toFixed(1)) : null,
+            dir_onda: d ? d.waveDirDom : '-',
+            vento_max_kmh: d && d.windMax != null ? Number(d.windMax.toFixed(1)) : null,
+            agitacao: ag,
+            distancia_km: distKm,
+            'marker-color': color,
+            'marker-symbol': 'water'
+          },
+          geometry: { type: 'Point', coordinates: [mp.ww3Lon, mp.ww3Lat] }
+        });
+        features.push({
+          type: 'Feature',
+          properties: { tipo: 'Ligação Porto-WW3', estacao: mp.shortName, distancia_km: distKm, stroke: '#006494', 'stroke-width': 2 },
+          geometry: { type: 'LineString', coordinates: [[mp.lon, mp.lat], [mp.ww3Lon, mp.ww3Lat]] }
+        });
+      }
+    }
+    return { type: 'FeatureCollection', features: features };
+  }
+
+  function updateGeoJsonIoLink() {
+    var link = document.getElementById('btnObsMapOpenGeoJsonIo');
+    if (!link) return;
+    var fc = buildWw3GeoJson(state.date);
+    link.href = 'https://geojson.io/#data=data:application/json,' + encodeURIComponent(JSON.stringify(fc));
   }
 
   function drawObsMapSvgOverlay(svgEl, W, H, topLeftX, topLeftY, z, pts, showGrid) {
@@ -2820,6 +2970,37 @@
 
     var btnOsm = document.getElementById('btnObsMapLayerOsm');
     var btnSat = document.getElementById('btnObsMapLayerSat');
+    var btnAllWw3 = document.getElementById('btnObsMapAllWw3');
+    var btnExpGeo = document.getElementById('btnObsMapExportGeoJson');
+    if (btnAllWw3) {
+      btnAllWw3.addEventListener('click', function () {
+        obsMapState.allWw3Mode = !obsMapState.allWw3Mode;
+        btnAllWw3.classList.toggle('active', obsMapState.allWw3Mode);
+        if (obsMapState.allWw3Mode) {
+          obsMapState.centerLat = -6.35;
+          obsMapState.centerLon = -35.6;
+          obsMapState.zoom = 7;
+        } else {
+          fitObsMapToPort(obsMapState.portId);
+        }
+        renderObsMap();
+      });
+    }
+    if (btnExpGeo) {
+      btnExpGeo.addEventListener('click', function () {
+        var fc = buildWw3GeoJson(state.date);
+        var blob = new Blob([JSON.stringify(fc, null, 2)], { type: 'application/geo+json;charset=utf-8' });
+        var url = URL.createObjectURL(blob);
+        var a = document.createElement('a');
+        a.href = url;
+        a.download = 'spac_ww3_' + state.date + '.geojson';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+        showToast('Camada GeoJSON (.geojson) exportada!');
+      });
+    }
     if (btnOsm && btnSat) {
       btnOsm.addEventListener('click', function () {
         obsMapState.layer = 'osm';
@@ -2923,10 +3104,33 @@
 
     if (canRegisterSw) {
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).then(function (reg) {
+          var showUpdateBanner = function () {
+            var banner = document.getElementById('pwaUpdateBanner');
+            if (banner) banner.style.display = 'flex';
+          };
+          if (reg.waiting && navigator.serviceWorker.controller) {
+            showUpdateBanner();
+          }
+          reg.addEventListener('updatefound', function () {
+            var nw = reg.installing;
+            if (!nw) return;
+            nw.addEventListener('statechange', function () {
+              if (nw.state === 'installed' && navigator.serviceWorker.controller) {
+                showUpdateBanner();
+              }
+            });
+          });
+        }).catch(function () {
           // Falha silenciosa caso bloqueado por contexto restrito
         });
       });
+      var btnReload = document.getElementById('btnPwaReloadNow');
+      if (btnReload) {
+        btnReload.addEventListener('click', function () {
+          window.location.reload();
+        });
+      }
     }
 
     if (!installBtn || isStandalonePwa()) return;

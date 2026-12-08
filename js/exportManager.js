@@ -1214,6 +1214,73 @@
     URL.revokeObjectURL(url);
   }
 
+  function printExecutiveReportPdf(opts) {
+    var title = opts.title || 'SPAC — Relatório Executivo de Monitoramento Costeiro';
+    var subtitle = opts.subtitle || '';
+    var kpis = opts.kpis || [];
+    var sections = opts.sections || [];
+    var nowStr = new Date().toLocaleString('pt-BR');
+
+    var kpiHtml = kpis.map(function (k) {
+      return '<div class="rep-kpi"><div class="rep-kpi-lbl">' + escapeXml(k.label) + '</div><div class="rep-kpi-val">' + escapeXml(k.value) + '</div><div class="rep-kpi-sub">' + escapeXml(k.sub || '') + '</div></div>';
+    }).join('');
+
+    var secHtml = sections.map(function (s) {
+      return '<section class="rep-sec"><h2>' + escapeXml(s.title) + '</h2>' + (s.desc ? '<p class="rep-sec-desc">' + escapeXml(s.desc) + '</p>' : '') + s.html + '</section>';
+    }).join('');
+
+    var html =
+      '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>' + escapeXml(title) + '</title>' +
+      '<style>' +
+        '@page{size:A4 portrait;margin:12mm}' +
+        'body{font-family:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;color:#181c20;margin:0;padding:0;font-size:11.5px;line-height:1.45}' +
+        '.rep-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #006494;padding-bottom:10px;margin-bottom:14px}' +
+        '.rep-head h1{margin:0;font-size:18px;color:#0b1f3a}' +
+        '.rep-head p{margin:3px 0 0;color:#42474e;font-size:12px}' +
+        '.rep-meta{text-align:right;font-size:10.5px;color:#64748b}' +
+        '.rep-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}' +
+        '.rep-kpi{background:#f0f4f9;border-radius:10px;padding:10px 12px;border:1px solid #dce4ee}' +
+        '.rep-kpi-lbl{font-size:9.5px;text-transform:uppercase;font-weight:700;color:#42474e;letter-spacing:0.04em}' +
+        '.rep-kpi-val{font-size:17px;font-weight:700;color:#0b1f3a;margin-top:3px}' +
+        '.rep-kpi-sub{font-size:10px;color:#64748b;margin-top:2px}' +
+        '.rep-sec{margin-bottom:16px;page-break-inside:avoid}' +
+        '.rep-sec h2{font-size:13.5px;color:#006494;margin:0 0 4px;border-bottom:1px solid #e2e9f2;padding-bottom:4px}' +
+        '.rep-sec-desc{margin:0 0 8px;color:#64748b;font-size:10.5px}' +
+        'table{width:100%;border-collapse:collapse;font-size:10px}' +
+        'th,td{border:1px solid #dce4ee;padding:4px 6px;text-align:left}' +
+        'th{background:#f0f4f9;font-weight:700;color:#181c20}' +
+        'svg{max-width:100%;height:auto;display:block;margin:6px auto}' +
+        '.rep-foot{margin-top:16px;padding-top:8px;border-top:1px solid #dce4ee;font-size:9.5px;color:#64748b;display:flex;justify-content:space-between}' +
+      '</style></head><body>' +
+        '<div class="rep-head"><div><h1>' + escapeXml(title) + '</h1><p>' + escapeXml(subtitle) + '</p></div><div class="rep-meta"><strong>SPAC — Monitoramento Costeiro</strong><br>Gerado em ' + escapeXml(nowStr) + '</div></div>' +
+        '<div class="rep-kpis">' + kpiHtml + '</div>' +
+        secHtml +
+        '<div class="rep-foot"><span>SPAC — Sistema de Planejamento de Atividades Costeiras</span><span>Fontes: DHN / Marinha do Brasil &amp; CPTEC/INPE WW3</span></div>' +
+      '</body></html>';
+
+    var win = window.open('', '_blank', 'width=960,height=720');
+    if (win) {
+      win.document.open();
+      win.document.write(html);
+      win.document.close();
+      setTimeout(function () {
+        try { win.focus(); win.print(); } catch (e) {}
+      }, 300);
+      return true;
+    }
+    // Fallback if popup blocked: download printable HTML file
+    var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+    var url = URL.createObjectURL(blob);
+    var a = document.createElement('a');
+    a.href = url;
+    a.download = (opts.filename || 'relatorio_executivo_spac') + '.html';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    return false;
+  }
+
   return {
     buildZipStore: buildZipStore,
     buildCalendarXlsxBytes: buildCalendarXlsxBytes,
@@ -1223,6 +1290,7 @@
     buildAnalyticsXlsxBytes: buildAnalyticsXlsxBytes,
     downloadAnalyticsXlsx: downloadAnalyticsXlsx,
     buildExtremesXlsxBytes: buildExtremesXlsxBytes,
-    downloadExtremesXlsx: downloadExtremesXlsx
+    downloadExtremesXlsx: downloadExtremesXlsx,
+    printExecutiveReportPdf: printExecutiveReportPdf
   };
 }));

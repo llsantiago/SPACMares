@@ -3291,6 +3291,37 @@ textarea {
   border-color: transparent !important;
 }
 
+.pwa-update-banner {
+  position: fixed;
+  left: 50%;
+  bottom: calc(20px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px 10px 18px;
+  border-radius: 14px;
+  background: var(--md-sys-color-inverse-surface);
+  color: var(--md-sys-color-inverse-on-surface);
+  font-size: 13px;
+  font-weight: 500;
+  box-shadow: var(--md-elevation-3);
+  max-width: calc(100vw - 32px);
+}
+
+.pwa-update-btn {
+  background: var(--md-sys-color-primary-container);
+  color: var(--md-sys-color-on-primary-container);
+  border: none;
+  padding: 6px 14px;
+  font-weight: 700;
+}
+
+.obs-map-pin.ww3-fraco { background: #059669; color: #ffffff; }
+.obs-map-pin.ww3-moderado { background: #d97706; color: #ffffff; }
+.obs-map-pin.ww3-forte { background: #dc2626; color: #ffffff; }
+
 /* Print / Ordem de Servico */
 @page {
   size: A4 landscape;

@@ -870,11 +870,149 @@
     };
   }
 
+  /* =====================================================================
+     ASTRONOMIA REAL POR PORTO (SOL + LUA) & SEMAFORO COMBINADO METEO
+     ===================================================================== */
+  var PORT_COORDS = {
+    areia_branca: { lat: -4.825, lon: -37.040 },
+    natal: { lat: -5.767, lon: -35.202 },
+    recife: { lat: -8.057, lon: -34.867 }
+  };
+
+  function computeSunTimes(dateStr, portIdOrCoords) {
+    var coords = (typeof portIdOrCoords === 'string') ? PORT_COORDS[portIdOrCoords] : portIdOrCoords;
+    var lat = (coords && typeof coords.lat === 'number') ? coords.lat : -5.767;
+    var lon = (coords && typeof coords.lon === 'number') ? coords.lon : -35.202;
+
+    var p = parseDateParts(dateStr);
+    var dayOfYear = Math.floor((Date.UTC(p.year, p.month - 1, p.day) - Date.UTC(p.year, 0, 0)) / 86400000);
+    var rad = Math.PI / 180;
+
+    // NOAA simplified solar declination & equation of time
+    var gamma = (2 * Math.PI / 365) * (dayOfYear - 1);
+    var eqTime = 229.18 * (
+      0.000075 +
+      0.001868 * Math.cos(gamma) - 0.032077 * Math.sin(gamma) -
+      0.014615 * Math.cos(2 * gamma) - 0.040849 * Math.sin(2 * gamma)
+    );
+    var decl = 0.006918 - 0.399912 * Math.cos(gamma) + 0.070257 * Math.sin(gamma) -
+      0.006758 * Math.cos(2 * gamma) + 0.000907 * Math.sin(2 * gamma) -
+      0.002697 * Math.cos(3 * gamma) + 0.00148 * Math.sin(3 * gamma);
+
+    var zenith = 90.833 * rad;
+    var cosH = (Math.cos(zenith) / (Math.cos(lat * rad) * Math.cos(decl))) - Math.tan(lat * rad) * Math.tan(decl);
+    cosH = Math.max(-1, Math.min(1, cosH));
+    var haDeg = Math.acos(cosH) / rad;
+
+    var tzOffsetMin = -180; // UTC-03 (Brasilia / RN / PE)
+    var solarNoonMin = 720 - 4 * lon - eqTime + tzOffsetMin;
+    var sunriseMin = Math.round(solarNoonMin - haDeg * 4);
+    var sunsetMin = Math.round(solarNoonMin + haDeg * 4);
+
+    return {
+      sunriseMin: sunriseMin,
+      sunsetMin: sunsetMin,
+      sunriseStr: minutesToTime(sunriseMin),
+      sunsetStr: minutesToTime(sunsetMin),
+      dayLengthMin: sunsetMin - sunriseMin
+    };
+  }
+
+  function computeMoonPhase(dateStr) {
+    var p = parseDateParts(dateStr);
+    // Midday UTC-03 = 15:00 UTC
+    var ms = Date.UTC(p.year, p.month - 1, p.day, 15, 0, 0);
+    var epochNewMoon = Date.UTC(2000, 0, 6, 18, 14, 0);
+    var synodic = 29.53058867;
+    var diffDays = (ms - epochNewMoon) / 86400000;
+    var age = ((diffDays % synodic) + synodic) % synodic;
+    var phase = age / synodic; // 0..1
+    var illum = Math.round(((1 - Math.cos(phase * 2 * Math.PI)) / 2) * 100);
+
+    var name = 'Nova';
+    var icon = '🌑';
+    if (phase < 0.03 || phase >= 0.97) { name = 'Lua Nova'; icon = '🌑'; }
+    else if (phase < 0.22) { name = 'Crescente Côncava'; icon = '🌒'; }
+    else if (phase < 0.28) { name = 'Quarto Crescente'; icon = '🌓'; }
+    else if (phase < 0.47) { name = 'Crescente Gibosa'; icon = '🌔'; }
+    else if (phase < 0.53) { name = 'Lua Cheia'; icon = '🌕'; }
+    else if (phase < 0.72) { name = 'Minguante Gibosa'; icon = '🌖'; }
+    else if (phase < 0.78) { name = 'Quarto Minguante'; icon = '🌗'; }
+    else { name = 'Minguante Côncava'; icon = '🌘'; }
+
+    var majorPhase = null;
+    if (age < 0.55 || age > synodic - 0.55) majorPhase = 'nova';
+    else if (Math.abs(age - synodic * 0.25) < 0.55) majorPhase = 'crescente';
+    else if (Math.abs(age - synodic * 0.50) < 0.55) majorPhase = 'cheia';
+    else if (Math.abs(age - synodic * 0.75) < 0.55) majorPhase = 'minguante';
+
+    return {
+      phase: phase,
+      ageDays: Number(age.toFixed(1)),
+      illuminationPct: illum,
+      name: name,
+      icon: icon,
+      majorPhase: majorPhase
+    };
+  }
+
+  function evaluateActivityWithMeteo(activity, portIndex, meteoDay) {
+    var base = evaluateActivity(activity, portIndex);
+    var c = activity && activity.criteria ? activity.criteria : {};
+    var maxHs = (c.maxHs !== '' && c.maxHs != null && !isNaN(Number(c.maxHs))) ? Number(c.maxHs) : null;
+    var maxWind = (c.maxWind !== '' && c.maxWind != null && !isNaN(Number(c.maxWind))) ? Number(c.maxWind) : null;
+
+    if (maxHs === null && maxWind === null) {
+      base.meteoCheck = { checked: false, available: Boolean(meteoDay), ok: true, note: '' };
+      return base;
+    }
+
+    if (!meteoDay) {
+      base.meteoCheck = { checked: true, available: false, ok: true, note: 'Onda/vento sem previsão para esta data' };
+      base.summary = base.summary + ' • Onda/vento sem previsão para esta data';
+      return base;
+    }
+
+    var startMin = timeToMinutes(activity.startTime || '08:00');
+    var endMin = timeToMinutes(activity.endTime || '11:00');
+    var peakHs = null;
+    var peakWind = null;
+    var slots = meteoDay.slots || [];
+    for (var i = 0; i < slots.length; i++) {
+      var sMin = timeToMinutes(slots[i].time);
+      if (sMin + 180 >= startMin && sMin <= endMin) {
+        if (slots[i].hs != null && (peakHs === null || slots[i].hs > peakHs)) peakHs = slots[i].hs;
+        if (slots[i].wind != null && (peakWind === null || slots[i].wind > peakWind)) peakWind = slots[i].wind;
+      }
+    }
+    if (peakHs === null && meteoDay.hsMax != null) peakHs = meteoDay.hsMax;
+    if (peakWind === null && meteoDay.windMax != null) peakWind = meteoDay.windMax;
+
+    var fails = [];
+    if (maxHs !== null && peakHs !== null && peakHs > maxHs) {
+      fails.push('Hs ' + peakHs.toFixed(2) + ' m > ' + maxHs.toFixed(2) + ' m');
+    }
+    if (maxWind !== null && peakWind !== null && peakWind > maxWind) {
+      fails.push('Vento ' + peakWind.toFixed(0) + ' km/h > ' + maxWind.toFixed(0) + ' km/h');
+    }
+
+    if (fails.length) {
+      base.status = 'conflict';
+      base.statusLabel = 'Conflito';
+      base.summary = 'Restrição meteo-oceanográfica: ' + fails.join(' • ') + ' | ' + base.summary;
+      base.meteoCheck = { checked: true, available: true, ok: false, hsMax: peakHs, windMax: peakWind, note: fails.join(' • ') };
+    } else {
+      base.meteoCheck = { checked: true, available: true, ok: true, hsMax: peakHs, windMax: peakWind, note: 'Onda/vento dentro dos limites' };
+    }
+    return base;
+  }
+
   return {
     MONTH_NAMES_PT: MONTH_NAMES_PT,
     WEEKDAYS_PT: WEEKDAYS_PT,
     DAYLIGHT_START_MIN: DAYLIGHT_START_MIN,
     DAYLIGHT_END_MIN: DAYLIGHT_END_MIN,
+    PORT_COORDS: PORT_COORDS,
     ACTIVITY_PRESETS: ACTIVITY_PRESETS,
     isLeapYear: isLeapYear,
     daysInMonth: daysInMonth,
@@ -894,6 +1032,9 @@
     normalizeCriteria: normalizeCriteria,
     checkSample: checkSample,
     evaluateActivity: evaluateActivity,
+    evaluateActivityWithMeteo: evaluateActivityWithMeteo,
+    computeSunTimes: computeSunTimes,
+    computeMoonPhase: computeMoonPhase,
     findOperationalWindows: findOperationalWindows,
     suggestBestSlotForDay: suggestBestSlotForDay,
     pickSubSlotInWindow: pickSubSlotInWindow
