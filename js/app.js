@@ -2752,87 +2752,6 @@
     if (gLink) {
       gLink.href = 'https://www.google.com/maps/dir/' + pts.portLat + ',' + pts.portLon + '/' + pts.ww3Lat + ',' + pts.ww3Lon;
     }
-    updateGeoJsonIoLink();
-
-    // If "Todos WW3 (GeoJSON)" mode is active, render all 4 WW3 stations with Hs color & direction
-    if (obsMapState.allWw3Mode) {
-      var allHtml = '';
-      var ids = Object.keys(METEO_BY_PORT);
-      for (var mIdx = 0; mIdx < ids.length; mIdx++) {
-        var mp = METEO_BY_PORT[ids[mIdx]];
-        if (!mp || mp.ww3Lat == null || mp.ww3Lon == null) continue;
-        var mDay = getMergedDayMeteo(mp.id, state.date);
-        var dObj = mDay ? mDay.day : null;
-        var hsVal = dObj && dObj.hsMax != null ? dObj.hsMax : null;
-        var ag = dObj && dObj.agitation ? dObj.agitation.toLowerCase() : '';
-        var cls = ag.indexOf('forte') !== -1 ? 'ww3-forte' : (ag.indexOf('moderado') !== -1 ? 'ww3-moderado' : 'ww3-fraco');
-        var wp = latLonToWorldPx(mp.ww3Lat, mp.ww3Lon, z);
-        var wx = wp.x - topLeftX;
-        var wy = wp.y - topLeftY;
-        var lbl = (mp.shortName || mp.id).split(' ')[0] + (hsVal != null ? ' • ' + hsVal.toFixed(2) + 'm ' + (dObj.waveDirDom || '') : '');
-        allHtml +=
-          '<div class="obs-map-marker ww3" style="left:' + wx.toFixed(1) + 'px;top:' + wy.toFixed(1) + 'px">' +
-            '<div class="obs-map-pin ' + cls + '">🌊 ' + escapeHtml(lbl) + '</div>' +
-            '<div class="obs-map-stem"></div><div class="obs-map-dot"></div>' +
-          '</div>';
-      }
-      markersEl.innerHTML = allHtml;
-      svgEl.innerHTML = '';
-    }
-  }
-
-  function buildWw3GeoJson(dateStr) {
-    var features = [];
-    var ids = Object.keys(METEO_BY_PORT);
-    for (var i = 0; i < ids.length; i++) {
-      var mp = METEO_BY_PORT[ids[i]];
-      if (!mp) continue;
-      var mDay = getMergedDayMeteo(mp.id, dateStr);
-      var d = mDay ? mDay.day : null;
-      var hs = d && d.hsMax != null ? Number(d.hsMax.toFixed(2)) : null;
-      var ag = d && d.agitation ? d.agitation : '-';
-      var color = ag === 'Forte' ? '#dc2626' : (ag === 'Moderado' ? '#d97706' : '#059669');
-      // Port / Beach reference point
-      features.push({
-        type: 'Feature',
-        properties: { tipo: 'Porto / Praia', nome: mp.shortName, id: mp.id, 'marker-color': '#0b1f3a', 'marker-symbol': 'harbor' },
-        geometry: { type: 'Point', coordinates: [mp.lon, mp.lat] }
-      });
-      // WW3 Grid Point with daily wave/wind properties
-      if (mp.ww3Lat != null && mp.ww3Lon != null) {
-        var distKm = Number(haversineKm(mp.lat, mp.lon, mp.ww3Lat, mp.ww3Lon).toFixed(1));
-        features.push({
-          type: 'Feature',
-          properties: {
-            tipo: 'Ponto Grade WW3 (0.25°)',
-            estacao: mp.shortName,
-            data: dateStr,
-            hs_max_m: hs,
-            tp_med_s: d && d.tpMean != null ? Number(d.tpMean.toFixed(1)) : null,
-            dir_onda: d ? d.waveDirDom : '-',
-            vento_max_kmh: d && d.windMax != null ? Number(d.windMax.toFixed(1)) : null,
-            agitacao: ag,
-            distancia_km: distKm,
-            'marker-color': color,
-            'marker-symbol': 'water'
-          },
-          geometry: { type: 'Point', coordinates: [mp.ww3Lon, mp.ww3Lat] }
-        });
-        features.push({
-          type: 'Feature',
-          properties: { tipo: 'Ligação Porto-WW3', estacao: mp.shortName, distancia_km: distKm, stroke: '#006494', 'stroke-width': 2 },
-          geometry: { type: 'LineString', coordinates: [[mp.lon, mp.lat], [mp.ww3Lon, mp.ww3Lat]] }
-        });
-      }
-    }
-    return { type: 'FeatureCollection', features: features };
-  }
-
-  function updateGeoJsonIoLink() {
-    var link = document.getElementById('btnObsMapOpenGeoJsonIo');
-    if (!link) return;
-    var fc = buildWw3GeoJson(state.date);
-    link.href = 'https://geojson.io/#data=data:application/json,' + encodeURIComponent(JSON.stringify(fc));
   }
 
   function drawObsMapSvgOverlay(svgEl, W, H, topLeftX, topLeftY, z, pts, showGrid) {
@@ -2970,37 +2889,6 @@
 
     var btnOsm = document.getElementById('btnObsMapLayerOsm');
     var btnSat = document.getElementById('btnObsMapLayerSat');
-    var btnAllWw3 = document.getElementById('btnObsMapAllWw3');
-    var btnExpGeo = document.getElementById('btnObsMapExportGeoJson');
-    if (btnAllWw3) {
-      btnAllWw3.addEventListener('click', function () {
-        obsMapState.allWw3Mode = !obsMapState.allWw3Mode;
-        btnAllWw3.classList.toggle('active', obsMapState.allWw3Mode);
-        if (obsMapState.allWw3Mode) {
-          obsMapState.centerLat = -6.35;
-          obsMapState.centerLon = -35.6;
-          obsMapState.zoom = 7;
-        } else {
-          fitObsMapToPort(obsMapState.portId);
-        }
-        renderObsMap();
-      });
-    }
-    if (btnExpGeo) {
-      btnExpGeo.addEventListener('click', function () {
-        var fc = buildWw3GeoJson(state.date);
-        var blob = new Blob([JSON.stringify(fc, null, 2)], { type: 'application/geo+json;charset=utf-8' });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement('a');
-        a.href = url;
-        a.download = 'spac_ww3_' + state.date + '.geojson';
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        URL.revokeObjectURL(url);
-        showToast('Camada GeoJSON (.geojson) exportada!');
-      });
-    }
     if (btnOsm && btnSat) {
       btnOsm.addEventListener('click', function () {
         obsMapState.layer = 'osm';

@@ -1075,7 +1075,6 @@
             <div class="obs-map-layer-group" role="group" aria-label="Camada do mapa">
               <button type="button" class="btn btn-outline btn-sm active" id="btnObsMapLayerOsm">Mapa</button>
               <button type="button" class="btn btn-outline btn-sm" id="btnObsMapLayerSat">Satélite</button>
-              <button type="button" class="btn btn-outline btn-sm" id="btnObsMapAllWw3" title="Visualizar todos os pontos WW3 com Hs e direção de onda (GeoJSON)">🌊 Todos WW3</button>
             </div>
           </div>
           <div class="obs-map-toolbar-right">
@@ -1094,12 +1093,8 @@
 
         <div class="obs-map-info-grid" id="obsMapInfoGrid"></div>
       </div>
-      <div class="modal-footer" style="justify-content:space-between;flex-wrap:wrap;gap:8px">
-        <div style="display:flex;gap:8px;flex-wrap:wrap">
-          <button type="button" class="btn btn-outline btn-sm" id="btnObsMapExportGeoJson" title="Baixar camada GeoJSON (.geojson) para QGIS / geojson.io">⬇ .geojson</button>
-          <a class="btn btn-outline btn-sm" id="btnObsMapOpenGeoJsonIo" href="https://geojson.io/" target="_blank" rel="noopener noreferrer" title="Abrir camada WW3 diretamente no geojson.io">↗ geojson.io</a>
-          <a class="btn btn-outline btn-sm" id="btnObsMapGoogleLink" href="#" target="_blank" rel="noopener noreferrer">↗ Google Maps</a>
-        </div>
+      <div class="modal-footer">
+        <a class="btn btn-outline btn-sm" id="btnObsMapGoogleLink" href="#" target="_blank" rel="noopener noreferrer">↗ Abrir no Google Maps</a>
         <button type="button" class="btn btn-primary btn-sm" id="btnDoneObsMapModal">Fechar</button>
       </div>
     </div>

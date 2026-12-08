@@ -3318,10 +3318,6 @@ textarea {
   font-weight: 700;
 }
 
-.obs-map-pin.ww3-fraco { background: #059669; color: #ffffff; }
-.obs-map-pin.ww3-moderado { background: #d97706; color: #ffffff; }
-.obs-map-pin.ww3-forte { background: #dc2626; color: #ffffff; }
-
 /* Print / Ordem de Servico */
 @page {
   size: A4 landscape;
