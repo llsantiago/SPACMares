@@ -1744,8 +1744,6 @@ textarea.text-input {
 }
 
 #meteoSlotsContainer {
-  max-height: 360px;
-  overflow-y: auto;
   overflow-x: auto;
 }
 

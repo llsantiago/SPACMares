@@ -1250,6 +1250,11 @@
         'th,td{border:1px solid #dce4ee;padding:4px 6px;text-align:left}' +
         'th{background:#f0f4f9;font-weight:700;color:#181c20}' +
         'svg{max-width:100%;height:auto;display:block;margin:6px auto}' +
+        '.rep-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}' +
+        '.rep-rose-card{border:1px solid #dce4ee;border-radius:8px;padding:8px 10px;background:#fafcff;page-break-inside:avoid}' +
+        '.rep-rose-title{font-size:11px;font-weight:700;color:#0b1f3a;margin:0 0 2px;text-align:center}' +
+        '.rep-rose-sub{font-size:9.5px;color:#64748b;margin:0 0 4px;text-align:center}' +
+        '.rep-rose-empty{text-align:center;color:#94a3b8;font-size:10px;padding:28px 8px}' +
         '.rep-foot{margin-top:16px;padding-top:8px;border-top:1px solid #dce4ee;font-size:9.5px;color:#64748b;display:flex;justify-content:space-between}' +
       '</style></head><body>' +
         '<div class="rep-head"><div><h1>' + escapeXml(title) + '</h1><p>' + escapeXml(subtitle) + '</p></div><div class="rep-meta"><strong>SPAC — Monitoramento Costeiro</strong><br>Gerado em ' + escapeXml(nowStr) + '</div></div>' +
@@ -1258,27 +1263,53 @@
         '<div class="rep-foot"><span>SPAC — Sistema de Planejamento de Atividades Costeiras</span><span>Fontes: DHN / Marinha do Brasil &amp; CPTEC/INPE WW3</span></div>' +
       '</body></html>';
 
-    var win = window.open('', '_blank', 'width=960,height=720');
-    if (win) {
-      win.document.open();
-      win.document.write(html);
-      win.document.close();
+    // Hidden iframe printing (avoids popup blockers and works in PWA standalone mode)
+    try {
+      var prevFrame = document.getElementById('spacPdfPrintIframe');
+      if (prevFrame && prevFrame.parentNode) prevFrame.parentNode.removeChild(prevFrame);
+      var iframe = document.createElement('iframe');
+      iframe.id = 'spacPdfPrintIframe';
+      iframe.style.position = 'fixed';
+      iframe.style.right = '0';
+      iframe.style.bottom = '0';
+      iframe.style.width = '0';
+      iframe.style.height = '0';
+      iframe.style.border = '0';
+      iframe.style.visibility = 'hidden';
+      document.body.appendChild(iframe);
+      var doc = iframe.contentWindow.document;
+      doc.open();
+      doc.write(html);
+      doc.close();
       setTimeout(function () {
-        try { win.focus(); win.print(); } catch (e) {}
-      }, 300);
+        try {
+          iframe.contentWindow.focus();
+          iframe.contentWindow.print();
+        } catch (err) {
+          var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
+          var url = URL.createObjectURL(blob);
+          var a = document.createElement('a');
+          a.href = url;
+          a.download = (opts.filename || 'relatorio_executivo_spac') + '.html';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(url);
+        }
+      }, 250);
       return true;
+    } catch (e) {
+      var blob2 = new Blob([html], { type: 'text/html;charset=utf-8' });
+      var url2 = URL.createObjectURL(blob2);
+      var a2 = document.createElement('a');
+      a2.href = url2;
+      a2.download = (opts.filename || 'relatorio_executivo_spac') + '.html';
+      document.body.appendChild(a2);
+      a2.click();
+      document.body.removeChild(a2);
+      URL.revokeObjectURL(url2);
+      return false;
     }
-    // Fallback if popup blocked: download printable HTML file
-    var blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-    var url = URL.createObjectURL(blob);
-    var a = document.createElement('a');
-    a.href = url;
-    a.download = (opts.filename || 'relatorio_executivo_spac') + '.html';
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
-    return false;
   }
 
   /* =====================================================================

@@ -2319,8 +2319,14 @@
     var windRose = AE.computeRoseData(records, 'wind');
     var matrix = AE.computeHsTpMatrix(records);
 
+    var portDefExt = (AE.DEFAULT_EXTREME_THRESHOLDS_BY_PORT && AE.DEFAULT_EXTREME_THRESHOLDS_BY_PORT[state.portId]) || { hsMin: 2.0 };
+    var anExtHsEl = document.getElementById('anExtHsMin');
+    if (anExtHsEl && anExtHsEl.getAttribute('data-synced-port') !== state.portId) {
+      anExtHsEl.value = String(portDefExt.hsMin);
+      anExtHsEl.setAttribute('data-synced-port', state.portId);
+    }
     var extThresholds = {
-      hsMin: parseFloat(document.getElementById('anExtHsMin').value) || 2.0,
+      hsMin: parseFloat(anExtHsEl ? anExtHsEl.value : '') || portDefExt.hsMin,
       tideMode: document.getElementById('anExtTideMode').value
     };
     var extremes = AE.detectExtremeEvents(records, extThresholds);
@@ -2340,6 +2346,7 @@
     lastAnalyticsBundle = {
       portName: pIdx.port.shortName,
       periodLabel: TE.formatDateBr(startDate) + ' a ' + TE.formatDateBr(endDate),
+      records: records,
       stats: stats,
       matrix: matrix,
       extremes: extremes,
@@ -2503,6 +2510,35 @@
     showToast('Análise de monitoramento exportada em Excel (.xlsx)!');
   }
 
+  function buildQuarterlyRosesHtml(records, kind) {
+    if (!AE || !CR || !records || !records.length) return '';
+    var quarters = [
+      { id: 'Q1', label: '1º Trimestre (Jan–Mar • Verão)', months: ['01', '02', '03'] },
+      { id: 'Q2', label: '2º Trimestre (Abr–Jun • Outono)', months: ['04', '05', '06'] },
+      { id: 'Q3', label: '3º Trimestre (Jul–Set • Inverno)', months: ['07', '08', '09'] },
+      { id: 'Q4', label: '4º Trimestre (Out–Dez • Primavera)', months: ['10', '11', '12'] }
+    ];
+    var cards = quarters.map(function (q) {
+      var qRecs = records.filter(function (r) {
+        return r.date && q.months.indexOf(r.date.slice(5, 7)) !== -1;
+      });
+      if (!qRecs.length) {
+        return '<div class="rep-rose-card"><div class="rep-rose-title">' + escapeHtml(q.label) + '</div><div class="rep-rose-empty">Sem registros no período selecionado</div></div>';
+      }
+      var roseData = AE.computeRoseData(qRecs, kind);
+      var tmp = document.createElement('div');
+      CR.renderPolarRoseChart(tmp, roseData);
+      return (
+        '<div class="rep-rose-card">' +
+          '<div class="rep-rose-title">' + escapeHtml(q.label) + '</div>' +
+          '<div class="rep-rose-sub">N = ' + roseData.totalSamples + ' registros 3h (' + qRecs.length + ' dias)</div>' +
+          tmp.innerHTML +
+        '</div>'
+      );
+    }).join('');
+    return '<div class="rep-grid-2">' + cards + '</div>';
+  }
+
   function exportAnalyticsPdf() {
     if (!EM || !lastAnalyticsBundle) {
       showToast('Sem dados analíticos para gerar PDF.');
@@ -2510,11 +2546,22 @@
     }
     var st = lastAnalyticsBundle.stats;
     var op = lastAnalyticsBundle.operability;
+    var recs = lastAnalyticsBundle.records || [];
     var tsSvg = document.getElementById('anTimeSeriesContainer') ? document.getElementById('anTimeSeriesContainer').innerHTML : '';
     var opSvg = document.getElementById('anOpChartContainer') ? document.getElementById('anOpChartContainer').innerHTML : '';
     var tblHtml = document.getElementById('anMonthlyStatsTable') ? document.getElementById('anMonthlyStatsTable').outerHTML : '';
+    var waveRoseSvg = document.getElementById('anWaveRoseContainer') ? document.getElementById('anWaveRoseContainer').innerHTML : '';
+    var windRoseSvg = document.getElementById('anWindRoseContainer') ? document.getElementById('anWindRoseContainer').innerHTML : '';
+    var annualRosesHtml =
+      '<div class="rep-grid-2">' +
+        '<div class="rep-rose-card"><div class="rep-rose-title">Rosa de Ondas (Hs) — Período Completo</div>' + waveRoseSvg + '</div>' +
+        '<div class="rep-rose-card"><div class="rep-rose-title">Rosa dos Ventos — Período Completo</div>' + windRoseSvg + '</div>' +
+      '</div>';
+    var qWaveHtml = buildQuarterlyRosesHtml(recs, 'wave');
+    var qWindHtml = buildQuarterlyRosesHtml(recs, 'wind');
+
     EM.printExecutiveReportPdf({
-      title: 'Relatório Executivo — Monitoramento Costeiro',
+      title: 'Relatório Executivo — Análise de Dados Costeiros',
       subtitle: lastAnalyticsBundle.portName + ' • ' + lastAnalyticsBundle.periodLabel,
       filename: 'relatorio_analise_' + state.portId + '_2026',
       kpis: [
@@ -2525,6 +2572,9 @@
       ],
       sections: [
         { title: 'Série Temporal (Hs, Vento, Tp, Maré)', html: tsSvg },
+        { title: 'Rosa de Ondas e Rosa dos Ventos — Período Completo', html: annualRosesHtml },
+        { title: 'Sazonalidade Trimestral — Rosa de Ondas (Q1 a Q4)', desc: 'Distribuição direcional de Hs por trimestre para caracterização da sazonalidade costeira', html: qWaveHtml },
+        { title: 'Sazonalidade Trimestral — Rosa dos Ventos (Q1 a Q4)', desc: 'Distribuição direcional da velocidade do vento por trimestre (alísios de NE/E/SE)', html: qWindHtml },
         { title: 'Curva de Operabilidade & Inoperabilidade', desc: lastAnalyticsBundle.operabilityLabel, html: opSvg },
         { title: 'Estatísticas Mensais & Percentis', html: tblHtml }
       ]
