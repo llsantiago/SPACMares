@@ -1222,15 +1222,15 @@
     var nowStr = new Date().toLocaleString('pt-BR');
 
     var kpiHtml = kpis.map(function (k) {
-      return '<div class="rep-kpi"><div class="rep-kpi-lbl">' + escapeXml(k.label) + '</div><div class="rep-kpi-val">' + escapeXml(k.value) + '</div><div class="rep-kpi-sub">' + escapeXml(k.sub || '') + '</div></div>';
+      return '<div class="rep-kpi"><div class="rep-kpi-lbl">' + htmlEscape(k.label) + '</div><div class="rep-kpi-val">' + htmlEscape(k.value) + '</div><div class="rep-kpi-sub">' + htmlEscape(k.sub || '') + '</div></div>';
     }).join('');
 
     var secHtml = sections.map(function (s) {
-      return '<section class="rep-sec"><h2>' + escapeXml(s.title) + '</h2>' + (s.desc ? '<p class="rep-sec-desc">' + escapeXml(s.desc) + '</p>' : '') + s.html + '</section>';
+      return '<section class="rep-sec"><h2>' + htmlEscape(s.title) + '</h2>' + (s.desc ? '<p class="rep-sec-desc">' + htmlEscape(s.desc) + '</p>' : '') + s.html + '</section>';
     }).join('');
 
     var html =
-      '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>' + escapeXml(title) + '</title>' +
+      '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>' + htmlEscape(title) + '</title>' +
       '<style>' +
         '@page{size:A4 portrait;margin:12mm}' +
         'body{font-family:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;color:#181c20;margin:0;padding:0;font-size:11.5px;line-height:1.45}' +
@@ -1257,7 +1257,7 @@
         '.rep-rose-empty{text-align:center;color:#94a3b8;font-size:10px;padding:28px 8px}' +
         '.rep-foot{margin-top:16px;padding-top:8px;border-top:1px solid #dce4ee;font-size:9.5px;color:#64748b;display:flex;justify-content:space-between}' +
       '</style></head><body>' +
-        '<div class="rep-head"><div><h1>' + escapeXml(title) + '</h1><p>' + escapeXml(subtitle) + '</p></div><div class="rep-meta"><strong>SPAC — Monitoramento Costeiro</strong><br>Gerado em ' + escapeXml(nowStr) + '</div></div>' +
+        '<div class="rep-head"><div><h1>' + htmlEscape(title) + '</h1><p>' + htmlEscape(subtitle) + '</p></div><div class="rep-meta"><strong>SPAC — Monitoramento Costeiro</strong><br>Gerado em ' + htmlEscape(nowStr) + '</div></div>' +
         '<div class="rep-kpis">' + kpiHtml + '</div>' +
         secHtml +
         '<div class="rep-foot"><span>SPAC — Sistema de Planejamento de Atividades Costeiras</span><span>Fontes: DHN / Marinha do Brasil &amp; CPTEC/INPE WW3</span></div>' +
