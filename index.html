@@ -679,20 +679,16 @@
           <div class="card">
             <div class="card-header card-header-wrap">
               <div>
-                <h2 class="card-title">Detector de Eventos Extremos / Risco de Ressaca</h2>
-                <p class="card-desc">Identifica coincidências de onda alta com maré de sizígia ou preamar elevada</p>
+                <h2 class="card-title">Detector de Eventos Extremos</h2>
+                <p class="card-desc">Classificação multi-fenômeno (Ressaca, Swell, Vento/Rajada, Chuva e Maré Extrema) com os limiares calibrados do porto</p>
               </div>
-              <div class="toolbar-actions">
-                <label class="checkbox-label text-sm" style="margin-right:4px" title="Exibe todas as condições da aba Eventos Extremos: Ressaca, Swell, Vento/Rajada, Chuva e Maré Extrema">
-                  <input type="checkbox" id="anExtMultiHazard">
-                  <span>Todos os fenômenos</span>
-                </label>
-                <label class="text-sm text-muted" for="anExtHsMin">Hs ≥ (m):</label>
-                <input type="number" id="anExtHsMin" step="0.1" min="0.5" max="6" value="2.0" class="text-input input-xs">
-                <select id="anExtTideMode" class="select-input select-sm">
-                  <option value="sizigia" selected>Somente Sizígia</option>
-                  <option value="any">Qualquer maré</option>
-                </select>
+              <div class="toolbar-actions" style="flex-wrap:wrap;gap:6px">
+                <span class="inline-field"><label class="text-sm text-muted" for="anExtHsMin">Hs ≥ (m):</label><input type="number" id="anExtHsMin" step="0.05" min="0.5" max="6" value="2.15" class="text-input input-xs"></span>
+                <span class="inline-field"><label class="text-sm text-muted" for="anExtTpMin">Tp ≥ (s):</label><input type="number" id="anExtTpMin" step="0.5" min="5" max="25" value="13.5" class="text-input input-xs"></span>
+                <span class="inline-field"><label class="text-sm text-muted" for="anExtWindMin">Vento ≥ (km/h):</label><input type="number" id="anExtWindMin" step="1" min="10" max="100" value="30" class="text-input input-xs"></span>
+                <span class="inline-field"><label class="text-sm text-muted" for="anExtGustMin">Rajada ≥ (km/h):</label><input type="number" id="anExtGustMin" step="1" min="20" max="150" value="62" class="text-input input-xs"></span>
+                <span class="inline-field"><label class="text-sm text-muted" for="anExtRainMin">Chuva ≥ (mm):</label><input type="number" id="anExtRainMin" step="1" min="5" max="200" value="30" class="text-input input-xs"></span>
+                <span class="inline-field"><label class="text-sm text-muted" for="anExtTideMin">PM ≥ (m):</label><input type="number" id="anExtTideMin" step="0.05" min="1" max="5" value="2.55" class="text-input input-xs"></span>
               </div>
             </div>
             <div class="card-body table-responsive" id="anExtremesContainer"></div>
