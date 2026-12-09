@@ -3868,14 +3868,21 @@
     }
   }
 
+  function syncPlanLastExecution(planId) {
+    var pl = monitoringData.plans.find(function (p) { return p.id === planId; });
+    if (!pl) return;
+    var dates = monitoringData.history
+      .filter(function (h) { return h.planId === planId && h.date; })
+      .map(function (h) { return h.date; })
+      .sort();
+    pl.lastExecutionDate = dates.length ? dates[dates.length - 1] : '';
+  }
+
   function recordPlanExecution(planId, execDate, notes) {
     var pl = monitoringData.plans.find(function (p) { return p.id === planId; });
     if (!pl) return;
     var b = monitoringData.beaches.find(function (x) { return x.id === pl.beachId; });
     var dStr = execDate || getDefaultDate();
-    if (!pl.lastExecutionDate || dStr >= pl.lastExecutionDate) {
-      pl.lastExecutionDate = dStr;
-    }
     monitoringData.history.push({
       id: 'hist_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
       planId: pl.id,
@@ -3885,6 +3892,7 @@
       date: dStr,
       notes: notes || 'Campanha registrada'
     });
+    syncPlanLastExecution(pl.id);
     saveMonitoringData();
     updateMonitoringSidebarBadge();
   }
@@ -4025,9 +4033,7 @@
       });
       beachesEl.querySelectorAll('[data-mon-done]').forEach(function (b) {
         b.addEventListener('click', function () {
-          recordPlanExecution(this.getAttribute('data-mon-done'), getDefaultDate(), 'Registrado manualmente');
-          renderMonitoringView();
-          showToast('Campanha registrada e próximo ciclo atualizado!');
+          openCampaignModal(this.getAttribute('data-mon-done'), null);
         });
       });
       beachesEl.querySelectorAll('[data-mon-edit-plan]').forEach(function (b) {
@@ -4078,6 +4084,83 @@
       schEl.querySelectorAll('[data-mon-sched-row]').forEach(function (b) {
         b.addEventListener('click', function () { schedulePlanToOs(this.getAttribute('data-mon-sched-row')); });
       });
+    }
+
+    // 4. Campaign History Table (consult, edit, delete)
+    var histFilterEl = document.getElementById('monHistoryBeachFilter');
+    if (histFilterEl) {
+      var prevFilter = histFilterEl.value || 'all';
+      histFilterEl.innerHTML = '<option value="all">Todas as praias</option>' +
+        monitoringData.beaches.map(function (b) {
+          return '<option value="' + escapeHtml(b.id) + '">' + escapeHtml(b.name) + '</option>';
+        }).join('');
+      if (prevFilter === 'all' || monitoringData.beaches.some(function (b) { return b.id === prevFilter; })) {
+        histFilterEl.value = prevFilter;
+      } else {
+        histFilterEl.value = 'all';
+      }
+    }
+
+    var histEl = document.getElementById('monHistoryContainer');
+    if (histEl) {
+      var activeBeachFilter = histFilterEl ? histFilterEl.value : 'all';
+      var histList = monitoringData.history.filter(function (h) {
+        return activeBeachFilter === 'all' || h.beachId === activeBeachFilter;
+      }).slice().sort(function (a, b) {
+        if (a.date !== b.date) return a.date < b.date ? 1 : -1;
+        return (a.id < b.id) ? 1 : -1;
+      });
+
+      if (!histList.length) {
+        histEl.innerHTML = '<div class="empty-state">Nenhuma campanha registrada até o momento.</div>';
+      } else {
+        var hRows = histList.map(function (h) {
+          var bObj = monitoringData.beaches.find(function (x) { return x.id === h.beachId; });
+          var pObj = monitoringData.plans.find(function (x) { return x.id === h.planId; });
+          var bName = bObj ? bObj.name : (h.beachName || '—');
+          var pTitle = pObj ? pObj.title : (h.planTitle || '—');
+          return (
+            '<tr>' +
+              '<td class="mono"><strong>' + TE.formatDateBr(h.date) + '</strong></td>' +
+              '<td>' + escapeHtml(bName) + '</td>' +
+              '<td>' + escapeHtml(pTitle) + '</td>' +
+              '<td>' + escapeHtml(h.notes || '—') + '</td>' +
+              '<td>' +
+                '<div class="toolbar-actions" style="gap:6px">' +
+                  '<button type="button" class="btn btn-outline btn-xs" data-mon-edit-hist="' + escapeHtml(h.id) + '">Editar</button>' +
+                  '<button type="button" class="btn btn-outline btn-xs" data-mon-del-hist="' + escapeHtml(h.id) + '">Excluir</button>' +
+                '</div>' +
+              '</td>' +
+            '</tr>'
+          );
+        }).join('');
+        histEl.innerHTML =
+          '<table class="data-table"><thead><tr>' +
+            '<th>Data</th><th>Praia</th><th>Atividade / Plano</th><th>Observações</th><th>Ações</th>' +
+          '</tr></thead><tbody>' + hRows + '</tbody></table>';
+
+        histEl.querySelectorAll('[data-mon-edit-hist]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var hid = this.getAttribute('data-mon-edit-hist');
+            var h = monitoringData.history.find(function (x) { return x.id === hid; });
+            if (h) openCampaignModal(h.planId, h.id);
+          });
+        });
+        histEl.querySelectorAll('[data-mon-del-hist]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var hid = this.getAttribute('data-mon-del-hist');
+            var h = monitoringData.history.find(function (x) { return x.id === hid; });
+            if (!h) return;
+            if (!confirm('Excluir o registro desta campanha (' + TE.formatDateBr(h.date) + ')? O próximo vencimento do plano será recalculado.')) return;
+            monitoringData.history = monitoringData.history.filter(function (x) { return x.id !== hid; });
+            syncPlanLastExecution(h.planId);
+            saveMonitoringData();
+            updateMonitoringSidebarBadge();
+            renderMonitoringView();
+            showToast('Registro de campanha excluído e vencimento atualizado.');
+          });
+        });
+      }
     }
   }
 
@@ -4147,6 +4230,32 @@
 
   function closePlanModal() {
     var modal = document.getElementById('planModal');
+    if (!modal) return;
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+
+  function openCampaignModal(planId, histId) {
+    var modal = document.getElementById('campaignModal');
+    if (!modal) return;
+    var existing = histId ? monitoringData.history.find(function (x) { return x.id === histId; }) : null;
+    var pl = monitoringData.plans.find(function (x) { return x.id === (existing ? existing.planId : planId); });
+    var b = pl ? monitoringData.beaches.find(function (x) { return x.id === pl.beachId; }) : null;
+
+    document.getElementById('campaignModalTitle').textContent = existing ? 'Editar Campanha Realizada' : 'Registrar Campanha';
+    document.getElementById('campaignModalSubtitle').textContent =
+      (b ? b.name : (existing && existing.beachName ? existing.beachName : '')) +
+      (pl ? (' • ' + pl.title) : (existing && existing.planTitle ? (' • ' + existing.planTitle) : ''));
+    document.getElementById('campaignId').value = existing ? existing.id : '';
+    document.getElementById('campaignPlanId').value = existing ? existing.planId : (planId || '');
+    document.getElementById('campaignDate').value = existing ? existing.date : getDefaultDate();
+    document.getElementById('campaignNotes').value = existing ? (existing.notes || '') : '';
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeCampaignModal() {
+    var modal = document.getElementById('campaignModal');
     if (!modal) return;
     modal.classList.remove('open');
     modal.setAttribute('aria-hidden', 'true');
@@ -4250,6 +4359,49 @@
         updateMonitoringSidebarBadge();
         renderMonitoringView();
         showToast('Plano periódico salvo!');
+      });
+    }
+
+    var cModal = document.getElementById('campaignModal');
+    var btnCloseC = document.getElementById('btnCloseCampaignModal');
+    var btnCancelC = document.getElementById('btnCancelCampaignModal');
+    if (btnCloseC) btnCloseC.addEventListener('click', closeCampaignModal);
+    if (btnCancelC) btnCancelC.addEventListener('click', closeCampaignModal);
+    if (cModal) cModal.addEventListener('click', function (e) { if (e.target === cModal) closeCampaignModal(); });
+
+    var cForm = document.getElementById('campaignForm');
+    if (cForm) {
+      cForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var hid = document.getElementById('campaignId').value;
+        var pid = document.getElementById('campaignPlanId').value;
+        var dStr = document.getElementById('campaignDate').value || getDefaultDate();
+        var notes = document.getElementById('campaignNotes').value.trim() || 'Campanha registrada';
+        if (hid) {
+          var h = monitoringData.history.find(function (x) { return x.id === hid; });
+          if (h) {
+            h.date = dStr;
+            h.notes = notes;
+            syncPlanLastExecution(h.planId);
+            saveMonitoringData();
+            updateMonitoringSidebarBadge();
+          }
+          closeCampaignModal();
+          renderMonitoringView();
+          showToast('Campanha atualizada e próximo ciclo recalculado!');
+        } else {
+          recordPlanExecution(pid, dStr, notes);
+          closeCampaignModal();
+          renderMonitoringView();
+          showToast('Campanha registrada e próximo ciclo atualizado!');
+        }
+      });
+    }
+
+    var histFilterEl = document.getElementById('monHistoryBeachFilter');
+    if (histFilterEl) {
+      histFilterEl.addEventListener('change', function () {
+        renderMonitoringView();
       });
     }
 

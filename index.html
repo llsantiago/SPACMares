@@ -861,6 +861,21 @@
             </div>
             <div class="card-body table-responsive" id="monScheduleContainer"></div>
           </div>
+
+          <div class="card">
+            <div class="card-header card-header-wrap">
+              <div>
+                <h2 class="card-title">Histórico de Campanhas Realizadas</h2>
+                <p class="card-desc">Consulte, edite a data/observações ou exclua registros duplicados — o próximo vencimento do plano é recalculado automaticamente</p>
+              </div>
+              <div class="toolbar-actions">
+                <select id="monHistoryBeachFilter" class="select-input select-sm" aria-label="Filtrar histórico por praia">
+                  <option value="all">Todas as praias</option>
+                </select>
+              </div>
+            </div>
+            <div class="card-body table-responsive" id="monHistoryContainer"></div>
+          </div>
         </section>
       </main>
     </div>
@@ -1299,6 +1314,37 @@
         <div class="modal-footer">
           <button type="button" class="btn btn-ghost" id="btnCancelPlanModal">Cancelar</button>
           <button type="submit" class="btn btn-primary">Salvar Plano</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Modal: Registrar / Editar Campanha Realizada -->
+  <div class="modal-backdrop" id="campaignModal" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-sm" role="dialog" aria-modal="true" aria-labelledby="campaignModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="campaignModalTitle">Registrar Campanha</h3>
+          <p class="card-desc" id="campaignModalSubtitle">Informe a data de execução e observações da campanha</p>
+        </div>
+        <button type="button" class="btn-icon-close" id="btnCloseCampaignModal" aria-label="Fechar">✕</button>
+      </div>
+      <form id="campaignForm" class="modal-body">
+        <input type="hidden" id="campaignId">
+        <input type="hidden" id="campaignPlanId">
+        <div class="ext-notify-grid">
+          <div class="field ext-notify-span-2">
+            <label for="campaignDate">Data da Execução *</label>
+            <input type="date" id="campaignDate" class="date-input" required min="2026-01-01" max="2027-12-31">
+          </div>
+          <div class="field ext-notify-span-2">
+            <label for="campaignNotes">Observações</label>
+            <textarea id="campaignNotes" rows="3" class="text-input"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" id="btnCancelCampaignModal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Salvar Campanha</button>
         </div>
       </form>
     </div>
