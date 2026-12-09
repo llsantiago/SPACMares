@@ -2358,6 +2358,8 @@
         tpMean: ev.tpMean,
         waveDirDom: ev.waveDirDom || '—',
         windMax: ev.windMax,
+        gustMax: ev.gustMax,
+        rainMm: ev.rainMm,
         tideMax: ev.tideMax,
         regime: ev.regime,
         riskLevel: ev.severity || 'moderado',
@@ -2508,6 +2510,8 @@
             '<td class="mono">' + (ev.tpMean != null ? ev.tpMean.toFixed(1) + ' s' : '—') + '</td>' +
             '<td class="mono">' + escapeHtml(ev.waveDirDom || '—') + '</td>' +
             '<td class="mono">' + (ev.windMax != null ? ev.windMax.toFixed(1) + ' km/h' : '—') + '</td>' +
+            '<td class="mono">' + (ev.gustMax != null ? ev.gustMax.toFixed(1) + ' km/h' : '—') + '</td>' +
+            '<td class="mono">' + (ev.rainMm != null ? ev.rainMm.toFixed(1) + ' mm' : '—') + '</td>' +
             '<td class="mono">' + (ev.tideMax != null ? ev.tideMax.toFixed(2) + ' m' : '—') + '</td>' +
             '<td>' + formatRegimeBadge(ev.regime) + '</td>' +
             '<td>' + rBadge + '</td>' +
@@ -2517,7 +2521,7 @@
       }).join('');
       extEl.innerHTML =
         '<table class="data-table"><thead><tr>' +
-          '<th>Data</th><th>Causa / Fenômeno</th><th>Hs Máx</th><th>Tp</th><th>Dir.</th><th>Vento Máx</th><th>Maré Máx</th><th>Regime</th><th>Risco</th><th>Ação</th>' +
+          '<th>Data</th><th>Causa / Fenômeno</th><th>Hs Máx</th><th>Tp</th><th>Dir.</th><th>Vento Máx</th><th>Rajada</th><th>Chuva</th><th>Maré Máx</th><th>Regime</th><th>Risco</th><th>Ação</th>' +
         '</tr></thead><tbody>' + extRows + '</tbody></table>';
       extEl.querySelectorAll('[data-an-open]').forEach(function (btn) {
         btn.addEventListener('click', function () {
