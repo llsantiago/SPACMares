@@ -2336,16 +2336,16 @@
     var extremes;
     if (useMultiHazard && AE.analyzeMultiHazardExtremes) {
       var mhRes = AE.analyzeMultiHazardExtremes(records, Object.assign({}, portDefExt, { hsMin: extThresholds.hsMin }));
-      extremes = (mhRes.events || []).map(function (ev) {
-        var phLabels = (ev.types || []).map(function (t) {
+      extremes = (mhRes.days || []).map(function (ev) {
+        var phLabels = (ev.hazards || []).map(function (t) {
           var meta = AE.EXTREME_TYPES && AE.EXTREME_TYPES[t];
-          return meta ? meta.shortLabel || meta.label : t;
+          return meta ? (meta.shortLabel || meta.label) : t;
         });
         return {
           date: ev.date,
           weekday: ev.weekday,
           hsMax: ev.hsMax,
-          tpMean: ev.tpMax != null ? ev.tpMax : ev.tpMean,
+          tpMean: ev.tpMean,
           waveDirDom: ev.waveDirDom || '—',
           windMax: ev.windMax,
           tideMax: ev.tideMax,
