@@ -2248,7 +2248,7 @@
           renderAnalyticsView();
         });
       });
-      ['anSourceFilter', 'anToggleHs', 'anToggleWind', 'anToggleTp', 'anToggleTide', 'anExtHsMin', 'anExtTideMode', 'anOpMaxHs', 'anOpMaxWind', 'anOpTideCond', 'anOpTideLimit', 'anOpDaylight'].forEach(function (id) {
+      ['anSourceFilter', 'anToggleHs', 'anToggleWind', 'anToggleTp', 'anToggleTide', 'anExtMultiHazard', 'anExtHsMin', 'anExtTideMode', 'anOpMaxHs', 'anOpMaxWind', 'anOpTideCond', 'anOpTideLimit', 'anOpDaylight'].forEach(function (id) {
         var n = document.getElementById(id);
         if (n) n.addEventListener('change', renderAnalyticsView);
       });
@@ -2325,11 +2325,38 @@
       anExtHsEl.value = String(portDefExt.hsMin);
       anExtHsEl.setAttribute('data-synced-port', state.portId);
     }
+    var useMultiHazard = Boolean(document.getElementById('anExtMultiHazard') && document.getElementById('anExtMultiHazard').checked);
+    var anExtTideEl = document.getElementById('anExtTideMode');
+    if (anExtTideEl) anExtTideEl.disabled = useMultiHazard;
+
     var extThresholds = {
       hsMin: parseFloat(anExtHsEl ? anExtHsEl.value : '') || portDefExt.hsMin,
-      tideMode: document.getElementById('anExtTideMode').value
+      tideMode: anExtTideEl ? anExtTideEl.value : 'sizigia'
     };
-    var extremes = AE.detectExtremeEvents(records, extThresholds);
+    var extremes;
+    if (useMultiHazard && AE.analyzeMultiHazardExtremes) {
+      var mhRes = AE.analyzeMultiHazardExtremes(records, Object.assign({}, portDefExt, { hsMin: extThresholds.hsMin }));
+      extremes = (mhRes.events || []).map(function (ev) {
+        var phLabels = (ev.types || []).map(function (t) {
+          var meta = AE.EXTREME_TYPES && AE.EXTREME_TYPES[t];
+          return meta ? meta.shortLabel || meta.label : t;
+        });
+        return {
+          date: ev.date,
+          weekday: ev.weekday,
+          hsMax: ev.hsMax,
+          tpMean: ev.tpMax != null ? ev.tpMax : ev.tpMean,
+          waveDirDom: ev.waveDirDom || '—',
+          windMax: ev.windMax,
+          tideMax: ev.tideMax,
+          regime: ev.regime,
+          riskLevel: ev.severity || 'moderado',
+          phenomenaLabel: phLabels.join(', ')
+        };
+      });
+    } else {
+      extremes = AE.detectExtremeEvents(records, extThresholds);
+    }
 
     var opLimits = {
       maxHs: parseFloat(document.getElementById('anOpMaxHs').value) || 1.5,
@@ -2459,18 +2486,20 @@
     // Extreme Events Table
     var extEl = document.getElementById('anExtremesContainer');
     if (extremes.length === 0) {
-      extEl.innerHTML = '<div class="empty-state">Nenhum evento extremo encontrado com os limiares atuais (Hs ≥ ' + extThresholds.hsMin.toFixed(1) + ' m).</div>';
+      extEl.innerHTML = '<div class="empty-state">Nenhum evento extremo encontrado com os limiares atuais (Hs ≥ ' + extThresholds.hsMin.toFixed(2) + ' m).</div>';
     } else {
-      var extRows = extremes.slice(0, 30).map(function (ev) {
+      var maxRows = useMultiHazard ? 100 : 30;
+      var extRows = extremes.slice(0, maxRows).map(function (ev) {
         var rBadge = ev.riskLevel === 'critico'
           ? '<span class="badge badge-conflict">Crítico</span>'
           : (ev.riskLevel === 'alto' ? '<span class="badge badge-warning">Alto</span>' : '<span class="badge badge-viable">Moderado</span>');
         return (
           '<tr>' +
             '<td class="mono"><strong>' + TE.formatDateBr(ev.date) + '</strong> (' + ev.weekday + ')</td>' +
-            '<td class="mono"><strong>' + ev.hsMax.toFixed(2) + ' m</strong></td>' +
+            (useMultiHazard ? '<td><span class="text-sm">' + escapeHtml(ev.phenomenaLabel || '—') + '</span></td>' : '') +
+            '<td class="mono"><strong>' + (ev.hsMax != null ? ev.hsMax.toFixed(2) + ' m' : '—') + '</strong></td>' +
             '<td class="mono">' + (ev.tpMean != null ? ev.tpMean.toFixed(1) + ' s' : '—') + '</td>' +
-            '<td class="mono">' + escapeHtml(ev.waveDirDom) + '</td>' +
+            '<td class="mono">' + escapeHtml(ev.waveDirDom || '—') + '</td>' +
             '<td class="mono">' + (ev.windMax != null ? ev.windMax.toFixed(1) + ' km/h' : '—') + '</td>' +
             '<td class="mono">' + (ev.tideMax != null ? ev.tideMax.toFixed(2) + ' m' : '—') + '</td>' +
             '<td>' + formatRegimeBadge(ev.regime) + '</td>' +
@@ -2481,7 +2510,7 @@
       }).join('');
       extEl.innerHTML =
         '<table class="data-table"><thead><tr>' +
-          '<th>Data</th><th>Hs Máx</th><th>Tp Méd</th><th>Dir.</th><th>Vento Máx</th><th>Maré Máx</th><th>Regime</th><th>Risco</th><th>Ação</th>' +
+          '<th>Data</th>' + (useMultiHazard ? '<th>Fenômenos</th>' : '') + '<th>Hs Máx</th><th>Tp</th><th>Dir.</th><th>Vento Máx</th><th>Maré Máx</th><th>Regime</th><th>Risco</th><th>Ação</th>' +
         '</tr></thead><tbody>' + extRows + '</tbody></table>';
       extEl.querySelectorAll('[data-an-open]').forEach(function (btn) {
         btn.addEventListener('click', function () {
