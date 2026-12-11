@@ -307,7 +307,7 @@
     // Current time marker ("Agora") with interpolated tide height
     if (currentTimeMin !== null && currentTimeMin >= 0 && currentTimeMin <= 1440) {
       var xNow = xScale(currentTimeMin);
-      var nowSample = TE.interpolateAt(portIndex, dayIdx * 1440 + currentTimeMin);
+      var nowSample = TE.interpolateAt(portIndex, TE.dateToDayIndex(dateStr) * 1440 + currentTimeMin);
       var yNow = yScale(nowSample.height);
       var nowText = 'Agora ' + TE.minutesToTime(currentTimeMin) + ' • ' + nowSample.height.toFixed(2) + ' m';
       var pillW = Math.max(118, nowText.length * 6.4 + 14);
