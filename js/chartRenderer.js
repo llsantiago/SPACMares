@@ -304,18 +304,33 @@
       }, ev.type + ' ' + ev.height.toFixed(2) + 'm (' + ev.time + ')'));
     }
 
-    // Current time marker ("Agora")
+    // Current time marker ("Agora") with interpolated tide height
     if (currentTimeMin !== null && currentTimeMin >= 0 && currentTimeMin <= 1440) {
       var xNow = xScale(currentTimeMin);
+      var nowSample = TE.interpolateAt(portIndex, dayIdx * 1440 + currentTimeMin);
+      var yNow = yScale(nowSample.height);
+      var nowText = 'Agora ' + TE.minutesToTime(currentTimeMin) + ' • ' + nowSample.height.toFixed(2) + ' m';
+      var pillW = Math.max(118, nowText.length * 6.4 + 14);
+      var pillX = Math.min(margin.left + plotW - pillW / 2 - 2, Math.max(margin.left + pillW / 2 + 2, xNow));
+
       svg.appendChild(el('line', {
-        x1: xNow, y1: margin.top, x2: xNow, y2: margin.top + plotH,
+        x1: xNow, y1: margin.top + 18, x2: xNow, y2: margin.top + plotH,
         stroke: '#dc2626', 'stroke-width': '1.6', 'stroke-dasharray': '3 3'
       }));
+      svg.appendChild(el('circle', {
+        cx: xNow, cy: yNow, r: '4.5',
+        fill: '#dc2626', stroke: '#ffffff', 'stroke-width': '2'
+      }));
+      svg.appendChild(el('rect', {
+        x: pillX - pillW / 2, y: margin.top + 1,
+        width: pillW, height: 18, rx: '9',
+        fill: 'rgba(255, 255, 255, 0.92)', stroke: '#fca5a5', 'stroke-width': '1'
+      }));
       svg.appendChild(el('text', {
-        x: Math.min(margin.left + plotW - 22, Math.max(margin.left + 22, xNow)),
-        y: margin.top + 12,
+        x: pillX,
+        y: margin.top + 13.5,
         'text-anchor': 'middle', class: 'chart-now-label'
-      }, 'Agora ' + TE.minutesToTime(currentTimeMin)));
+      }, nowText));
     }
 
     // Interactive Crosshair

@@ -4579,6 +4579,28 @@
     setView(state.view);
     runWindowSearch();
     checkAndDispatchExtremeNotifications(false);
+
+    // Keep "Agora" marker live & auto-advance date when resuming a tab/PWA across midnight
+    var lastAutoToday = getDefaultDate();
+    function refreshNowMarkerIfNeeded() {
+      var curToday = getDefaultDate();
+      var dateChanged = false;
+      if (curToday !== lastAutoToday) {
+        if (state.date === lastAutoToday) {
+          state.date = curToday;
+          syncTopSelectors();
+          dateChanged = true;
+        }
+        lastAutoToday = curToday;
+      }
+      if (state.view === 'dashboard' && (dateChanged || state.date === curToday)) {
+        renderDashboard();
+      }
+    }
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) refreshNowMarkerIfNeeded();
+    });
+    setInterval(refreshNowMarkerIfNeeded, 60000);
   }
 
   init();
