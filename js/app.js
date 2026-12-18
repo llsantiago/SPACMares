@@ -6,6 +6,7 @@
   var AE = window.AnalyticsEngine;
   var CR = window.ChartRenderer;
   var EM = window.ExportManager;
+  var SE = window.ShareEngine;
   var STORAGE_KEY = 'coastal_mares_activities_v1';
 
   if (!window.TIDE_DATA || !TE || !CR) {
@@ -2206,13 +2207,22 @@
     });
 
     document.getElementById('btnExportJson').addEventListener('click', function () {
-      var payload = {
+      var cleanActs = state.activities.map(function (a) {
+        var copy = clone(a);
+        delete copy._eval;
+        return copy;
+      });
+      var payload = SE ? SE.buildSharePayload({
+        note: 'Backup completo SPAC',
+        activities: cleanActs,
+        monitoring: monitoringData
+      }) : {
         exportedAt: new Date().toISOString(),
         app: 'Sistema de Planejamento de Atividades Costeiras (SPAC)',
-        activities: state.activities
+        activities: cleanActs
       };
-      downloadBlob('backup_atividades_spac.json', JSON.stringify(payload, null, 2), 'application/json;charset=utf-8;');
-      showToast('Backup JSON exportado.');
+      downloadBlob('backup_spac_' + getDefaultDate() + '.spac.json', JSON.stringify(payload, null, 2), 'application/json;charset=utf-8;');
+      showToast('Backup completo (.spac.json) exportado.');
     });
 
     document.getElementById('inputImportJson').addEventListener('change', function () {
@@ -2222,12 +2232,17 @@
       reader.onload = function (e) {
         try {
           var parsed = JSON.parse(e.target.result);
-          var list = Array.isArray(parsed) ? parsed : parsed.activities;
-          if (!Array.isArray(list)) throw new Error('Formato inválido');
-          state.activities = list;
-          saveActivities(state.activities);
-          renderAll();
-          showToast('Backup importado (' + list.length + ' atividades).');
+          if (SE) {
+            var norm = SE.normalizeIncomingJson(parsed);
+            openShareImportModal(norm, 'Arquivo: ' + file.name, false);
+          } else {
+            var list = Array.isArray(parsed) ? parsed : parsed.activities;
+            if (!Array.isArray(list)) throw new Error('Formato inválido');
+            state.activities = list;
+            saveActivities(state.activities);
+            renderAll();
+            showToast('Backup importado (' + list.length + ' atividades).');
+          }
         } catch (err) {
           showToast('Erro ao importar JSON: arquivo inválido.');
         }
@@ -4563,11 +4578,17 @@
     bindObsMapEvents();
     bindExtremesEvents();
     bindMonitoringEvents();
+    bindShareEvents();
     setupM3Interactions();
     window.addEventListener('hashchange', function () {
-      var hv = (window.location && window.location.hash) ? window.location.hash.replace(/^#/, '') : '';
-      if (hv && VIEW_TITLES[hv] && hv !== state.view) {
-        setView(hv);
+      var hv = (window.location && window.location.hash) ? window.location.hash : '';
+      if (SE && SE.extractImportTokenFromHash(hv)) {
+        checkIncomingShareHash();
+        return;
+      }
+      var cleanV = hv.replace(/^#/, '');
+      if (cleanV && VIEW_TITLES[cleanV] && cleanV !== state.view) {
+        setView(cleanV);
       }
     });
     setupPwa();
@@ -4579,6 +4600,7 @@
     setView(state.view);
     runWindowSearch();
     checkAndDispatchExtremeNotifications(false);
+    checkIncomingShareHash();
 
     // Keep "Agora" marker live & auto-advance date when resuming a tab/PWA across midnight
     var lastAutoToday = getDefaultDate();
@@ -4601,6 +4623,406 @@
       if (!document.hidden) refreshNowMarkerIfNeeded();
     });
     setInterval(refreshNowMarkerIfNeeded, 60000);
+  }
+
+  /* =====================================================================
+     COMPARTILHAMENTO DE BANCO DE DADOS VIA LINK (#import=) & .spac.json
+     ===================================================================== */
+  var lastSharePayload = null;
+  var lastShareUrl = '';
+  var pendingImportPayload = null;
+  var pendingImportFromHash = false;
+  var shareBuildSeq = 0;
+
+  function stripEvalFromActivities(list) {
+    return (list || []).map(function (a) {
+      var copy = clone(a);
+      delete copy._eval;
+      return copy;
+    });
+  }
+
+  function clearImportHashFromUrl() {
+    try {
+      if (window.location && SE && SE.extractImportTokenFromHash(window.location.hash)) {
+        var cleanHref = window.location.href.split('#')[0] + '#' + (state.view || 'dashboard');
+        if (window.history && window.history.replaceState) {
+          window.history.replaceState(null, '', cleanHref);
+        } else {
+          window.location.hash = '#' + (state.view || 'dashboard');
+        }
+      }
+    } catch (e) {}
+  }
+
+  function openShareExportModal(sourceTab) {
+    var modal = document.getElementById('shareExportModal');
+    if (!modal || !SE) return;
+    var incAct = document.getElementById('shareIncActivities');
+    var incMon = document.getElementById('shareIncMonitoring');
+    var incHist = document.getElementById('shareIncHistory');
+    var actScope = document.getElementById('shareActScope');
+    var noteEl = document.getElementById('shareSenderNote');
+
+    var filtActs = getFilteredActivities();
+    document.getElementById('shareActCountLbl').textContent =
+      '(' + state.activities.length + ' total • ' + filtActs.length + ' no filtro)';
+    document.getElementById('shareMonCountLbl').textContent =
+      '(' + monitoringData.beaches.length + ' praias, ' + monitoringData.plans.length + ' planos, ' + monitoringData.history.length + ' campanhas)';
+
+    if (sourceTab === 'monitoring') {
+      incAct.checked = false;
+      incMon.checked = true;
+    } else {
+      incAct.checked = true;
+      incMon.checked = monitoringData.beaches.length > 0 && state.activities.length === 0;
+    }
+    incHist.checked = true;
+    actScope.value = 'all';
+    if (noteEl) noteEl.value = '';
+
+    document.getElementById('shareActScopeWrap').style.display = incAct.checked ? '' : 'none';
+    document.getElementById('shareMonHistWrap').style.display = incMon.checked ? '' : 'none';
+
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+    refreshShareLinkPreview();
+  }
+
+  function closeShareExportModal() {
+    var modal = document.getElementById('shareExportModal');
+    if (!modal) return;
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+  }
+
+  function buildCurrentSharePayloadFromUi() {
+    if (!SE) return null;
+    var incAct = document.getElementById('shareIncActivities').checked;
+    var incMon = document.getElementById('shareIncMonitoring').checked;
+    var incHist = document.getElementById('shareIncHistory').checked;
+    var actScope = document.getElementById('shareActScope').value;
+    var note = (document.getElementById('shareSenderNote').value || '').trim();
+
+    if (!incAct && !incMon) return null;
+
+    var opts = { note: note };
+    if (incAct) {
+      var list = actScope === 'filtered' ? getFilteredActivities() : state.activities;
+      opts.activities = stripEvalFromActivities(list);
+    }
+    if (incMon) {
+      opts.monitoring = {
+        beaches: monitoringData.beaches,
+        plans: monitoringData.plans,
+        history: incHist ? monitoringData.history : []
+      };
+    }
+    return SE.buildSharePayload(opts);
+  }
+
+  function refreshShareLinkPreview() {
+    var statusEl = document.getElementById('shareLinkStatus');
+    var urlEl = document.getElementById('shareGeneratedUrl');
+    var btnCopy = document.getElementById('btnCopyShareLink');
+    var btnNative = document.getElementById('btnNativeShareLink');
+    var btnJson = document.getElementById('btnDownloadShareJson');
+    if (!SE || !statusEl || !urlEl) return;
+
+    var payload = buildCurrentSharePayloadFromUi();
+    lastSharePayload = payload;
+    lastShareUrl = '';
+
+    if (!payload) {
+      urlEl.value = '';
+      statusEl.className = 'share-meter is-warn';
+      statusEl.textContent = 'Selecione pelo menos um módulo (Atividades ou Monitoramento) para gerar o link.';
+      btnCopy.disabled = true;
+      btnNative.disabled = true;
+      btnJson.disabled = true;
+      return;
+    }
+
+    var sum = SE.summarizePayload(payload);
+    if (sum.totalItems === 0) {
+      urlEl.value = '';
+      statusEl.className = 'share-meter is-warn';
+      statusEl.textContent = 'Não há registros cadastrados nos módulos selecionados para compartilhar.';
+      btnCopy.disabled = true;
+      btnNative.disabled = true;
+      btnJson.disabled = true;
+      return;
+    }
+
+    btnJson.disabled = false;
+    statusEl.className = 'share-meter';
+    statusEl.textContent = 'Compactando pacote...';
+    var mySeq = ++shareBuildSeq;
+
+    SE.encodePayloadToToken(payload).then(function (enc) {
+      if (mySeq !== shareBuildSeq) return;
+      var url = SE.buildShareUrl(window.location.href, enc.token);
+      lastShareUrl = url;
+      urlEl.value = url;
+
+      var pct = enc.rawBytes > 0 ? Math.round((1 - enc.encodedBytes / enc.rawBytes) * 100) : 0;
+      var compTxt = enc.compressed && pct > 0 ? (' • compactado ' + pct + '%') : '';
+
+      if (url.length > SE.SAFE_URL_MAX_LEN) {
+        statusEl.className = 'share-meter is-warn';
+        statusEl.textContent =
+          'Pacote grande (' + url.length + ' caracteres' + compTxt + '). Recomendamos usar "Baixar / Enviar .spac.json" para evitar corte no WhatsApp.';
+        btnCopy.disabled = false;
+        btnNative.disabled = false;
+      } else {
+        statusEl.className = 'share-meter is-ok';
+        statusEl.textContent =
+          'Link pronto (' + url.length + ' caracteres' + compTxt + ') • ' + sum.totalItems + ' registro(s) incluído(s).';
+        btnCopy.disabled = false;
+        btnNative.disabled = false;
+      }
+    }).catch(function () {
+      if (mySeq !== shareBuildSeq) return;
+      statusEl.className = 'share-meter is-warn';
+      statusEl.textContent = 'Não foi possível gerar o link. Use o envio por arquivo .spac.json.';
+      btnCopy.disabled = true;
+      btnNative.disabled = true;
+    });
+  }
+
+  function openShareImportModal(payload, sourceLabel, fromHash) {
+    var modal = document.getElementById('shareImportModal');
+    if (!modal || !SE) return;
+    pendingImportPayload = payload;
+    pendingImportFromHash = Boolean(fromHash);
+
+    var sum = SE.summarizePayload(payload);
+    var dtStr = '';
+    if (sum.exportedAt) {
+      try { dtStr = new Date(sum.exportedAt).toLocaleString('pt-BR'); } catch (e) { dtStr = sum.exportedAt; }
+    }
+    document.getElementById('shareImportSubtitle').textContent =
+      (sourceLabel || 'Pacote recebido via link') + (dtStr ? (' • ' + dtStr) : '');
+
+    var badges = [];
+    if (sum.hasActivities) badges.push('<span class="badge badge-viable">' + sum.activitiesCount + ' Atividade(s) / OS</span>');
+    if (sum.hasMonitoring) {
+      badges.push('<span class="badge badge-viable">' + sum.beachesCount + ' Praia(s)</span>');
+      badges.push('<span class="badge badge-viable">' + sum.plansCount + ' Plano(s)</span>');
+      if (sum.historyCount > 0) badges.push('<span class="badge badge-warning">' + sum.historyCount + ' Campanha(s)</span>');
+    }
+
+    document.getElementById('shareImportSummary').innerHTML =
+      (sum.note ? '<div><strong>Nota do remetente:</strong> ' + escapeHtml(sum.note) + '</div>' : '') +
+      '<div class="share-import-badges">' + badges.join('') + '</div>';
+
+    var prevParts = [];
+    if (sum.previewActivities.length) {
+      prevParts.push('<div><strong>Atividades incluídas:</strong><ul>' +
+        sum.previewActivities.map(function (t) { return '<li>' + escapeHtml(t) + '</li>'; }).join('') +
+        (sum.activitiesCount > sum.previewActivities.length ? '<li class="text-muted">... e mais ' + (sum.activitiesCount - sum.previewActivities.length) + ' atividade(s)</li>' : '') +
+        '</ul></div>');
+    }
+    if (sum.previewBeaches.length) {
+      prevParts.push('<div style="margin-top:6px"><strong>Praias incluídas:</strong><ul>' +
+        sum.previewBeaches.map(function (t) { return '<li>' + escapeHtml(t) + '</li>'; }).join('') +
+        (sum.beachesCount > sum.previewBeaches.length ? '<li class="text-muted">... e mais ' + (sum.beachesCount - sum.previewBeaches.length) + ' praia(s)</li>' : '') +
+        '</ul></div>');
+    }
+    var prevEl = document.getElementById('shareImportPreview');
+    prevEl.innerHTML = prevParts.length ? prevParts.join('') : '<div class="text-muted">Pacote vazio.</div>';
+
+    var mergeRadio = modal.querySelector('input[name="shareImportMode"][value="merge"]');
+    if (mergeRadio) mergeRadio.checked = true;
+
+    modal.classList.add('open');
+    modal.setAttribute('aria-hidden', 'false');
+  }
+
+  function closeShareImportModal() {
+    var modal = document.getElementById('shareImportModal');
+    if (!modal) return;
+    modal.classList.remove('open');
+    modal.setAttribute('aria-hidden', 'true');
+    if (pendingImportFromHash) {
+      clearImportHashFromUrl();
+    }
+    pendingImportPayload = null;
+    pendingImportFromHash = false;
+  }
+
+  function checkIncomingShareHash() {
+    if (!SE || !window.location) return;
+    var token = SE.extractImportTokenFromHash(window.location.hash);
+    if (!token) return;
+    SE.decodeTokenToPayload(token).then(function (payload) {
+      openShareImportModal(payload, 'Link compartilhado', true);
+    }).catch(function (err) {
+      clearImportHashFromUrl();
+      showToast('Não foi possível ler o link compartilhado: ' + (err && err.message ? err.message : 'link inválido.'));
+    });
+  }
+
+  function bindShareEvents() {
+    var btnAct = document.getElementById('btnShareFromActivities');
+    var btnMon = document.getElementById('btnShareFromMonitoring');
+    if (btnAct) btnAct.addEventListener('click', function () { openShareExportModal('activities'); });
+    if (btnMon) btnMon.addEventListener('click', function () { openShareExportModal('monitoring'); });
+
+    var expModal = document.getElementById('shareExportModal');
+    var btnCloseExp = document.getElementById('btnCloseShareExportModal');
+    var btnCancelExp = document.getElementById('btnCancelShareExportModal');
+    if (btnCloseExp) btnCloseExp.addEventListener('click', closeShareExportModal);
+    if (btnCancelExp) btnCancelExp.addEventListener('click', closeShareExportModal);
+    if (expModal) expModal.addEventListener('click', function (e) { if (e.target === expModal) closeShareExportModal(); });
+
+    var incAct = document.getElementById('shareIncActivities');
+    var incMon = document.getElementById('shareIncMonitoring');
+    var incHist = document.getElementById('shareIncHistory');
+    var actScope = document.getElementById('shareActScope');
+    var noteEl = document.getElementById('shareSenderNote');
+
+    if (incAct) {
+      incAct.addEventListener('change', function () {
+        document.getElementById('shareActScopeWrap').style.display = this.checked ? '' : 'none';
+        refreshShareLinkPreview();
+      });
+    }
+    if (incMon) {
+      incMon.addEventListener('change', function () {
+        document.getElementById('shareMonHistWrap').style.display = this.checked ? '' : 'none';
+        refreshShareLinkPreview();
+      });
+    }
+    if (incHist) incHist.addEventListener('change', refreshShareLinkPreview);
+    if (actScope) actScope.addEventListener('change', refreshShareLinkPreview);
+    if (noteEl) {
+      var noteTimer = null;
+      noteEl.addEventListener('input', function () {
+        clearTimeout(noteTimer);
+        noteTimer = setTimeout(refreshShareLinkPreview, 180);
+      });
+    }
+
+    var btnCopy = document.getElementById('btnCopyShareLink');
+    if (btnCopy) {
+      btnCopy.addEventListener('click', function () {
+        if (!lastShareUrl) return;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(lastShareUrl).then(function () {
+            showToast('Link copiado! Agora basta colar no WhatsApp ou e-mail.');
+          }).catch(function () {
+            var el = document.getElementById('shareGeneratedUrl');
+            el.select();
+            document.execCommand('copy');
+            showToast('Link copiado!');
+          });
+        } else {
+          var el2 = document.getElementById('shareGeneratedUrl');
+          el2.select();
+          document.execCommand('copy');
+          showToast('Link copiado!');
+        }
+      });
+    }
+
+    var btnNative = document.getElementById('btnNativeShareLink');
+    if (btnNative) {
+      btnNative.addEventListener('click', function () {
+        if (!lastShareUrl) return;
+        var note = (document.getElementById('shareSenderNote').value || '').trim();
+        var shareText = 'Dados SPAC' + (note ? (' — ' + note) : '') + '. Abra o link para importar:';
+        if (navigator.share) {
+          navigator.share({
+            title: 'SPAC — Dados Compartilhados',
+            text: shareText,
+            url: lastShareUrl
+          }).catch(function () {});
+        } else {
+          var waUrl = 'https://wa.me/?text=' + encodeURIComponent(shareText + ' ' + lastShareUrl);
+          window.open(waUrl, '_blank', 'noopener');
+        }
+      });
+    }
+
+    var btnJson = document.getElementById('btnDownloadShareJson');
+    if (btnJson) {
+      btnJson.addEventListener('click', function () {
+        if (!lastSharePayload) return;
+        var fname = 'pacote_spac_' + getDefaultDate() + '.spac.json';
+        var jsonStr = JSON.stringify(lastSharePayload, null, 2);
+        try {
+          if (navigator.canShare && typeof File !== 'undefined') {
+            var fileObj = new File([jsonStr], fname, { type: 'application/json' });
+            if (navigator.canShare({ files: [fileObj] })) {
+              navigator.share({
+                title: 'Pacote SPAC (.spac.json)',
+                text: 'Importe este arquivo no SPAC (menu Backup/Importar).',
+                files: [fileObj]
+              }).catch(function () {
+                downloadBlob(fname, jsonStr, 'application/json;charset=utf-8;');
+              });
+              return;
+            }
+          }
+        } catch (e) {}
+        downloadBlob(fname, jsonStr, 'application/json;charset=utf-8;');
+        showToast('Pacote ' + fname + ' baixado! Envie o arquivo para a outra pessoa importar.');
+      });
+    }
+
+    var impModal = document.getElementById('shareImportModal');
+    var btnCloseImp = document.getElementById('btnCloseShareImportModal');
+    var btnCancelImp = document.getElementById('btnCancelShareImportModal');
+    if (btnCloseImp) btnCloseImp.addEventListener('click', closeShareImportModal);
+    if (btnCancelImp) btnCancelImp.addEventListener('click', closeShareImportModal);
+    if (impModal) impModal.addEventListener('click', function (e) { if (e.target === impModal) closeShareImportModal(); });
+
+    var btnConfirmImp = document.getElementById('btnConfirmShareImport');
+    if (btnConfirmImp) {
+      btnConfirmImp.addEventListener('click', function () {
+        if (!pendingImportPayload || !SE) return;
+        var modeEl = impModal.querySelector('input[name="shareImportMode"]:checked');
+        var mode = modeEl ? modeEl.value : 'merge';
+        var res = SE.applyImportData({
+          activities: stripEvalFromActivities(state.activities),
+          monitoring: monitoringData
+        }, pendingImportPayload, mode);
+
+        state.activities = res.activities;
+        saveActivities(state.activities);
+        monitoringData = res.monitoring;
+        saveMonitoringData();
+
+        var st = res.stats;
+        var parts = [];
+        if (st.activitiesAdded || st.activitiesUpdated) {
+          parts.push((st.activitiesAdded + st.activitiesUpdated) + ' atividade(s)');
+        }
+        if (st.beachesAdded || st.beachesUpdated) {
+          parts.push((st.beachesAdded + st.beachesUpdated) + ' praia(s)');
+        }
+        if (st.plansAdded || st.plansUpdated) {
+          parts.push((st.plansAdded + st.plansUpdated) + ' plano(s)');
+        }
+        if (st.historyAdded || st.historyUpdated) {
+          parts.push((st.historyAdded + st.historyUpdated) + ' campanha(s)');
+        }
+
+        var hadAct = Array.isArray(pendingImportPayload.activities);
+        var hadMon = Boolean(pendingImportPayload.monitoring);
+        closeShareImportModal();
+        evaluateAllActivities();
+        updateMonitoringSidebarBadge();
+        renderAll();
+        if (hadMon && !hadAct) {
+          setView('monitoring');
+        } else if (hadAct) {
+          setView('activities');
+        }
+        showToast('Importação concluída (' + (mode === 'replace' ? 'substituído' : 'mesclado') + '): ' + (parts.join(', ') || 'sem alterações') + '!');
+      });
+    }
   }
 
   init();

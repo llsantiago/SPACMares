@@ -423,4 +423,69 @@ test('MonitoringEngine calcula vencimentos, janela sugerida de maré e gera XLSX
   assert.strictEqual(bytes[1], 0x4b);
 });
 
-console.log(`\nTodos os ${passed} blocos de testes passaram com sucesso!`);
+// 15. ShareEngine: compressão deflate-raw/Base64URL, round-trip de link, mesclagem e substituição
+(async () => {
+  const SE = require('../js/shareEngine.js');
+  const payload = SE.buildSharePayload({
+    note: 'Cronograma Semana 51',
+    activities: [
+      { id: 'act_1', title: 'Batimetria Canal', portId: 'natal', date: '2026-12-20', startTime: '07:00', endTime: '09:30', status: 'planejada' },
+      { id: 'act_2', title: 'Topografia Praia', portId: 'natal', date: '2026-12-21', startTime: '08:00', endTime: '10:00', status: 'planejada' }
+    ],
+    monitoring: {
+      beaches: [{ id: 'b_1', name: 'Praia Teste Norte', portId: 'natal' }],
+      plans: [{ id: 'p_1', beachId: 'b_1', title: 'Perfilagem Mensal', periodicity: 'mensal', startDate: '2026-11-01', lastExecutionDate: '2026-11-15' }],
+      history: [{ id: 'h_1', planId: 'p_1', beachId: 'b_1', date: '2026-12-15', notes: 'Campanha Dezembro' }]
+    }
+  });
+
+  const enc = await SE.encodePayloadToToken(payload);
+  assert.ok(enc.token.startsWith('z1.'), 'Token deveria usar compressão z1.');
+  assert.ok(enc.encodedBytes < enc.rawBytes, 'Payload comprimido deve ser menor que o JSON bruto');
+
+  const url = SE.buildShareUrl('https://llsantiago.github.io/SPACMares/#activities', enc.token);
+  const hashPart = url.slice(url.indexOf('#'));
+  const extracted = SE.extractImportTokenFromHash(hashPart);
+  assert.strictEqual(extracted, enc.token);
+
+  const decoded = await SE.decodeTokenToPayload(extracted);
+  const sum = SE.summarizePayload(decoded);
+  assert.strictEqual(sum.note, 'Cronograma Semana 51');
+  assert.strictEqual(sum.activitiesCount, 2);
+  assert.strictEqual(sum.beachesCount, 1);
+  assert.strictEqual(sum.plansCount, 1);
+  assert.strictEqual(sum.historyCount, 1);
+
+  // Merge: mantém act_local, atualiza act_1, adiciona act_2 e recalcula lastExecutionDate de p_1
+  const current = {
+    activities: [
+      { id: 'act_local', title: 'Tarefa Local Existente', portId: 'recife', date: '2026-12-19' },
+      { id: 'act_1', title: 'Batimetria Antiga', portId: 'natal', date: '2026-12-20' }
+    ],
+    monitoring: { beaches: [], plans: [], history: [] }
+  };
+  const merged = SE.applyImportData(current, decoded, 'merge');
+  assert.strictEqual(merged.activities.length, 3);
+  assert.strictEqual(merged.activities.find(a => a.id === 'act_1').title, 'Batimetria Canal');
+  assert.strictEqual(merged.activities.find(a => a.id === 'act_local').title, 'Tarefa Local Existente');
+  assert.strictEqual(merged.monitoring.plans[0].lastExecutionDate, '2026-12-15');
+
+  // Replace parcial (apenas atividades): substitui atividades e preserva monitoramento local
+  const actsOnly = SE.buildSharePayload({ activities: [{ id: 'act_only', title: 'Nova OS', portId: 'natal', date: '2026-12-22' }] });
+  const replaced = SE.applyImportData(merged, actsOnly, 'replace');
+  assert.strictEqual(replaced.activities.length, 1);
+  assert.strictEqual(replaced.activities[0].id, 'act_only');
+  assert.strictEqual(replaced.monitoring.beaches.length, 1, 'Monitoramento não incluído no pacote deve ser preservado');
+
+  // Token corrompido deve rejeitar
+  let rejected = false;
+  try { await SE.decodeTokenToPayload('z1.corrompido!!!'); } catch (e) { rejected = true; }
+  assert.strictEqual(rejected, true);
+
+  passed++;
+  console.log('[PASS] ShareEngine gera link compactado z1., decodifica round-trip, mescla e substitui com segurança');
+  console.log(`\nTodos os ${passed} blocos de testes passaram com sucesso!`);
+})().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

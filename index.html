@@ -30,7 +30,7 @@
           </svg>
         </div>
         <div>
-          <div class="brand-title">SPAC <span class="brand-version" id="sidebarVersion">v2.10</span></div>
+          <div class="brand-title">SPAC <span class="brand-version" id="sidebarVersion">v2.11</span></div>
           <div class="brand-sub">Sistema de Planejamento de Atividades Costeiras</div>
         </div>
         <button type="button" class="m3-theme-toggle" id="btnToggleTheme" aria-label="Alternar tema claro e escuro" title="Alternar tema Claro / Escuro (Material 3)">
@@ -235,6 +235,7 @@
                 <p class="card-desc">Validação automática de cada atividade frente à tábua de marés do porto designado</p>
               </div>
               <div class="toolbar-actions">
+                <button type="button" class="btn btn-outline btn-sm" id="btnShareFromActivities" title="Gerar link ou arquivo para compartilhar tarefas">🔗 Compartilhar</button>
                 <button class="btn btn-primary btn-sm" id="btnExportCalendarExcel" title="Exportar calendário completo em Excel (.xlsx)">📊 Calendário Excel</button>
                 <button class="btn btn-outline btn-sm" id="btnExportCalendarPdf" title="Exportar calendário visual em PDF">📄 Calendário PDF</button>
                 <button class="btn btn-outline btn-sm" id="btnExportActivitiesCsv">⬇ Exportar CSV</button>
@@ -842,6 +843,7 @@
               </div>
               <div class="toolbar-actions">
                 <button type="button" class="btn btn-primary btn-sm" id="btnNewBeach">+ Nova Praia</button>
+                <button type="button" class="btn btn-outline btn-sm" id="btnShareFromMonitoring" title="Gerar link ou arquivo para compartilhar monitoramento">🔗 Compartilhar</button>
                 <button type="button" class="btn btn-outline btn-sm" id="btnExportMonitoringPdf">📄 Relatório PDF</button>
                 <button type="button" class="btn btn-outline btn-sm" id="btnExportMonitoringExcel">📊 Exportar Excel</button>
               </div>
@@ -1350,6 +1352,105 @@
     </div>
   </div>
 
+  <!-- Modal: Compartilhar Dados via Link ou Arquivo (.spac.json) -->
+  <div class="modal-backdrop" id="shareExportModal" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-sm" role="dialog" aria-modal="true" aria-labelledby="shareExportModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="shareExportModalTitle">Compartilhar Dados do SPAC</h3>
+          <p class="card-desc">Gere um link compactado para outra pessoa abrir e importar direto no navegador ou celular</p>
+        </div>
+        <button type="button" class="btn-icon-close" id="btnCloseShareExportModal" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="share-section">
+          <div class="share-section-title">1. Escolha o que incluir</div>
+          <label class="checkbox-label share-check-row">
+            <input type="checkbox" id="shareIncActivities" checked>
+            <span><strong>Atividades &amp; OS</strong> <span class="text-muted text-sm" id="shareActCountLbl"></span></span>
+          </label>
+          <div class="share-sub-indent" id="shareActScopeWrap">
+            <select id="shareActScope" class="select-input select-sm">
+              <option value="all">Todas as atividades cadastradas</option>
+              <option value="filtered">Apenas as atividades do filtro atual</option>
+            </select>
+          </div>
+          <label class="checkbox-label share-check-row">
+            <input type="checkbox" id="shareIncMonitoring">
+            <span><strong>Monitoramento Costeiro</strong> <span class="text-muted text-sm" id="shareMonCountLbl"></span></span>
+          </label>
+          <div class="share-sub-indent" id="shareMonHistWrap" style="display:none">
+            <label class="checkbox-label text-sm">
+              <input type="checkbox" id="shareIncHistory" checked>
+              <span>Incluir histórico de campanhas realizadas</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="field" style="margin-top:12px">
+          <label for="shareSenderNote">Identificação / Nota do envio (opcional)</label>
+          <input type="text" id="shareSenderNote" class="text-input" maxlength="120">
+        </div>
+
+        <div class="share-box" style="margin-top:12px">
+          <div class="share-meter" id="shareLinkStatus">Preparando link...</div>
+          <div class="share-url-row">
+            <input type="text" id="shareGeneratedUrl" class="text-input input-sm mono" readonly aria-label="Link de compartilhamento">
+            <button type="button" class="btn btn-primary btn-sm" id="btnCopyShareLink">Copiar Link</button>
+          </div>
+          <div class="share-actions-row">
+            <button type="button" class="btn btn-outline btn-sm" id="btnNativeShareLink">Enviar (WhatsApp / Celular)</button>
+            <button type="button" class="btn btn-outline btn-sm" id="btnDownloadShareJson">Baixar / Enviar .spac.json</button>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="btnCancelShareExportModal">Fechar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Modal: Pré-visualização e Importação de Dados Recebidos -->
+  <div class="modal-backdrop" id="shareImportModal" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-sm" role="dialog" aria-modal="true" aria-labelledby="shareImportModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="shareImportModalTitle">Importar Dados Compartilhados</h3>
+          <p class="card-desc" id="shareImportSubtitle">Revise o pacote recebido antes de salvar no seu dispositivo</p>
+        </div>
+        <button type="button" class="btn-icon-close" id="btnCloseShareImportModal" aria-label="Fechar">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="share-import-summary" id="shareImportSummary"></div>
+        <div class="share-preview-list" id="shareImportPreview"></div>
+
+        <div class="share-section" style="margin-top:14px">
+          <div class="share-section-title">Como deseja importar?</div>
+          <div class="share-mode-grid">
+            <label class="share-mode-card">
+              <input type="radio" name="shareImportMode" value="merge" checked>
+              <div>
+                <strong>Mesclar com meus dados</strong>
+                <div class="text-sm text-muted">Mantém o que você já tem, adiciona itens novos e atualiza itens com o mesmo ID.</div>
+              </div>
+            </label>
+            <label class="share-mode-card">
+              <input type="radio" name="shareImportMode" value="replace">
+              <div>
+                <strong>Substituir meus dados</strong>
+                <div class="text-sm text-muted">Substitui os módulos incluídos neste pacote pelos dados recebidos.</div>
+              </div>
+            </label>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" id="btnCancelShareImportModal">Cancelar</button>
+        <button type="button" class="btn btn-primary" id="btnConfirmShareImport">Confirmar Importação</button>
+      </div>
+    </div>
+  </div>
+
   <!-- Printable Calendar Root (used for PDF export) -->
   <div id="calendarPdfPrintRoot" class="pdf-print-root"></div>
 
@@ -1372,6 +1473,7 @@
   <script src="data/meteo_2026.js"></script>
   <script src="js/tideEngine.js"></script>
   <script src="js/monitoringEngine.js"></script>
+  <script src="js/shareEngine.js"></script>
   <script src="js/analyticsEngine.js"></script>
   <script src="js/chartRenderer.js"></script>
   <script src="js/exportManager.js"></script>
