@@ -2435,7 +2435,7 @@
     // Quick 3-Port Comparison
     var compRows = AE.computePortsQuickComparison(PORT_INDICES, METEO_BY_PORT, filterOpts, extThresholds);
     document.querySelector('#anPortsCompareTable tbody').innerHTML = compRows.map(function (c) {
-      var hl = c.portId === state.portId ? ' style="background:#eff6ff;font-weight:600"' : '';
+      var hl = c.portId === state.portId ? ' class="row-active-port"' : '';
       return (
         '<tr' + hl + '>' +
           '<td><strong>' + escapeHtml(c.shortName) + '</strong> (' + escapeHtml(c.state) + ')</td>' +
@@ -3877,12 +3877,14 @@
     var mode = theme === 'dark' ? 'dark' : 'light';
     if (mode === 'dark') {
       document.documentElement.setAttribute('data-theme', 'dark');
+      document.documentElement.setAttribute('data-carbon-theme', 'g100');
     } else {
       document.documentElement.removeAttribute('data-theme');
+      document.documentElement.setAttribute('data-carbon-theme', 'g10');
     }
     var metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', mode === 'dark' ? '#101418' : '#f7f9fc');
+      metaTheme.setAttribute('content', mode === 'dark' ? '#161616' : '#f4f4f4');
     }
     try {
       localStorage.setItem(THEME_STORAGE_KEY, mode);

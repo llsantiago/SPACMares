@@ -1,5 +1,5 @@
 /* SPAC Service Worker — Offline-ready PWA with fresh daily CPTEC data */
-var CACHE_NAME = 'spac-mares-v42';
+var CACHE_NAME = 'spac-mares-v44';
 
 var CORE_ASSETS = [
   './',
@@ -12,6 +12,7 @@ var CORE_ASSETS = [
   './icons/icon-512.png',
   './icons/icon-maskable-512.png',
   './css/styles.css',
+  './css/carbon.css',
   './data/mares.js',
   './data/meteo_2026.js',
   './js/tideEngine.js',

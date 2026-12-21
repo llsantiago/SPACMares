@@ -1233,29 +1233,29 @@
       '<!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><title>' + htmlEscape(title) + '</title>' +
       '<style>' +
         '@page{size:A4 portrait;margin:12mm}' +
-        'body{font-family:"Plus Jakarta Sans","Segoe UI",system-ui,sans-serif;color:#181c20;margin:0;padding:0;font-size:11.5px;line-height:1.45}' +
-        '.rep-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #006494;padding-bottom:10px;margin-bottom:14px}' +
-        '.rep-head h1{margin:0;font-size:18px;color:#0b1f3a}' +
-        '.rep-head p{margin:3px 0 0;color:#42474e;font-size:12px}' +
-        '.rep-meta{text-align:right;font-size:10.5px;color:#64748b}' +
+        'body{font-family:"IBM Plex Sans","Segoe UI",system-ui,sans-serif;color:#161616;margin:0;padding:0;font-size:11.5px;line-height:1.45}' +
+        '.rep-head{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #0f62fe;padding-bottom:10px;margin-bottom:14px}' +
+        '.rep-head h1{margin:0;font-size:18px;color:#161616;font-weight:600}' +
+        '.rep-head p{margin:3px 0 0;color:#525252;font-size:12px}' +
+        '.rep-meta{text-align:right;font-size:10.5px;color:#6f6f6f}' +
         '.rep-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:16px}' +
-        '.rep-kpi{background:#f0f4f9;border-radius:10px;padding:10px 12px;border:1px solid #dce4ee}' +
-        '.rep-kpi-lbl{font-size:9.5px;text-transform:uppercase;font-weight:700;color:#42474e;letter-spacing:0.04em}' +
-        '.rep-kpi-val{font-size:17px;font-weight:700;color:#0b1f3a;margin-top:3px}' +
-        '.rep-kpi-sub{font-size:10px;color:#64748b;margin-top:2px}' +
+        '.rep-kpi{background:#f4f4f4;border-radius:0;padding:10px 12px;border:1px solid #e0e0e0;border-top:2px solid #0f62fe}' +
+        '.rep-kpi-lbl{font-size:9.5px;text-transform:uppercase;font-weight:600;color:#525252;letter-spacing:0.05em}' +
+        '.rep-kpi-val{font-family:"IBM Plex Mono",monospace;font-size:16.5px;font-weight:600;color:#161616;margin-top:3px}' +
+        '.rep-kpi-sub{font-size:10px;color:#6f6f6f;margin-top:2px}' +
         '.rep-sec{margin-bottom:16px;page-break-inside:avoid}' +
-        '.rep-sec h2{font-size:13.5px;color:#006494;margin:0 0 4px;border-bottom:1px solid #e2e9f2;padding-bottom:4px}' +
-        '.rep-sec-desc{margin:0 0 8px;color:#64748b;font-size:10.5px}' +
+        '.rep-sec h2{font-size:13.5px;color:#161616;margin:0 0 4px;border-bottom:1px solid #e0e0e0;padding-bottom:4px;font-weight:600}' +
+        '.rep-sec-desc{margin:0 0 8px;color:#525252;font-size:10.5px}' +
         'table{width:100%;border-collapse:collapse;font-size:10px}' +
-        'th,td{border:1px solid #dce4ee;padding:4px 6px;text-align:left}' +
-        'th{background:#f0f4f9;font-weight:700;color:#181c20}' +
+        'th,td{border:1px solid #e0e0e0;padding:5px 7px;text-align:left}' +
+        'th{background:#e0e0e0;font-weight:600;color:#161616;text-transform:uppercase;font-size:9.5px}' +
         'svg{max-width:100%;height:auto;display:block;margin:6px auto}' +
         '.rep-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:8px}' +
-        '.rep-rose-card{border:1px solid #dce4ee;border-radius:8px;padding:8px 10px;background:#fafcff;page-break-inside:avoid}' +
-        '.rep-rose-title{font-size:11px;font-weight:700;color:#0b1f3a;margin:0 0 2px;text-align:center}' +
-        '.rep-rose-sub{font-size:9.5px;color:#64748b;margin:0 0 4px;text-align:center}' +
-        '.rep-rose-empty{text-align:center;color:#94a3b8;font-size:10px;padding:28px 8px}' +
-        '.rep-foot{margin-top:16px;padding-top:8px;border-top:1px solid #dce4ee;font-size:9.5px;color:#64748b;display:flex;justify-content:space-between}' +
+        '.rep-rose-card{border:1px solid #e0e0e0;border-radius:0;padding:8px 10px;background:#ffffff;page-break-inside:avoid}' +
+        '.rep-rose-title{font-size:11px;font-weight:600;color:#161616;margin:0 0 2px;text-align:center}' +
+        '.rep-rose-sub{font-size:9.5px;color:#525252;margin:0 0 4px;text-align:center}' +
+        '.rep-rose-empty{text-align:center;color:#6f6f6f;font-size:10px;padding:28px 8px}' +
+        '.rep-foot{margin-top:16px;padding-top:8px;border-top:1px solid #e0e0e0;font-size:9.5px;color:#525252;display:flex;justify-content:space-between}' +
       '</style></head><body>' +
         '<div class="rep-head"><div><h1>' + htmlEscape(title) + '</h1><p>' + htmlEscape(subtitle) + '</p></div><div class="rep-meta"><strong>SPAC — Monitoramento Costeiro</strong><br>Gerado em ' + htmlEscape(nowStr) + '</div></div>' +
         '<div class="rep-kpis">' + kpiHtml + '</div>' +

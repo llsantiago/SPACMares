@@ -1,0 +1,922 @@
+/* =========================================================================
+   SPAC — IBM CARBON DESIGN SYSTEM v11 THEME LAYER
+   Full Carbon v11 Token Architecture (--cds-*), Gray 10 (Light) & Gray 100 (Dark),
+   IBM Plex Sans / IBM Plex Mono, UI Shell, 2x Grid Spacing, Sharp 0px Geometry,
+   Carbon Tiles, Data Tables, Buttons, Form Controls, Tags, Modals & A11y Focus.
+   ========================================================================= */
+
+:root,
+[data-carbon-theme="g10"] {
+  /* Carbon v11 Core Tokens — Gray 10 (Light) */
+  --cds-background: #f4f4f4;
+  --cds-background-hover: rgba(141, 141, 141, 0.12);
+  --cds-background-active: rgba(141, 141, 141, 0.4);
+  --cds-background-selected: rgba(141, 141, 141, 0.2);
+
+  --cds-layer-01: #ffffff;
+  --cds-layer-02: #f4f4f4;
+  --cds-layer-03: #e0e0e0;
+  --cds-layer-hover-01: #e8e8e8;
+  --cds-layer-hover-02: #e8e8e8;
+  --cds-layer-selected-01: #e0e0e0;
+  --cds-layer-accent-01: #e0e0e0;
+
+  --cds-field-01: #ffffff;
+  --cds-field-02: #f4f4f4;
+  --cds-field-hover-01: #e8e8e8;
+
+  --cds-border-subtle-00: #e0e0e0;
+  --cds-border-subtle-01: #e0e0e0;
+  --cds-border-strong-01: #8d8d8d;
+  --cds-border-interactive: #0f62fe;
+
+  --cds-text-primary: #161616;
+  --cds-text-secondary: #525252;
+  --cds-text-helper: #6f6f6f;
+  --cds-text-placeholder: #a8a8a8;
+  --cds-text-on-color: #ffffff;
+  --cds-text-inverse: #ffffff;
+  --cds-link-primary: #0f62fe;
+  --cds-link-primary-hover: #0043ce;
+
+  --cds-icon-primary: #161616;
+  --cds-icon-secondary: #525252;
+  --cds-icon-on-color: #ffffff;
+
+  --cds-interactive: #0f62fe;
+  --cds-button-primary: #0f62fe;
+  --cds-button-primary-hover: #0050e6;
+  --cds-button-primary-active: #002d9c;
+  --cds-button-secondary: #393939;
+  --cds-button-secondary-hover: #4c4c4c;
+  --cds-button-tertiary: #0f62fe;
+  --cds-button-tertiary-hover: #0050e6;
+  --cds-button-danger-primary: #da1e28;
+  --cds-button-danger-hover: #b81921;
+
+  --cds-focus: #0f62fe;
+  --cds-focus-inset: #ffffff;
+
+  --cds-support-error: #da1e28;
+  --cds-support-success: #24a148;
+  --cds-support-warning: #f1c21b;
+  --cds-support-info: #0043ce;
+  --cds-notification-bg-error: #fff1f1;
+  --cds-notification-bg-success: #defbe6;
+  --cds-notification-bg-warning: #fcf4d6;
+  --cds-notification-bg-info: #edf5ff;
+
+  /* Carbon Tag Tokens (Light) */
+  --cds-tag-bg-green: #a7f0ba;
+  --cds-tag-color-green: #0e6027;
+  --cds-tag-bg-red: #ffd7d9;
+  --cds-tag-color-red: #a2191f;
+  --cds-tag-bg-amber: #fcf4d6;
+  --cds-tag-color-amber: #684e00;
+  --cds-tag-bg-blue: #d0e2ff;
+  --cds-tag-color-blue: #0043ce;
+  --cds-tag-bg-cyan: #bae6ff;
+  --cds-tag-color-cyan: #00539a;
+  --cds-tag-bg-teal: #9ef0f0;
+  --cds-tag-color-teal: #005d5d;
+  --cds-tag-bg-gray: #e0e0e0;
+  --cds-tag-color-gray: #161616;
+
+  /* Carbon UI Shell (always dark g100 shell per IBM Carbon spec) */
+  --cds-shell-bg: #161616;
+  --cds-shell-surface: #262626;
+  --cds-shell-border: #393939;
+  --cds-shell-hover: #353535;
+  --cds-shell-active: #393939;
+  --cds-shell-text: #f4f4f4;
+  --cds-shell-text-muted: #c6c6c6;
+
+  /* Carbon 2x Grid Spacing Scale */
+  --cds-spacing-01: 0.125rem; /* 2px */
+  --cds-spacing-02: 0.25rem;  /* 4px */
+  --cds-spacing-03: 0.5rem;   /* 8px */
+  --cds-spacing-04: 0.75rem;  /* 12px */
+  --cds-spacing-05: 1rem;     /* 16px */
+  --cds-spacing-06: 1.5rem;   /* 24px */
+  --cds-spacing-07: 2rem;     /* 32px */
+  --cds-spacing-08: 2.5rem;   /* 40px */
+
+  /* Carbon Typography */
+  --cds-font-sans: "IBM Plex Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --cds-font-mono: "IBM Plex Mono", "Menlo", "DejaVu Sans Mono", Consolas, monospace;
+
+  /* Map legacy SPAC variables directly to Carbon v11 tokens */
+  --font-sans: var(--cds-font-sans);
+  --font-mono: var(--cds-font-mono);
+  --bg: var(--cds-background);
+  --surface: var(--cds-layer-01);
+  --surface-alt: var(--cds-layer-02);
+  --border: var(--cds-border-subtle-01);
+  --border-strong: var(--cds-border-strong-01);
+  --text: var(--cds-text-primary);
+  --text-secondary: var(--cds-text-secondary);
+  --text-muted: var(--cds-text-helper);
+  --ocean-600: var(--cds-interactive);
+  --ocean-700: var(--cds-button-primary-hover);
+  --ocean-100: var(--cds-tag-bg-blue);
+  --teal-600: #007d79;
+  --md-primary: var(--cds-button-primary);
+  --md-primary-hover: var(--cds-button-primary-hover);
+  --md-primary-container: var(--cds-tag-bg-blue);
+  --md-on-primary-container: var(--cds-tag-color-blue);
+  --md-surface-container-low: var(--cds-layer-01);
+  --md-surface-container: var(--cds-layer-02);
+  --md-sys-color-primary: var(--cds-button-primary);
+  --md-sys-color-on-primary: var(--cds-text-on-color);
+  --md-sys-color-primary-container: var(--cds-tag-bg-blue);
+  --md-sys-color-on-primary-container: var(--cds-tag-color-blue);
+  --md-sys-color-surface: var(--cds-background);
+  --md-sys-color-surface-container-lowest: var(--cds-layer-01);
+  --md-sys-color-surface-container-low: var(--cds-layer-01);
+  --md-sys-color-surface-container: var(--cds-layer-02);
+  --md-sys-color-surface-container-high: var(--cds-layer-03);
+  --md-sys-color-on-surface: var(--cds-text-primary);
+  --md-sys-color-on-surface-variant: var(--cds-text-secondary);
+  --md-sys-color-outline: var(--cds-border-strong-01);
+  --md-sys-color-outline-variant: var(--cds-border-subtle-01);
+  --viable: var(--cds-support-success);
+  --viable-bg: var(--cds-notification-bg-success);
+  --viable-border: var(--cds-support-success);
+  --warning: #b28600;
+  --warning-bg: var(--cds-notification-bg-warning);
+  --warning-border: var(--cds-support-warning);
+  --conflict: var(--cds-support-error);
+  --conflict-bg: var(--cds-notification-bg-error);
+  --conflict-border: var(--cds-support-error);
+  --radius: 0px;
+  --radius-sm: 0px;
+  --radius-md: 0px;
+  --shadow: none;
+  --md-elevation-1: none;
+  --md-elevation-2: none;
+  --md-elevation-3: 0 2px 6px rgba(0, 0, 0, 0.2);
+}
+
+/* Carbon v11 Dark Theme — Gray 100 (g100) */
+[data-theme="dark"],
+[data-carbon-theme="g100"] {
+  --cds-background: #161616;
+  --cds-background-hover: rgba(141, 141, 141, 0.16);
+  --cds-background-active: rgba(141, 141, 141, 0.4);
+  --cds-background-selected: rgba(141, 141, 141, 0.24);
+
+  --cds-layer-01: #262626;
+  --cds-layer-02: #393939;
+  --cds-layer-03: #525252;
+  --cds-layer-hover-01: #333333;
+  --cds-layer-hover-02: #474747;
+  --cds-layer-selected-01: #393939;
+  --cds-layer-accent-01: #393939;
+
+  --cds-field-01: #262626;
+  --cds-field-02: #393939;
+  --cds-field-hover-01: #333333;
+
+  --cds-border-subtle-00: #393939;
+  --cds-border-subtle-01: #393939;
+  --cds-border-strong-01: #6f6f6f;
+  --cds-border-interactive: #4589ff;
+
+  --cds-text-primary: #f4f4f4;
+  --cds-text-secondary: #c6c6c6;
+  --cds-text-helper: #a8a8a8;
+  --cds-text-placeholder: #6f6f6f;
+  --cds-text-on-color: #ffffff;
+  --cds-text-inverse: #161616;
+  --cds-link-primary: #78a9ff;
+  --cds-link-primary-hover: #a6c8ff;
+
+  --cds-icon-primary: #f4f4f4;
+  --cds-icon-secondary: #c6c6c6;
+
+  --cds-interactive: #4589ff;
+  --cds-button-primary: #0f62fe;
+  --cds-button-primary-hover: #0050e6;
+  --cds-button-primary-active: #002d9c;
+  --cds-button-secondary: #6f6f6f;
+  --cds-button-secondary-hover: #606060;
+  --cds-button-tertiary: #ffffff;
+  --cds-button-tertiary-hover: #f4f4f4;
+  --cds-button-danger-primary: #da1e28;
+  --cds-button-danger-hover: #b81921;
+
+  --cds-focus: #ffffff;
+  --cds-focus-inset: #161616;
+
+  --cds-support-error: #fa4d56;
+  --cds-support-success: #42be65;
+  --cds-support-warning: #f1c21b;
+  --cds-support-info: #4589ff;
+  --cds-notification-bg-error: #2d1416;
+  --cds-notification-bg-success: #12281a;
+  --cds-notification-bg-warning: #2b240b;
+  --cds-notification-bg-info: #122036;
+
+  /* Carbon Tag Tokens (Dark) */
+  --cds-tag-bg-green: #0e6027;
+  --cds-tag-color-green: #a7f0ba;
+  --cds-tag-bg-red: #a2191f;
+  --cds-tag-color-red: #ffd7d9;
+  --cds-tag-bg-amber: #4f3a00;
+  --cds-tag-color-amber: #fddc69;
+  --cds-tag-bg-blue: #0043ce;
+  --cds-tag-color-blue: #d0e2ff;
+  --cds-tag-bg-cyan: #00539a;
+  --cds-tag-color-cyan: #bae6ff;
+  --cds-tag-bg-teal: #005d5d;
+  --cds-tag-color-teal: #9ef0f0;
+  --cds-tag-bg-gray: #525252;
+  --cds-tag-color-gray: #f4f4f4;
+
+  --warning: #f1c21b;
+  --md-elevation-3: 0 2px 6px rgba(0, 0, 0, 0.55);
+}
+
+/* =========================================================================
+   CARBON ACCESSIBILITY: SKIP-TO-CONTENT & UNIVERSAL KEYBOARD FOCUS
+   ========================================================================= */
+.cds--skip-to-content {
+  position: fixed;
+  top: -100px;
+  left: 0;
+  z-index: 9999;
+  padding: 12px 16px;
+  background: var(--cds-button-primary);
+  color: var(--cds-text-on-color);
+  font-family: var(--cds-font-sans);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 2px solid var(--cds-focus-inset);
+}
+
+.cds--skip-to-content:focus {
+  top: 0;
+  outline: 2px solid var(--cds-focus);
+  outline-offset: -2px;
+}
+
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+[tabindex]:focus-visible {
+  outline: 2px solid var(--cds-focus) !important;
+  outline-offset: -2px !important;
+  box-shadow: inset 0 0 0 1px var(--cds-focus-inset) !important;
+}
+
+/* =========================================================================
+   BASE TYPOGRAPHY & SURFACE RESET (IBM PLEX)
+   ========================================================================= */
+html,
+body {
+  font-family: var(--cds-font-sans) !important;
+  background: var(--cds-background) !important;
+  color: var(--cds-text-primary) !important;
+  letter-spacing: 0.01em;
+  -webkit-font-smoothing: antialiased;
+}
+
+.mono,
+code,
+pre,
+.kpi-value,
+.data-table td.mono {
+  font-family: var(--cds-font-mono) !important;
+  font-variant-numeric: tabular-nums;
+}
+
+/* =========================================================================
+   CARBON UI SHELL — SIDE NAVIGATION (g100 Shell) & TOP HEADER (48px)
+   ========================================================================= */
+.sidebar {
+  background: var(--cds-shell-bg) !important;
+  color: var(--cds-shell-text) !important;
+  border-right: 1px solid var(--cds-shell-border) !important;
+  border-radius: 0 !important;
+  padding: calc(12px + env(safe-area-inset-top)) 0 calc(12px + env(safe-area-inset-bottom)) !important;
+}
+
+.brand {
+  padding: 8px 16px 16px !important;
+  margin-bottom: 8px !important;
+  border-bottom: 1px solid var(--cds-shell-border) !important;
+  gap: 10px !important;
+}
+
+.brand-mark {
+  width: 32px !important;
+  height: 32px !important;
+  border-radius: 0 !important;
+  background: #0f62fe !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.brand-mark svg path {
+  stroke: #ffffff !important;
+}
+
+.brand-title {
+  color: var(--cds-shell-text) !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.02em !important;
+}
+
+.brand-version {
+  border-radius: 0 !important;
+  background: #262626 !important;
+  color: #78a9ff !important;
+  border: 1px solid #393939 !important;
+  font-family: var(--cds-font-mono) !important;
+  font-size: 10.5px !important;
+  padding: 1px 6px !important;
+}
+
+.brand-sub {
+  color: var(--cds-shell-text-muted) !important;
+  font-size: 11px !important;
+}
+
+.m3-theme-toggle,
+.sidebar-close-btn {
+  border-radius: 0 !important;
+  background: transparent !important;
+  color: var(--cds-shell-text) !important;
+  border: 1px solid transparent !important;
+  width: 32px !important;
+  height: 32px !important;
+}
+
+.m3-theme-toggle:hover,
+.sidebar-close-btn:hover {
+  background: var(--cds-shell-hover) !important;
+  border-color: var(--cds-shell-border) !important;
+}
+
+/* Carbon SideNav Items */
+.nav-menu {
+  gap: 0 !important;
+  padding: 0 !important;
+}
+
+.nav-item {
+  border-radius: 0 !important;
+  min-height: 40px !important;
+  padding: 0 16px !important;
+  color: var(--cds-shell-text-muted) !important;
+  background: transparent !important;
+  border: none !important;
+  border-left: 3px solid transparent !important;
+  font-size: 14px !important;
+  font-weight: 400 !important;
+  transition: background 110ms cubic-bezier(0.2, 0, 0.38, 0.9), color 110ms ease !important;
+}
+
+.nav-item:hover {
+  background: var(--cds-shell-hover) !important;
+  color: var(--cds-shell-text) !important;
+}
+
+.nav-item.active {
+  background: var(--cds-shell-active) !important;
+  color: var(--cds-shell-text) !important;
+  font-weight: 600 !important;
+  border-left: 3px solid #0f62fe !important;
+}
+
+.nav-item.active .nav-icon svg {
+  color: #78a9ff !important;
+  stroke: #78a9ff !important;
+}
+
+.nav-badge {
+  border-radius: 10px !important;
+  background: #da1e28 !important;
+  color: #ffffff !important;
+  font-family: var(--cds-font-mono) !important;
+  font-size: 10.5px !important;
+  font-weight: 600 !important;
+}
+
+/* Collapsed Desktop Rail (Carbon SideNav Rail — 56px) */
+@media (min-width: 821px) {
+  .app-shell.sidebar-collapsed .sidebar {
+    width: 64px !important;
+    min-width: 64px !important;
+    margin-left: 0 !important;
+    padding: 12px 0 !important;
+  }
+
+  .app-shell.sidebar-collapsed .nav-item {
+    justify-content: center !important;
+    padding: 0 !important;
+    width: 100% !important;
+    min-height: 44px !important;
+  }
+
+  .app-shell.sidebar-collapsed .nav-item .nav-badge {
+    right: 6px !important;
+    top: 4px !important;
+  }
+}
+
+.sidebar-section {
+  padding: 12px 16px !important;
+  border-top: 1px solid var(--cds-shell-border) !important;
+}
+
+.sidebar-label {
+  color: #a8a8a8 !important;
+  font-size: 11px !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.06em !important;
+}
+
+.sidebar-port-chip {
+  border-radius: 0 !important;
+  background: var(--cds-shell-surface) !important;
+  border: 1px solid var(--cds-shell-border) !important;
+  color: var(--cds-shell-text) !important;
+}
+
+.sidebar-port-chip.active {
+  border-left: 3px solid #0f62fe !important;
+  background: #353535 !important;
+}
+
+.sidebar-footer {
+  padding: 12px 16px !important;
+  border-top: 1px solid var(--cds-shell-border) !important;
+  gap: 8px !important;
+}
+
+.sidebar-footer .btn-ghost {
+  color: var(--cds-shell-text-muted) !important;
+  border-color: var(--cds-shell-border) !important;
+}
+
+.sidebar-footer .btn-ghost:hover {
+  background: var(--cds-shell-hover) !important;
+  color: var(--cds-shell-text) !important;
+}
+
+/* Carbon UI Shell Top Header Bar */
+.topbar {
+  background: var(--cds-layer-01) !important;
+  border-bottom: 1px solid var(--cds-border-subtle-01) !important;
+  box-shadow: none !important;
+  border-radius: 0 !important;
+  min-height: 52px !important;
+  padding: 8px 24px !important;
+}
+
+.topbar-title,
+#pageTitle {
+  font-family: var(--cds-font-sans) !important;
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  color: var(--cds-text-primary) !important;
+  letter-spacing: 0 !important;
+}
+
+.sidebar-toggle-btn {
+  border-radius: 0 !important;
+  background: transparent !important;
+  border: 1px solid var(--cds-border-subtle-01) !important;
+  color: var(--cds-text-primary) !important;
+  width: 36px !important;
+  height: 36px !important;
+}
+
+.sidebar-toggle-btn:hover {
+  background: var(--cds-layer-hover-01) !important;
+}
+
+/* =========================================================================
+   CARBON TILES (CARDS & KPI GRID) — SHARP 0px GEOMETRY
+   ========================================================================= */
+.content-area {
+  padding: 20px 24px 36px !important;
+  background: var(--cds-background) !important;
+}
+
+.card {
+  background: var(--cds-layer-01) !important;
+  border: 1px solid var(--cds-border-subtle-01) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  margin-bottom: 16px !important;
+}
+
+.card-header {
+  border-bottom: 1px solid var(--cds-border-subtle-01) !important;
+  padding: 14px 16px !important;
+  background: var(--cds-layer-01) !important;
+}
+
+.card-title {
+  font-family: var(--cds-font-sans) !important;
+  font-size: 15px !important;
+  font-weight: 600 !important;
+  color: var(--cds-text-primary) !important;
+  letter-spacing: 0 !important;
+}
+
+.card-desc {
+  font-size: 12.5px !important;
+  color: var(--cds-text-secondary) !important;
+  margin-top: 2px !important;
+}
+
+.card-body {
+  padding: 16px !important;
+}
+
+.kpi-grid {
+  gap: 12px !important;
+  margin-bottom: 16px !important;
+}
+
+.kpi-card {
+  background: var(--cds-layer-01) !important;
+  border: 1px solid var(--cds-border-subtle-01) !important;
+  border-top: 2px solid var(--cds-interactive) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  padding: 14px 16px !important;
+}
+
+.kpi-label {
+  font-size: 11px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.05em !important;
+  color: var(--cds-text-secondary) !important;
+}
+
+.kpi-value {
+  font-size: 24px !important;
+  font-weight: 600 !important;
+  color: var(--cds-text-primary) !important;
+  margin-top: 4px !important;
+}
+
+.kpi-sub {
+  font-size: 11.5px !important;
+  color: var(--cds-text-helper) !important;
+  margin-top: 4px !important;
+}
+
+/* =========================================================================
+   CARBON BUTTONS (PRIMARY, TERTIARY/OUTLINE, GHOST, DANGER) — 0px RADIUS
+   ========================================================================= */
+.btn {
+  border-radius: 0 !important;
+  font-family: var(--cds-font-sans) !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.01em !important;
+  box-shadow: none !important;
+  transition: background 110ms cubic-bezier(0.2, 0, 0.38, 0.9), border-color 110ms ease, color 110ms ease !important;
+}
+
+.btn-primary {
+  background: var(--cds-button-primary) !important;
+  border: 1px solid var(--cds-button-primary) !important;
+  color: var(--cds-text-on-color) !important;
+}
+
+.btn-primary:hover:not(:disabled) {
+  background: var(--cds-button-primary-hover) !important;
+  border-color: var(--cds-button-primary-hover) !important;
+}
+
+.btn-primary:active:not(:disabled) {
+  background: var(--cds-button-primary-active) !important;
+}
+
+.btn-outline {
+  background: transparent !important;
+  border: 1px solid var(--cds-button-tertiary) !important;
+  color: var(--cds-button-tertiary) !important;
+}
+
+.btn-outline:hover:not(:disabled) {
+  background: var(--cds-button-tertiary-hover) !important;
+  border-color: var(--cds-button-tertiary-hover) !important;
+  color: var(--cds-text-inverse) !important;
+}
+
+[data-theme="dark"] .btn-outline:hover:not(:disabled) {
+  background: #f4f4f4 !important;
+  color: #161616 !important;
+}
+
+.btn-ghost {
+  background: transparent !important;
+  border: 1px solid transparent !important;
+  color: var(--cds-text-primary) !important;
+}
+
+.btn-ghost:hover:not(:disabled) {
+  background: var(--cds-layer-hover-01) !important;
+}
+
+.btn-danger-outline {
+  background: transparent !important;
+  border: 1px solid var(--cds-button-danger-primary) !important;
+  color: var(--cds-support-error) !important;
+}
+
+.btn-danger-outline:hover:not(:disabled) {
+  background: var(--cds-button-danger-primary) !important;
+  color: #ffffff !important;
+}
+
+.btn-install-pwa {
+  background: #0043ce !important;
+  color: #ffffff !important;
+  border: 1px solid #4589ff !important;
+}
+
+/* Carbon Mobile FAB -> Sharp Primary Action Button */
+.m3-fab {
+  border-radius: 0 !important;
+  background: var(--cds-button-primary) !important;
+  color: #ffffff !important;
+  border: 1px solid #4589ff !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35) !important;
+}
+
+.m3-fab:hover {
+  background: var(--cds-button-primary-hover) !important;
+}
+
+/* =========================================================================
+   CARBON FORM CONTROLS (BOTTOM-BORDER INPUTS & SELECTS)
+   ========================================================================= */
+.text-input,
+.select-input,
+.date-input,
+textarea.text-input {
+  border-radius: 0 !important;
+  background: var(--cds-field-02) !important;
+  color: var(--cds-text-primary) !important;
+  border: none !important;
+  border-bottom: 1px solid var(--cds-border-strong-01) !important;
+  font-family: var(--cds-font-sans) !important;
+  font-size: 13.5px !important;
+  transition: background 110ms ease, border-color 110ms ease !important;
+}
+
+.text-input:hover,
+.select-input:hover,
+.date-input:hover {
+  background: var(--cds-field-hover-01) !important;
+}
+
+.text-input:focus,
+.select-input:focus,
+.date-input:focus {
+  border-bottom-color: var(--cds-focus) !important;
+}
+
+.date-nav-group {
+  border-radius: 0 !important;
+  gap: 2px !important;
+}
+
+.date-nav-group .btn {
+  min-width: 32px;
+}
+
+/* =========================================================================
+   CARBON DATA TABLES
+   ========================================================================= */
+.data-table {
+  border-collapse: collapse !important;
+  width: 100%;
+  font-size: 13px !important;
+}
+
+.data-table thead th {
+  background: var(--cds-layer-accent-01) !important;
+  color: var(--cds-text-primary) !important;
+  font-family: var(--cds-font-sans) !important;
+  font-size: 12px !important;
+  font-weight: 600 !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.04em !important;
+  padding: 10px 12px !important;
+  border-bottom: 1px solid var(--cds-border-strong-01) !important;
+  border-top: none !important;
+}
+
+.data-table tbody td {
+  padding: 10px 12px !important;
+  border-bottom: 1px solid var(--cds-border-subtle-01) !important;
+  color: var(--cds-text-primary) !important;
+}
+
+.data-table tbody tr:hover td {
+  background: var(--cds-layer-hover-01) !important;
+}
+
+.data-table tbody tr.row-active-port td {
+  background: var(--cds-layer-selected-01) !important;
+  color: var(--cds-text-primary) !important;
+  font-weight: 600 !important;
+}
+
+.data-table tbody tr.row-active-port td:first-child {
+  box-shadow: inset 3px 0 0 var(--cds-interactive);
+}
+
+.port-meta-strip,
+.sidebar-ports > *,
+.mobile-menu-btn,
+.date-nav,
+.nav-item::before {
+  border-radius: 0 !important;
+}
+
+/* =========================================================================
+   CARBON TAGS (HIGH-CONTRAST STATUS PILLS)
+   ========================================================================= */
+.badge {
+  border-radius: 12px !important;
+  font-family: var(--cds-font-sans) !important;
+  font-size: 11.5px !important;
+  font-weight: 500 !important;
+  padding: 2px 10px !important;
+  border: none !important;
+}
+
+.badge-viable,
+.badge-pm {
+  background: var(--cds-tag-bg-green) !important;
+  color: var(--cds-tag-color-green) !important;
+}
+
+.badge-warning {
+  background: var(--cds-tag-bg-amber) !important;
+  color: var(--cds-tag-color-amber) !important;
+}
+
+.badge-conflict {
+  background: var(--cds-tag-bg-red) !important;
+  color: var(--cds-tag-color-red) !important;
+}
+
+.badge-bm {
+  background: var(--cds-tag-bg-cyan) !important;
+  color: var(--cds-tag-color-cyan) !important;
+}
+
+.badge-neutral,
+.badge-info {
+  background: var(--cds-tag-bg-blue) !important;
+  color: var(--cds-tag-color-blue) !important;
+}
+
+/* =========================================================================
+   CARBON INLINE NOTIFICATIONS (ALERT BANNERS) & MODALS
+   ========================================================================= */
+.ext-alert-banner,
+.instant-tide-box,
+.obs-map-info-card,
+.meteo-kpi-box,
+.day-activity-item,
+.mon-plan-item,
+.share-box,
+.share-import-summary,
+.share-mode-card {
+  border-radius: 0 !important;
+  box-shadow: none !important;
+}
+
+.ext-alert-banner {
+  border: 1px solid var(--cds-border-subtle-01) !important;
+  border-left-width: 3px !important;
+}
+
+.ext-alert-banner.safe {
+  background: var(--cds-notification-bg-success) !important;
+  border-left-color: var(--cds-support-success) !important;
+  color: var(--cds-text-primary) !important;
+}
+
+.ext-alert-banner.moderado {
+  background: var(--cds-notification-bg-info) !important;
+  border-left-color: var(--cds-support-info) !important;
+  color: var(--cds-text-primary) !important;
+}
+
+.ext-alert-banner.alto {
+  background: var(--cds-notification-bg-warning) !important;
+  border-left-color: var(--cds-support-warning) !important;
+  color: var(--cds-text-primary) !important;
+}
+
+.ext-alert-banner.critico {
+  background: var(--cds-notification-bg-error) !important;
+  border-left-color: var(--cds-support-error) !important;
+  color: var(--cds-text-primary) !important;
+}
+
+.modal-backdrop {
+  background: rgba(22, 22, 22, 0.55) !important;
+  backdrop-filter: none !important;
+}
+
+.modal-dialog {
+  border-radius: 0 !important;
+  background: var(--cds-layer-01) !important;
+  border: 1px solid var(--cds-border-subtle-01) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.28) !important;
+}
+
+.modal-header {
+  border-bottom: 1px solid var(--cds-border-subtle-01) !important;
+  padding: 16px 20px !important;
+}
+
+.modal-header h3 {
+  font-size: 18px !important;
+  font-weight: 600 !important;
+  color: var(--cds-text-primary) !important;
+}
+
+.modal-footer {
+  border-top: 1px solid var(--cds-border-subtle-01) !important;
+  background: var(--cds-layer-02) !important;
+  padding: 12px 20px !important;
+}
+
+.btn-icon-close {
+  border-radius: 0 !important;
+  width: 36px !important;
+  height: 36px !important;
+  color: var(--cds-text-primary) !important;
+}
+
+.btn-icon-close:hover {
+  background: var(--cds-layer-hover-01) !important;
+}
+
+/* Carbon Toast Notifications */
+.toast {
+  border-radius: 0 !important;
+  background: #161616 !important;
+  color: #f4f4f4 !important;
+  border: 1px solid #393939 !important;
+  border-left: 3px solid #0f62fe !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35) !important;
+}
+
+.pwa-update-banner {
+  border-radius: 0 !important;
+  background: #161616 !important;
+  color: #f4f4f4 !important;
+  border-left: 3px solid #0f62fe !important;
+}
+
+/* Carbon Data Visualization SVG Text */
+.chart-axis-text,
+.chart-pm-label,
+.chart-bm-label,
+.chart-now-label {
+  font-family: var(--cds-font-mono) !important;
+}
+
+.chart-pm-label {
+  fill: #0f62fe !important;
+}
+
+[data-theme="dark"] .chart-pm-label {
+  fill: #78a9ff !important;
+}
+
+.chart-bm-label {
+  fill: #007d79 !important;
+}
+
+[data-theme="dark"] .chart-bm-label {
+  fill: #3ddbd9 !important;
+}
+
+.chart-now-label {
+  fill: #da1e28 !important;
+}
+
+[data-theme="dark"] .chart-now-label {
+  fill: #fa4d56 !important;
+}

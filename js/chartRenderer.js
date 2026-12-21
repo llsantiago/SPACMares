@@ -288,7 +288,7 @@
       var ex = xScale(ev.minutes);
       var ey = yScale(ev.height);
       var isPM = ev.type === 'PM';
-      var markerColor = isPM ? '#0284c7' : '#0f766e';
+      var markerColor = isPM ? '#0f62fe' : '#007d79';
 
       svg.appendChild(el('circle', {
         cx: ex, cy: ey, r: '5',
@@ -315,16 +315,16 @@
 
       svg.appendChild(el('line', {
         x1: xNow, y1: margin.top + 18, x2: xNow, y2: margin.top + plotH,
-        stroke: '#dc2626', 'stroke-width': '1.6', 'stroke-dasharray': '3 3'
+        stroke: '#da1e28', 'stroke-width': '1.6', 'stroke-dasharray': '3 3'
       }));
       svg.appendChild(el('circle', {
         cx: xNow, cy: yNow, r: '4.5',
-        fill: '#dc2626', stroke: '#ffffff', 'stroke-width': '2'
+        fill: '#da1e28', stroke: '#ffffff', 'stroke-width': '2'
       }));
       svg.appendChild(el('rect', {
         x: pillX - pillW / 2, y: margin.top + 1,
-        width: pillW, height: 18, rx: '9',
-        fill: 'rgba(255, 255, 255, 0.92)', stroke: '#fca5a5', 'stroke-width': '1'
+        width: pillW, height: 18, rx: '0',
+        fill: 'rgba(255, 255, 255, 0.96)', stroke: '#da1e28', 'stroke-width': '1'
       }));
       svg.appendChild(el('text', {
         x: pillX,
