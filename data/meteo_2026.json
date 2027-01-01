@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-31T14:41:16-03:00",
+  "generatedAt": "2027-01-01T14:55:02-03:00",
   "year": 2026,
   "ww3RunsCount": 255,
   "ports": [
@@ -13,8 +13,8 @@
       "ww3Lon": -36.93,
       "cptecCityId": 612,
       "stats": {
-        "totalDays": 372,
-        "cptecDays": 294,
+        "totalDays": 373,
+        "cptecDays": 295,
         "fallbackWaveDays": 78,
         "minDate": "2026-01-01",
         "maxDate": "null"
@@ -47771,8 +47771,8 @@
           "gustMax": null,
           "windDirDom": "E",
           "rainMm": null,
-          "tempMin": 26.0,
-          "tempMax": 36.0,
+          "tempMin": 27.0,
+          "tempMax": 37.0,
           "slots": [
             {
               "time": "00:00",
@@ -48033,7 +48033,7 @@
           "gustMax": null,
           "windDirDom": "-",
           "rainMm": null,
-          "tempMin": 27.0,
+          "tempMin": 26.0,
           "tempMax": 36.0,
           "slots": [
             {
@@ -48164,7 +48164,7 @@
           "gustMax": null,
           "windDirDom": "-",
           "rainMm": null,
-          "tempMin": 27.0,
+          "tempMin": 26.0,
           "tempMax": 36.0,
           "slots": [
             {
@@ -48280,7 +48280,138 @@
               "temp": null
             }
           ],
-          "condicaoDesc": "Chuvas Isoladas"
+          "condicaoDesc": "Parcialmente Nublado"
+        },
+        "2027-01-07": {
+          "date": "2027-01-07",
+          "waveSource": "CPTEC/INPE Ondas",
+          "hsMin": null,
+          "hsMax": null,
+          "hsMean": null,
+          "tpMean": null,
+          "waveDirDom": "-",
+          "agitation": "-",
+          "windMax": null,
+          "gustMax": null,
+          "windDirDom": "-",
+          "rainMm": null,
+          "tempMin": 27.0,
+          "tempMax": 37.0,
+          "slots": [
+            {
+              "time": "00:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "03:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "06:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "09:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "12:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "15:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "18:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "21:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            }
+          ],
+          "condicaoDesc": "Parcialmente Nublado"
         },
         "null": {
           "date": "null",
@@ -48424,8 +48555,8 @@
       "ww3Lon": -34.992,
       "cptecCityId": 235,
       "stats": {
-        "totalDays": 372,
-        "cptecDays": 294,
+        "totalDays": 373,
+        "cptecDays": 295,
         "fallbackWaveDays": 78,
         "minDate": "2026-01-01",
         "maxDate": "null"
@@ -96182,7 +96313,7 @@
           "gustMax": null,
           "windDirDom": "ESE",
           "rainMm": null,
-          "tempMin": 26.0,
+          "tempMin": 27.0,
           "tempMax": 32.0,
           "slots": [
             {
@@ -96445,7 +96576,7 @@
           "windDirDom": "-",
           "rainMm": null,
           "tempMin": 26.0,
-          "tempMax": 32.0,
+          "tempMax": 31.0,
           "slots": [
             {
               "time": "00:00",
@@ -96693,6 +96824,137 @@
           ],
           "condicaoDesc": "Chuva"
         },
+        "2027-01-07": {
+          "date": "2027-01-07",
+          "waveSource": "CPTEC/INPE Ondas",
+          "hsMin": null,
+          "hsMax": null,
+          "hsMean": null,
+          "tpMean": null,
+          "waveDirDom": "-",
+          "agitation": "-",
+          "windMax": null,
+          "gustMax": null,
+          "windDirDom": "-",
+          "rainMm": null,
+          "tempMin": 27.0,
+          "tempMax": 33.0,
+          "slots": [
+            {
+              "time": "00:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "03:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "06:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "09:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "12:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "15:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "18:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "21:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            }
+          ],
+          "condicaoDesc": "Parcialmente Nublado"
+        },
         "null": {
           "date": "null",
           "waveSource": "CPTEC/INPE Ondas",
@@ -96835,8 +97097,8 @@
       "ww3Lon": -34.856,
       "cptecCityId": 235,
       "stats": {
-        "totalDays": 372,
-        "cptecDays": 294,
+        "totalDays": 373,
+        "cptecDays": 295,
         "fallbackWaveDays": 78,
         "minDate": "2026-01-01",
         "maxDate": "null"
@@ -144593,7 +144855,7 @@
           "gustMax": null,
           "windDirDom": "ESE",
           "rainMm": null,
-          "tempMin": 26.0,
+          "tempMin": 27.0,
           "tempMax": 32.0,
           "slots": [
             {
@@ -144856,7 +145118,7 @@
           "windDirDom": "-",
           "rainMm": null,
           "tempMin": 26.0,
-          "tempMax": 32.0,
+          "tempMax": 31.0,
           "slots": [
             {
               "time": "00:00",
@@ -145104,6 +145366,137 @@
           ],
           "condicaoDesc": "Chuva"
         },
+        "2027-01-07": {
+          "date": "2027-01-07",
+          "waveSource": "CPTEC/INPE Ondas",
+          "hsMin": null,
+          "hsMax": null,
+          "hsMean": null,
+          "tpMean": null,
+          "waveDirDom": "-",
+          "agitation": "-",
+          "windMax": null,
+          "gustMax": null,
+          "windDirDom": "-",
+          "rainMm": null,
+          "tempMin": 27.0,
+          "tempMax": 33.0,
+          "slots": [
+            {
+              "time": "00:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "03:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "06:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "09:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "12:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "15:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "18:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "21:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            }
+          ],
+          "condicaoDesc": "Parcialmente Nublado"
+        },
         "null": {
           "date": "null",
           "waveSource": "CPTEC/INPE Ondas",
@@ -145246,8 +145639,8 @@
       "ww3Lon": -34.482,
       "cptecCityId": 239,
       "stats": {
-        "totalDays": 372,
-        "cptecDays": 294,
+        "totalDays": 373,
+        "cptecDays": 295,
         "fallbackWaveDays": 78,
         "minDate": "2026-01-01",
         "maxDate": "null"
@@ -193004,7 +193397,7 @@
           "gustMax": null,
           "windDirDom": "ENE",
           "rainMm": null,
-          "tempMin": 25.0,
+          "tempMin": 26.0,
           "tempMax": 33.0,
           "slots": [
             {
@@ -193120,7 +193513,7 @@
               "temp": null
             }
           ],
-          "condicaoDesc": "Parcialmente Nublado"
+          "condicaoDesc": "Chuvas Isoladas"
         },
         "2027-01-04": {
           "date": "2027-01-04",
@@ -193136,7 +193529,7 @@
           "windDirDom": "E",
           "rainMm": null,
           "tempMin": 26.0,
-          "tempMax": 32.0,
+          "tempMax": 33.0,
           "slots": [
             {
               "time": "00:00",
@@ -193251,7 +193644,7 @@
               "temp": null
             }
           ],
-          "condicaoDesc": "Chuva"
+          "condicaoDesc": "Parcialmente Nublado"
         },
         "2027-01-05": {
           "date": "2027-01-05",
@@ -193266,138 +193659,7 @@
           "gustMax": null,
           "windDirDom": "-",
           "rainMm": null,
-          "tempMin": 26.0,
-          "tempMax": 33.0,
-          "slots": [
-            {
-              "time": "00:00",
-              "hs": null,
-              "tp": null,
-              "waveDir": "-",
-              "waveDirDeg": null,
-              "agitation": "-",
-              "wind": null,
-              "gust": null,
-              "windDir": "-",
-              "windDirDeg": null,
-              "rain": null,
-              "temp": null
-            },
-            {
-              "time": "03:00",
-              "hs": null,
-              "tp": null,
-              "waveDir": "-",
-              "waveDirDeg": null,
-              "agitation": "-",
-              "wind": null,
-              "gust": null,
-              "windDir": "-",
-              "windDirDeg": null,
-              "rain": null,
-              "temp": null
-            },
-            {
-              "time": "06:00",
-              "hs": null,
-              "tp": null,
-              "waveDir": "-",
-              "waveDirDeg": null,
-              "agitation": "-",
-              "wind": null,
-              "gust": null,
-              "windDir": "-",
-              "windDirDeg": null,
-              "rain": null,
-              "temp": null
-            },
-            {
-              "time": "09:00",
-              "hs": null,
-              "tp": null,
-              "waveDir": "-",
-              "waveDirDeg": null,
-              "agitation": "-",
-              "wind": null,
-              "gust": null,
-              "windDir": "-",
-              "windDirDeg": null,
-              "rain": null,
-              "temp": null
-            },
-            {
-              "time": "12:00",
-              "hs": null,
-              "tp": null,
-              "waveDir": "-",
-              "waveDirDeg": null,
-              "agitation": "-",
-              "wind": null,
-              "gust": null,
-              "windDir": "-",
-              "windDirDeg": null,
-              "rain": null,
-              "temp": null
-            },
-            {
-              "time": "15:00",
-              "hs": null,
-              "tp": null,
-              "waveDir": "-",
-              "waveDirDeg": null,
-              "agitation": "-",
-              "wind": null,
-              "gust": null,
-              "windDir": "-",
-              "windDirDeg": null,
-              "rain": null,
-              "temp": null
-            },
-            {
-              "time": "18:00",
-              "hs": null,
-              "tp": null,
-              "waveDir": "-",
-              "waveDirDeg": null,
-              "agitation": "-",
-              "wind": null,
-              "gust": null,
-              "windDir": "-",
-              "windDirDeg": null,
-              "rain": null,
-              "temp": null
-            },
-            {
-              "time": "21:00",
-              "hs": null,
-              "tp": null,
-              "waveDir": "-",
-              "waveDirDeg": null,
-              "agitation": "-",
-              "wind": null,
-              "gust": null,
-              "windDir": "-",
-              "windDirDeg": null,
-              "rain": null,
-              "temp": null
-            }
-          ],
-          "condicaoDesc": "Chuvas Isoladas"
-        },
-        "2027-01-06": {
-          "date": "2027-01-06",
-          "waveSource": "CPTEC/INPE Ondas",
-          "hsMin": null,
-          "hsMax": null,
-          "hsMean": null,
-          "tpMean": null,
-          "waveDirDom": "-",
-          "agitation": "-",
-          "windMax": null,
-          "gustMax": null,
-          "windDirDom": "-",
-          "rainMm": null,
-          "tempMin": 26.0,
+          "tempMin": 25.0,
           "tempMax": 33.0,
           "slots": [
             {
@@ -193514,6 +193776,268 @@
             }
           ],
           "condicaoDesc": "Chuva"
+        },
+        "2027-01-06": {
+          "date": "2027-01-06",
+          "waveSource": "CPTEC/INPE Ondas",
+          "hsMin": null,
+          "hsMax": null,
+          "hsMean": null,
+          "tpMean": null,
+          "waveDirDom": "-",
+          "agitation": "-",
+          "windMax": null,
+          "gustMax": null,
+          "windDirDom": "-",
+          "rainMm": null,
+          "tempMin": 25.0,
+          "tempMax": 32.0,
+          "slots": [
+            {
+              "time": "00:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "03:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "06:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "09:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "12:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "15:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "18:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "21:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            }
+          ],
+          "condicaoDesc": "Chuva"
+        },
+        "2027-01-07": {
+          "date": "2027-01-07",
+          "waveSource": "CPTEC/INPE Ondas",
+          "hsMin": null,
+          "hsMax": null,
+          "hsMean": null,
+          "tpMean": null,
+          "waveDirDom": "-",
+          "agitation": "-",
+          "windMax": null,
+          "gustMax": null,
+          "windDirDom": "-",
+          "rainMm": null,
+          "tempMin": 25.0,
+          "tempMax": 33.0,
+          "slots": [
+            {
+              "time": "00:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "03:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "06:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "09:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "12:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "15:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "18:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            },
+            {
+              "time": "21:00",
+              "hs": null,
+              "tp": null,
+              "waveDir": "-",
+              "waveDirDeg": null,
+              "agitation": "-",
+              "wind": null,
+              "gust": null,
+              "windDir": "-",
+              "windDirDeg": null,
+              "rain": null,
+              "temp": null
+            }
+          ],
+          "condicaoDesc": "Parcialmente Nublado"
         },
         "null": {
           "date": "null",
@@ -193648,5 +194172,5 @@
       }
     }
   ],
-  "lastIncrementalRuns": 8
+  "lastIncrementalRuns": 7
 }
