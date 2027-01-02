@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2027-01-01T14:55:02-03:00",
+  "generatedAt": "2027-01-02T13:44:43-03:00",
   "year": 2026,
   "ww3RunsCount": 255,
   "ports": [
@@ -47640,8 +47640,8 @@
           "gustMax": null,
           "windDirDom": "ENE",
           "rainMm": null,
-          "tempMin": 26.0,
-          "tempMax": 36.0,
+          "tempMin": 27.0,
+          "tempMax": 35.0,
           "slots": [
             {
               "time": "00:00",
@@ -47772,7 +47772,7 @@
           "windDirDom": "E",
           "rainMm": null,
           "tempMin": 27.0,
-          "tempMax": 37.0,
+          "tempMax": 35.0,
           "slots": [
             {
               "time": "00:00",
@@ -47887,7 +47887,7 @@
               "temp": null
             }
           ],
-          "condicaoDesc": "Parcialmente Nublado"
+          "condicaoDesc": "Chuva"
         },
         "2027-01-04": {
           "date": "2027-01-04",
@@ -48033,8 +48033,8 @@
           "gustMax": null,
           "windDirDom": "-",
           "rainMm": null,
-          "tempMin": 26.0,
-          "tempMax": 36.0,
+          "tempMin": 27.0,
+          "tempMax": 35.0,
           "slots": [
             {
               "time": "00:00",
@@ -48149,7 +48149,7 @@
               "temp": null
             }
           ],
-          "condicaoDesc": "Parcialmente Nublado"
+          "condicaoDesc": "Chuvas Isoladas"
         },
         "2027-01-06": {
           "date": "2027-01-06",
@@ -48164,7 +48164,7 @@
           "gustMax": null,
           "windDirDom": "-",
           "rainMm": null,
-          "tempMin": 26.0,
+          "tempMin": 27.0,
           "tempMax": 36.0,
           "slots": [
             {
@@ -48296,7 +48296,7 @@
           "windDirDom": "-",
           "rainMm": null,
           "tempMin": 27.0,
-          "tempMax": 37.0,
+          "tempMax": 35.0,
           "slots": [
             {
               "time": "00:00",
@@ -96298,7 +96298,7 @@
               "temp": null
             }
           ],
-          "condicaoDesc": "Parcialmente Nublado"
+          "condicaoDesc": "Chuva"
         },
         "2027-01-03": {
           "date": "2027-01-03",
@@ -96313,8 +96313,8 @@
           "gustMax": null,
           "windDirDom": "ESE",
           "rainMm": null,
-          "tempMin": 27.0,
-          "tempMax": 32.0,
+          "tempMin": 26.0,
+          "tempMax": 31.0,
           "slots": [
             {
               "time": "00:00",
@@ -96429,7 +96429,7 @@
               "temp": null
             }
           ],
-          "condicaoDesc": "Parcialmente Nublado"
+          "condicaoDesc": "Chuva"
         },
         "2027-01-04": {
           "date": "2027-01-04",
@@ -96837,8 +96837,8 @@
           "gustMax": null,
           "windDirDom": "-",
           "rainMm": null,
-          "tempMin": 27.0,
-          "tempMax": 33.0,
+          "tempMin": 26.0,
+          "tempMax": 32.0,
           "slots": [
             {
               "time": "00:00",
@@ -144840,7 +144840,7 @@
               "temp": null
             }
           ],
-          "condicaoDesc": "Parcialmente Nublado"
+          "condicaoDesc": "Chuva"
         },
         "2027-01-03": {
           "date": "2027-01-03",
@@ -144855,8 +144855,8 @@
           "gustMax": null,
           "windDirDom": "ESE",
           "rainMm": null,
-          "tempMin": 27.0,
-          "tempMax": 32.0,
+          "tempMin": 26.0,
+          "tempMax": 31.0,
           "slots": [
             {
               "time": "00:00",
@@ -144971,7 +144971,7 @@
               "temp": null
             }
           ],
-          "condicaoDesc": "Parcialmente Nublado"
+          "condicaoDesc": "Chuva"
         },
         "2027-01-04": {
           "date": "2027-01-04",
@@ -145379,8 +145379,8 @@
           "gustMax": null,
           "windDirDom": "-",
           "rainMm": null,
-          "tempMin": 27.0,
-          "tempMax": 33.0,
+          "tempMin": 26.0,
+          "tempMax": 32.0,
           "slots": [
             {
               "time": "00:00",
@@ -193397,7 +193397,7 @@
           "gustMax": null,
           "windDirDom": "ENE",
           "rainMm": null,
-          "tempMin": 26.0,
+          "tempMin": 25.0,
           "tempMax": 33.0,
           "slots": [
             {
@@ -193513,7 +193513,7 @@
               "temp": null
             }
           ],
-          "condicaoDesc": "Chuvas Isoladas"
+          "condicaoDesc": "Parcialmente Nublado"
         },
         "2027-01-04": {
           "date": "2027-01-04",
@@ -193775,7 +193775,7 @@
               "temp": null
             }
           ],
-          "condicaoDesc": "Chuva"
+          "condicaoDesc": "Parcialmente Nublado"
         },
         "2027-01-06": {
           "date": "2027-01-06",
@@ -193791,7 +193791,7 @@
           "windDirDom": "-",
           "rainMm": null,
           "tempMin": 25.0,
-          "tempMax": 32.0,
+          "tempMax": 33.0,
           "slots": [
             {
               "time": "00:00",
@@ -193906,7 +193906,7 @@
               "temp": null
             }
           ],
-          "condicaoDesc": "Chuva"
+          "condicaoDesc": "Parcialmente Nublado"
         },
         "2027-01-07": {
           "date": "2027-01-07",
@@ -194172,5 +194172,5 @@
       }
     }
   ],
-  "lastIncrementalRuns": 7
+  "lastIncrementalRuns": 6
 }
